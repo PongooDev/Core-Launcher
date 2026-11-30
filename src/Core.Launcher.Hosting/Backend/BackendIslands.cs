@@ -12,6 +12,10 @@ namespace Core.Launcher.Hosting.Backend;
 /// <param name="Saved">It holds a save (an island built on); a slot without one is free for an import.</param>
 /// <param name="BuildVersion">The build that saved it ("7.20"), or its CL when the backend doesn't know the version.</param>
 /// <param name="LoadsOnBuild">Whether the selected build can load it: false for an island saved on a newer build.</param>
+/// <param name="Deleted">10.10 and later: it is in the Island Select's Deleted Islands tab.</param>
+/// <param name="PublishedVersion">Its code's newest version when it is published.</param>
+/// <param name="ActiveVersion">The version its code serves by default (the owner's lock), or null for the newest.</param>
+/// <param name="Versions">Its code's versions the backend still has.</param>
 public sealed record IslandInfo(
     string PlotItemId,
     string TemplateId,
@@ -26,13 +30,20 @@ public sealed record IslandInfo(
     bool Free,
     string? BuildVersion,
     bool Imported,
-    bool? LoadsOnBuild);
+    bool? LoadsOnBuild,
+    bool Deleted = false,
+    int? PublishedVersion = null,
+    int? ActiveVersion = null,
+    IReadOnlyList<int>? Versions = null);
 
 /// <summary>An island type's slots: how many islands of it an account has, its limit and how many can take an import.</summary>
 public sealed record IslandSlots(string TemplateId, string Name, int Limit, int Islands, int Free, string? FirstVersion);
 
-/// <summary>The player's islands and slots, and the largest file an import takes.</summary>
-public sealed record IslandList(string DisplayName, IReadOnlyList<IslandInfo> Islands, IReadOnlyList<IslandSlots> Slots, long MaxFileBytes);
+/// <summary>
+/// The player's islands and slots, and the largest file an import takes. <paramref name="IslandSelect"/>: the build has
+/// 10.10's Island Select (up to 50 islands of any kind; an import makes a new one instead of filling a free slot).
+/// </summary>
+public sealed record IslandList(string DisplayName, IReadOnlyList<IslandInfo> Islands, IReadOnlyList<IslandSlots> Slots, long MaxFileBytes, bool IslandSelect = false);
 
 /// <summary>An exported island: the file name the backend suggests and the file's bytes (a .coreisland JSON file).</summary>
 public sealed record IslandFile(string FileName, byte[] Contents);
@@ -76,6 +87,9 @@ public static class BackendIslands
 
     public static string ImportUrl(BackendEndpoint backend, int changelist) => $"{backend.Url}{ImportPath}{BuildQuery(changelist)}";
 
+    public static string ActiveVersionUrl(BackendEndpoint backend, string plotItemId, int changelist) =>
+        $"{backend.Url}{ListPath}/{Uri.EscapeDataString(plotItemId)}/active-version{BuildQuery(changelist)}";
+
     private static string BuildQuery(int changelist) => changelist > 0 ? $"?build={changelist.ToString(CultureInfo.InvariantCulture)}" : "";
 
     /// <summary>GET /core/api/creative/islands?build=: the player's islands and slots.</summary>
@@ -115,6 +129,19 @@ public static class BackendIslands
         using var response = await SendAsync(http, request, backend, cancellation);
         var body = await response.Content.ReadAsStringAsync(cancellation);
         return ParseImported(body) ?? throw new IslandException($"{backend} imported the island but its answer couldn't be read; refresh to see it.");
+    }
+
+    /// <summary>
+    /// PUT /core/api/creative/islands/&lt;id&gt;/active-version: the version a published island's code serves by default
+    /// (Update v10.10's lock; null for the newest). Answers the island list again.
+    /// </summary>
+    public static async Task<IslandList> SetActiveVersionAsync(HttpClient http, BackendEndpoint backend, string token, string plotItemId, int? version, int changelist, CancellationToken cancellation = default)
+    {
+        using var request = Request(HttpMethod.Put, ActiveVersionUrl(backend, plotItemId, changelist), token);
+        request.Content = new StringContent(JsonSerializer.Serialize(new { version }), System.Text.Encoding.UTF8, "application/json");
+        using var response = await SendAsync(http, request, backend, cancellation);
+        var body = await response.Content.ReadAsStringAsync(cancellation);
+        return ParseList(body) ?? throw new IslandException($"{backend} set the version but its answer couldn't be read; refresh to see it.");
     }
 
     /// <summary>
@@ -190,7 +217,13 @@ public static class BackendIslands
                     ? TextOf(build, "version") ?? (TextOf(build, "changelist") is { } cl ? $"CL-{cl}" : null)
                     : null,
                 island.TryGetProperty("imported", out var imported) && imported.ValueKind == JsonValueKind.Object,
-                BoolOf(island, "loadsOnBuild"))).ToList();
+                BoolOf(island, "loadsOnBuild"),
+                BoolOf(island, "deleted") ?? false,
+                IntOf(island, "publishedVersion"),
+                IntOf(island, "activeVersion"),
+                island.TryGetProperty("versions", out var versions) && versions.ValueKind == JsonValueKind.Array
+                    ? versions.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out _)).Select(v => v.GetInt32()).ToList()
+                    : [])).ToList();
             var slots = root.TryGetProperty("slots", out var s) && s.ValueKind == JsonValueKind.Array
                 ? s.EnumerateArray().Where(slot => slot.ValueKind == JsonValueKind.Object).Select(slot => new IslandSlots(
                     TextOf(slot, "templateId") ?? "",
@@ -200,7 +233,8 @@ public static class BackendIslands
                     IntOf(slot, "free") ?? 0,
                     TextOf(slot, "firstVersion"))).ToList()
                 : [];
-            return new IslandList(TextOf(root, "displayName") ?? "", list, slots, LongOf(root, "maxFileBytes") is { } max && max > 0 ? max : DefaultMaxFileBytes);
+            return new IslandList(TextOf(root, "displayName") ?? "", list, slots, LongOf(root, "maxFileBytes") is { } max && max > 0 ? max : DefaultMaxFileBytes,
+                BoolOf(root, "islandSelect") ?? false);
         }
         catch (JsonException)
         {

@@ -90,6 +90,41 @@ public sealed class BackendIslandsTests
         Assert.Equal("Frosty Fortress", list.Slots[1].Name);
     }
 
+    // Core-Backend's answer on 10.10 (CL-7955722, the Island Select): one 50-island slot, a deleted island and a published one.
+    private const string ListAnswer1010 = """
+        {"displayName":"Builder1010","build":"7955722","maxFileBytes":22522540,"islandSelect":true,
+         "islands":[{"plotItemId":"a","templateId":"CreativePlot:flatgrid_large","islandIndex":1,"name":"Grid Island 1","title":"Box Fights","published":"1234-5678-9012",
+           "publishedVersion":3,"activeVersion":2,"versions":[1,2,3],"deleted":false,"deletedAt":null,"saved":true,"size":10,"inUse":false,"free":false},
+          {"plotItemId":"b","templateId":"CreativePlot:temperate_medium","islandIndex":1,"name":"Island 1","title":"","published":null,"publishedVersion":null,
+           "activeVersion":null,"versions":[],"deleted":true,"deletedAt":"2026-11-30T12:00:00.000Z","saved":false,"size":0,"inUse":false,"free":true}],
+         "slots":[{"templateId":"","name":"Islands","limit":50,"islands":1,"free":49,"firstBuild":"7955722","firstVersion":"10.10"}]}
+        """;
+
+    [Fact]
+    public async Task IslandSelectListAndVersionLock()
+    {
+        var handler = new IslandsHandler(_ => Json(HttpStatusCode.OK, ListAnswer1010));
+        using var http = new HttpClient(handler);
+        var list = await BackendIslands.ListAsync(http, Backend, Token, 7955722, TestContext.Current.CancellationToken);
+        Assert.True(list.IslandSelect);
+        var published = list.Islands[0];
+        Assert.Equal((false, (int?)3, (int?)2), (published.Deleted, published.PublishedVersion, published.ActiveVersion));
+        Assert.Equal([1, 2, 3], published.Versions!);
+        Assert.True(list.Islands[1].Deleted);
+        Assert.Equal(new IslandSlots("", "Islands", 50, 1, 49, "10.10"), list.Slots.Single());
+
+        await BackendIslands.SetActiveVersionAsync(http, Backend, Token, "a", 2, 7955722, TestContext.Current.CancellationToken);
+        await BackendIslands.SetActiveVersionAsync(http, Backend, Token, "a", null, 7955722, TestContext.Current.CancellationToken);
+        var locks = handler.Requests.Skip(1).ToList();
+        Assert.Equal(("PUT", "/core/api/creative/islands/a/active-version?build=7955722", """{"version":2}"""), (locks[0].Method, locks[0].PathAndQuery, locks[0].Body));
+        Assert.Equal("""{"version":null}""", locks[1].Body);
+
+        // An older backend's list has none of it.
+        var old = BackendIslands.ParseList(ListAnswer)!;
+        Assert.False(old.IslandSelect);
+        Assert.All(old.Islands, island => Assert.Equal((false, (int?)null), (island.Deleted, island.ActiveVersion)));
+    }
+
     [Fact]
     public void UrlsNameTheBuildOnlyWhenThereIsOne()
     {

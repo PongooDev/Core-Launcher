@@ -216,6 +216,12 @@ kind holds an island, the import is refused ("No free Island slots"): the backen
 panel (Players → Creative), which keeps a backup of it. This needs a Core-Backend with island files (November 2026 or
 later; the launcher's own backend updates itself); an older backend says it doesn't have them yet.
 
+On 10.10 and later (Update v10.10's Island Select: up to 50 islands of any kind, made and deleted in game) an import
+makes one more island of yours instead of filling a free slot, deleted islands show as **Deleted** until they are
+restored in game or lost, and a published island with more than one version has a choice of which version its code
+gives players (Update v10.10's version lock). Players can still ask a 10.10 game for another version with
+`<code>?v=<version>`.
+
 ## What it does
 
 - **Backend:** installs Core-Backend from its latest release (or its main branch until it has one) with a private Node.js, and runs it on port 5595. It restarts the backend if it exits, and stops it cleanly when you close the launcher. Accounts are kept in `Backend\data` across updates.

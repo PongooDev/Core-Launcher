@@ -25,7 +25,7 @@
             <TextBlock Text="Islands" Style="{StaticResource PageTitle}" />
         </DockPanel>
         <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6" MaxWidth="760" HorizontalAlignment="Left"
-                   Text="Your Creative islands on the backend you play on. Export an island to a .coreisland file to share it, and import a file someone shared to play their island on this server: it becomes a new island in your first free slot of its kind. An island loads on the build it was saved on or a newer one." />
+                   Text="Your Creative islands on the backend you play on. Export an island to a .coreisland file to share it, and import a file someone shared to play their island on this server: it becomes a new island in your first free slot of its kind (on 10.10 and later, one more of your 50 islands). An island loads on the build it was saved on or a newer one. A published island's code can be locked to one of its versions." />
         <TextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Subtle}" Margin="0,0,0,18" />
 
         <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,18" MaxWidth="760" HorizontalAlignment="Left"
@@ -77,6 +77,10 @@
                                     <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" Margin="0,8,0,0" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding Note}" Style="{StaticResource Subtle}" Margin="0,4,0,0" TextWrapping="Wrap"
                                                Visibility="{Binding HasNote, Converter={StaticResource Visible}}" />
+                                    <ComboBox ItemsSource="{Binding VersionOptions}" SelectedItem="{Binding SelectedVersion}" DisplayMemberPath="Label" Margin="0,10,0,0"
+                                              IsEnabled="{Binding DataContext.Idle, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                              ToolTip="The version of this island players get from its code by default"
+                                              Visibility="{Binding HasVersionOptions, Converter={StaticResource Visible}}" />
                                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                                         <Button Command="{Binding ExportCommand}" IsEnabled="{Binding CanExport}" ToolTip="Save this island as a .coreisland file to share it"
                                                 ToolTipService.ShowOnDisabled="False">

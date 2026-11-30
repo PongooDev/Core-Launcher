@@ -15,7 +15,9 @@ namespace Core.Launcher;
 /// The Islands page (Core-Launcher #21): the player's Creative islands on the backend they play on, each exported to a
 /// .coreisland file to share it, and a file imported as a new island in their first free slot of its type, so an island
 /// built on one Core backend can be played on another. It signs in as Home's player (the same login as Play) and goes
-/// by the selected build: an island loads on the build that saved it or a newer one.
+/// by the selected build: an island loads on the build that saved it or a newer one. On 10.10 and later (the Island
+/// Select) an import makes a new island, deleted islands show as such, and a published island's code can be locked to
+/// one of its versions (Update v10.10: "lock their island code so players only access the specified version by default").
 /// </summary>
 public sealed partial class IslandsViewModel(LauncherHost host, Action<string, string> toast) : ObservableObject
 {
@@ -139,6 +141,33 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
         }
     }
 
+    internal async Task SetActiveVersionAsync(IslandRowViewModel row, int? version)
+    {
+        if (Loading)
+        {
+            return;
+        }
+
+        Loading = true;
+        Error = "";
+        try
+        {
+            var (backend, token) = await SignInAsync();
+            var list = await WithSignInAsync(token, current => BackendIslands.SetActiveVersionAsync(_http, backend, current, row.PlotItemId, version, Changelist));
+            toast(version is { } locked ? $"{row.Name}'s code now gives players version {locked}" : $"{row.Name}'s code gives players its newest version", "GoodBrush");
+            host.Log.Write($"Islands: {row.Name} ({row.PlotItemId}) code version {(version is { } v ? v.ToString(System.Globalization.CultureInfo.InvariantCulture) : "newest")}");
+            Show(list);
+        }
+        catch (IslandException exception)
+        {
+            Fail(exception.Message);
+        }
+        finally
+        {
+            Loading = false;
+        }
+    }
+
     internal async Task ExportAsync(IslandRowViewModel row)
     {
         if (Loading)
@@ -186,11 +215,16 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
         var list = await WithSignInAsync(token, current => BackendIslands.ListAsync(_http, backend, current, Changelist));
         _maxFileBytes = list.MaxFileBytes;
         Description = $"{(host.Settings.Backend.UseRemote ? host.BackendDescription : "Your own backend")} · {list.DisplayName}{(build is not null && KnownBuilds.HasCreative(build.Changelist) ? $" · {build.Name}" : "")}";
+        Show(list);
+    }
+
+    private void Show(IslandList list)
+    {
         SlotsText = string.Join(" · ", list.Slots.Select(slot => $"{slot.Name}: {slot.Free} of {slot.Limit} free"));
         Islands.Clear();
         foreach (var island in list.Islands)
         {
-            Islands.Add(new IslandRowViewModel(island, ExportAsync));
+            Islands.Add(new IslandRowViewModel(island, ExportAsync, SetActiveVersionAsync, list.IslandSelect));
         }
 
         EmptyText = list.Islands.Count > 0 ? ""
@@ -261,16 +295,20 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
 public sealed partial class IslandRowViewModel : ObservableObject
 {
     private readonly Func<IslandRowViewModel, Task> _export;
+    private readonly Func<IslandRowViewModel, int?, Task>? _setActiveVersion;
+    private readonly bool _ready;
 
-    public IslandRowViewModel(IslandInfo island, Func<IslandRowViewModel, Task> export)
+    public IslandRowViewModel(IslandInfo island, Func<IslandRowViewModel, Task> export, Func<IslandRowViewModel, int?, Task>? setActiveVersion = null, bool islandSelect = false)
     {
         _export = export;
+        _setActiveVersion = setActiveVersion;
         PlotItemId = island.PlotItemId;
         Name = island.Name;
         Title = island.Title;
         CanExport = island.Saved;
         (State, StateBrush) = island switch
         {
+            { Deleted: true } => ("Deleted", MainViewModel.Brush("IdleBrush")),
             { InUse: true } => ("On a server", MainViewModel.Brush("BusyBrush")),
             { Saved: true } => ("Built", MainViewModel.Brush("GoodBrush")),
             _ => ("Free", MainViewModel.Brush("IdleBrush")),
@@ -292,7 +330,7 @@ public sealed partial class IslandRowViewModel : ObservableObject
         }
         else
         {
-            parts.Add("Never built on: an import can go here");
+            parts.Add(islandSelect ? "Never built on" : "Never built on: an import can go here");
         }
 
         if (island.Imported)
@@ -302,8 +340,32 @@ public sealed partial class IslandRowViewModel : ObservableObject
 
         Details = string.Join(" · ", parts);
         Note = island.LoadsOnBuild == false ? "Saved on a newer build than the selected one: it won't load there."
-            : island.Published is { } code ? $"Published as {code}"
+            : island.Deleted ? "In the Island Select's Deleted Islands: restore it in game before it is lost."
+            : island.Published is { } code ? $"Published as {code}{(island.PublishedVersion is { } newest ? $" (version {newest})" : "")}"
             : "";
+
+        var versions = island.Versions ?? [];
+        VersionOptions = island.Published is not null && versions.Count > 1
+            ? [new IslandVersionOption("Players get the newest version", null), .. versions.Select(v => new IslandVersionOption($"Players get version {v} (locked)", v))]
+            : [];
+        SelectedVersion = VersionOptions.FirstOrDefault(option => option.Version == island.ActiveVersion) ?? VersionOptions.FirstOrDefault();
+        _ready = true;
+    }
+
+    /// <summary>The versions a published island's code can be locked to: empty when it has only one.</summary>
+    public IReadOnlyList<IslandVersionOption> VersionOptions { get; }
+
+    public bool HasVersionOptions => VersionOptions.Count > 0;
+
+    [ObservableProperty]
+    public partial IslandVersionOption? SelectedVersion { get; set; }
+
+    partial void OnSelectedVersionChanged(IslandVersionOption? value)
+    {
+        if (_ready && value is not null && _setActiveVersion is not null)
+        {
+            _ = _setActiveVersion(this, value.Version);
+        }
     }
 
     public string PlotItemId { get; }
@@ -338,3 +400,6 @@ public sealed partial class IslandRowViewModel : ObservableObject
             : "just now";
     }
 }
+
+/// <summary>One choice of a published island's code version: its words and the version (null for the newest).</summary>
+public sealed record IslandVersionOption(string Label, int? Version);
