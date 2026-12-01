@@ -216,6 +216,13 @@ public sealed class ServerSettings
     public int BattleRoyaleInstances { get; set; } = 2;
 
     /// <summary>
+    /// On 10.40, one more Battle Royale server, started on The Combine's own map, that hosts only The Combine
+    /// (<see cref="Builds.KnownBuilds.TheCombine"/>): the other servers never take its matches, so without it its queue
+    /// waits. Off by default, as it is one more game process.
+    /// </summary>
+    public bool HostTheCombine { get; set; }
+
+    /// <summary>
     /// Before a build's servers start, install its server assets pak (server-only content the PC paks lack) from
     /// Core-ServerAssets into its Paks folder, verified by SHA-256 (<see cref="Components.ServerAssets"/>). Off removes Core's pak.
     /// </summary>

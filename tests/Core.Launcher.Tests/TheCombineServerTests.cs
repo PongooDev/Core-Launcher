@@ -1,0 +1,94 @@
+using Core.Launcher.Hosting.Builds;
+using Core.Launcher.Hosting.Dlls;
+using Core.Launcher.Hosting.Processes;
+using Core.Launcher.Hosting.Servers;
+using Core.Launcher.Hosting.Settings;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Core.Launcher.Tests;
+
+/// <summary>
+/// The Combine's own server (CoreV2 #809, #828): 10.40 plays it on Athena_Crucible, on a server started there that serves
+/// only it, so with Host The Combine server on the launcher runs one more Battle Royale server with -CoreMap.
+/// </summary>
+public sealed class TheCombineServerTests
+{
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+
+    private static BuildSettings Build(string name, int changelist) =>
+        new() { Name = name, Changelist = changelist, ServerArguments = "-epicapp=Fortnite -nullrhi", ServerDlls = [DllRole.Redirect, DllRole.Server] };
+
+    private static LauncherSettings Settings(bool hostTheCombine, params BuildSettings[] builds)
+    {
+        var settings = new LauncherSettings { SelectedBuild = builds[0].Name };
+        settings.Builds.AddRange(builds);
+        settings.Servers.Instances = 1;
+        settings.Servers.BattleRoyaleInstances = 1;
+        settings.Servers.HostTheCombine = hostTheCombine;
+        return settings;
+    }
+
+    private static ServerSlotView Slot(int instance) => new(instance, ServerState.Ready, 100 + instance, null, 0, [], "");
+
+    [Fact]
+    public void OnlyTenFortyHasTheCombine()
+    {
+        Assert.Equal("Playlist_Crucible_Solo", KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1040)?.Playlist);
+        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1031));
+        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100));
+        Assert.False(new ServerSettings().HostTheCombine);
+    }
+
+    [Fact]
+    public void TheCombinesServerComesAfterTheBattleRoyaleOnesWhenItIsOn()
+    {
+        var on = Settings(true, Build("10.40", KnownBuilds.Fortnite1040));
+        Assert.Equal(
+            [new ServerAssignment("10.40", false), new ServerAssignment("10.40", true), new ServerAssignment("10.40", true, KnownBuilds.TheCombine)],
+            ServerPlan.For(on));
+        Assert.Equal(3, KnownBuilds.ServerCount(on.Servers, on.FindSelectedBuild()));
+
+        var off = Settings(false, Build("10.40", KnownBuilds.Fortnite1040));
+        Assert.Equal([new ServerAssignment("10.40", false), new ServerAssignment("10.40", true)], ServerPlan.For(off));
+        Assert.Equal(2, KnownBuilds.ServerCount(off.Servers, off.FindSelectedBuild()));
+
+        // Another build ignores the setting.
+        var other = Settings(true, Build("10.31", KnownBuilds.Fortnite1031));
+        Assert.Equal([new ServerAssignment("10.31", false), new ServerAssignment("10.31", true)], ServerPlan.For(other));
+        Assert.Equal(2, KnownBuilds.ServerCount(other.Servers, other.FindSelectedBuild()));
+    }
+
+    [Fact]
+    public void TheCombinesServerStartsOnItsMap()
+    {
+        var build = Build("10.40", KnownBuilds.Fortnite1040);
+        var combine = LaunchArguments.Server(build, 5595, "CoreServer3", battleRoyale: true, playlist: KnownBuilds.TheCombine);
+        Assert.Contains("-CoreMode=BattleRoyale -CoreMap=/Game/Athena/Maps/Crucible/Athena_Crucible?playlistId=997", combine);
+
+        Assert.DoesNotContain("-CoreMap", LaunchArguments.Server(build, 5595, "CoreServer2", battleRoyale: true));
+        Assert.DoesNotContain("-CoreMap", LaunchArguments.Server(build, 5595, "CoreServer1", playlist: KnownBuilds.TheCombine));
+    }
+
+    [Fact]
+    public void TheCombinesServerIsNeverMovedAndTakesNoOtherDemand()
+    {
+        var settings = Settings(true, Build("10.40", KnownBuilds.Fortnite1040), Build("10.31", KnownBuilds.Fortnite1031));
+        settings.Servers.BattleRoyaleInstances = 0;
+        var plan = ServerPlan.For(settings);
+        Assert.Equal([new ServerAssignment("10.40", false), new ServerAssignment("10.40", true, KnownBuilds.TheCombine)], plan);
+
+        var switcher = new ServerSwitcher(_time);
+        IReadOnlyList<ServerSlotView> slots = [Slot(1), Slot(2)];
+        var players = new Dictionary<int, SessionPlayers?> { [1] = new(2, 4), [2] = new(0, 21) };
+        ServerSwitch? Decide(params BuildDemand[] waiting) =>
+            switcher.Decide(plan, slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
+
+        Assert.Null(Decide());
+        _time.Advance(ServerSwitcher.IdleFor);
+
+        // 10.31's players wait: the idle Combine server stays on The Combine.
+        Assert.Null(Decide(new BuildDemand(KnownBuilds.Fortnite1031, true, 1)));
+        // 10.40's normal players wait: it isn't one of their servers, so it doesn't count as taking them either.
+        Assert.False(ServerPlan.Resolve(settings, new BuildDemand(KnownBuilds.Fortnite1040, true, 1))!.Same(plan[1]));
+    }
+}

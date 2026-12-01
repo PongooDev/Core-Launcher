@@ -31,13 +31,18 @@ public static class LaunchArguments
 
     /// <param name="battleRoyale">A Battle Royale server (<see cref="KnownBuilds.BattleRoyaleServerArguments"/>).</param>
     /// <param name="region">The region it advertises (<see cref="ServerSettings.Region"/>); null keeps the build's arguments' own.</param>
-    public static string Server(BuildSettings build, int backendPort, string login, bool battleRoyale = false, string? region = null) =>
-        Server(build, BackendEndpoint.Local(backendPort), login, battleRoyale, region);
+    /// <param name="playlist">
+    /// The playlist a Battle Royale server alone serves on its own map (<see cref="KnownBuilds.PlaylistServerOf"/>): CoreV2
+    /// starts it on -CoreMap's URL and registers it for that playlist only (CoreV2 #809).
+    /// </param>
+    public static string Server(BuildSettings build, int backendPort, string login, bool battleRoyale = false, string? region = null, PlaylistServer? playlist = null) =>
+        Server(build, BackendEndpoint.Local(backendPort), login, battleRoyale, region, playlist);
 
     /// <summary>A server for the backend at <paramref name="backend"/>: this PC's, or a friend's that trusts this PC's IP.</summary>
-    public static string Server(BuildSettings build, BackendEndpoint backend, string login, bool battleRoyale = false, string? region = null) =>
+    public static string Server(BuildSettings build, BackendEndpoint backend, string login, bool battleRoyale = false, string? region = null, PlaylistServer? playlist = null) =>
         CommandLine.Join([KnownBuilds.WithServerRegion(build.ServerArguments, region), .. Common(build, build.ServerDlls, backend, login),
-            .. ServerSwitches.Where(name => !HasSwitch(build.ServerArguments, name)), .. battleRoyale ? [KnownBuilds.BattleRoyaleServerArguments] : Array.Empty<string>()]);
+            .. ServerSwitches.Where(name => !HasSwitch(build.ServerArguments, name)), .. battleRoyale ? [KnownBuilds.BattleRoyaleServerArguments] : Array.Empty<string>(),
+            .. battleRoyale && playlist is not null ? [CommandLine.Switch("CoreMap", playlist.MapUrl)] : Array.Empty<string>()]);
 
     private static bool HasSwitch(string arguments, string name) =>
         arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(argument => argument.Equals(name, StringComparison.OrdinalIgnoreCase));

@@ -881,6 +881,10 @@ public sealed class LauncherHost : IAsyncDisposable
     /// <summary>Whether the selected build has Creative (7.00 on, Core-Launcher #20): its Battle Royale servers host Creative parties too.</summary>
     public bool BuildHasCreative => Settings.FindSelectedBuild() is { } build && KnownBuilds.HasCreative(build.Changelist);
 
+    /// <summary>The playlist the selected build plays on a server of its own (The Combine on 10.40), or null.</summary>
+    public PlaylistServer? BuildPlaylistServer =>
+        Settings.FindSelectedBuild() is { } build && KnownBuilds.HasBattleRoyale(build.Changelist) ? KnownBuilds.PlaylistServerOf(build.Changelist) : null;
+
     /// <summary>Whether the selected build has Battle Royale, so some servers host it.</summary>
     public bool BuildHasBattleRoyale => Settings.FindSelectedBuild() is { } build && KnownBuilds.HasBattleRoyale(build.Changelist);
 
@@ -970,7 +974,8 @@ public sealed class LauncherHost : IAsyncDisposable
         OnChanged();
     }
 
-    private static string Describe(ServerAssignment assignment) => $"{assignment.Build} ({(assignment.BattleRoyale ? "Battle Royale" : "Save the World")})";
+    private static string Describe(ServerAssignment assignment) =>
+        $"{assignment.Build} ({(assignment.Playlist is { } playlist ? playlist.Name : assignment.BattleRoyale ? "Battle Royale" : "Save the World")})";
 
     private static bool SameJson<T>(T left, T right) => JsonSerializer.Serialize(left) == JsonSerializer.Serialize(right);
 
@@ -1048,18 +1053,23 @@ public sealed class LauncherHost : IAsyncDisposable
             var settings = host.Settings;
             var build = host.ServerBuild(instance) ?? throw new InvalidOperationException("Its build isn't in Settings → Builds any more");
             var battleRoyale = host.HostsBattleRoyale(instance);
+            var playlist = battleRoyale ? host.ServerAssignment(instance)?.Playlist : null;
             var backend = Backend() ?? throw new InvalidOperationException("The backend isn't ready");
             lock (host._gate)
             {
-                host._switcher.Started(instance, new ServerAssignment(build.Name, battleRoyale));
+                host._switcher.Started(instance, new ServerAssignment(build.Name, battleRoyale, playlist));
             }
 
             // The admin panel's first Server Region (Core-Backend #142), NA when none is ticked; a build's own -McpRegion wins.
             var region = host._region.Region(backend) ?? BackendRegion.DefaultRegion;
-            var arguments = LaunchArguments.Server(build, backend, ServerLogin(settings, instance), battleRoyale, region);
+            var arguments = LaunchArguments.Server(build, backend, ServerLogin(settings, instance), battleRoyale, region, playlist);
             var output = host.ServerLog(instance);
             output.Write($"(launcher) --- {DateTime.Now:yyyy-MM-dd HH:mm:ss} ---");
             output.Write($"(launcher) {build.Name}, {(battleRoyale ? "Battle Royale" : "Save the World")}");
+            if (playlist is not null)
+            {
+                output.Write($"(launcher) {playlist.Name} only ({playlist.Playlist}), on its own map {playlist.MapUrl}");
+            }
             if (settings.Backend.UseRemote)
             {
                 output.Write($"(launcher) Hosting for {host.BackendDescription} ({backend.Url}) as {ServerLogin(settings, instance)}");

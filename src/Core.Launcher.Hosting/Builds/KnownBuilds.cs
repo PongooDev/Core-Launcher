@@ -511,9 +511,28 @@ public static partial class KnownBuilds
     /// </summary>
     public static bool HasCreative(int changelist) => Find(changelist)?.Creative ?? false;
 
-    /// <summary>How many servers the launcher keeps running for this build: Battle Royale's come on top of the others.</summary>
+    /// <summary>
+    /// How many servers the launcher keeps running for this build: Battle Royale's come on top of the others, and The
+    /// Combine's after them (<see cref="HostsPlaylistServer"/>).
+    /// </summary>
     public static int ServerCount(ServerSettings servers, BuildSettings? build) =>
-        servers.Instances + (build is not null && HasBattleRoyale(build.Changelist) ? servers.BattleRoyaleInstances : 0);
+        servers.Instances + (build is not null && HasBattleRoyale(build.Changelist) ? servers.BattleRoyaleInstances : 0)
+        + (HostsPlaylistServer(servers, build) ? 1 : 0);
+
+    /// <summary>
+    /// The Combine (Playlist_Crucible_Solo, 10.40's) plays on a map of its own, Athena_Crucible, which Epic ran on servers
+    /// of their own. CoreV2 (#809, 20856c99) makes a server started there with -CoreMap serve only that playlist and every
+    /// other server exclude it, and Core-Backend (a9d9622) sends the playlist's tickets only to the server serving it, so
+    /// its queue waits until such a server runs. Core-Backend serves the playlist on 10.40 alone (events/ltms.js theCombine).
+    /// </summary>
+    public static readonly PlaylistServer TheCombine = new("The Combine", "Playlist_Crucible_Solo", "/Game/Athena/Maps/Crucible/Athena_Crucible?playlistId=997");
+
+    /// <summary>The playlist this build plays on a server of its own (<see cref="TheCombine"/> on 10.40), or null.</summary>
+    public static PlaylistServer? PlaylistServerOf(int changelist) => changelist == Fortnite1040 ? TheCombine : null;
+
+    /// <summary>Whether the launcher runs <paramref name="build"/>'s <see cref="PlaylistServerOf"/> server (<see cref="ServerSettings.HostTheCombine"/>).</summary>
+    public static bool HostsPlaylistServer(ServerSettings servers, BuildSettings? build) =>
+        servers.HostTheCombine && build is not null && HasBattleRoyale(build.Changelist) && PlaylistServerOf(build.Changelist) is not null;
 
     /// <summary>The known build's name ("Fortnite 1.2 (CL-3541083)"), or null for an unsupported changelist.</summary>
     public static string? NameOf(int changelist) => Find(changelist)?.Name;
@@ -724,3 +743,6 @@ public static partial class KnownBuilds
     [GeneratedRegex(@"^(?<name>.*?)(?<copy> \(\d+\))?$", RegexOptions.CultureInvariant)]
     private static partial Regex CopySuffix();
 }
+
+/// <summary>A playlist played on a map of its own, by a Battle Royale server started on <see cref="MapUrl"/> (-CoreMap).</summary>
+public sealed record PlaylistServer(string Name, string Playlist, string MapUrl);

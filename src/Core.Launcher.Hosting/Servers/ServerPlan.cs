@@ -3,11 +3,14 @@ using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher.Hosting.Servers;
 
-/// <summary>What a server slot hosts: a build (by its name in the settings) and whether in Battle Royale.</summary>
-public sealed record ServerAssignment(string Build, bool BattleRoyale)
+/// <summary>
+/// What a server slot hosts: a build (by its name in the settings), whether in Battle Royale, and the playlist it alone
+/// serves on a map of its own (<see cref="KnownBuilds.PlaylistServerOf"/>), null for the build's normal servers.
+/// </summary>
+public sealed record ServerAssignment(string Build, bool BattleRoyale, PlaylistServer? Playlist = null)
 {
     public bool Same(ServerAssignment? other) =>
-        other is not null && other.BattleRoyale == BattleRoyale && string.Equals(other.Build, Build, StringComparison.OrdinalIgnoreCase);
+        other is not null && other.BattleRoyale == BattleRoyale && other.Playlist == Playlist && string.Equals(other.Build, Build, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Players of a build waiting for a server none of the running ones can take (Core-Backend's GET /core/api/demand).</summary>
@@ -18,7 +21,8 @@ public sealed record ServerSwitch(int Instance, ServerAssignment From, ServerAss
 
 /// <summary>
 /// Which build each server slot hosts (Core-Launcher #18). The selected build keeps today's servers: Servers to keep
-/// running (Save the World) and, on a build with Battle Royale, the Battle Royale servers after them. Every build with
+/// running (Save the World) and, on a build with Battle Royale, the Battle Royale servers after them, then on 10.40 The
+/// Combine's server when it is on (<see cref="ServerSettings.HostTheCombine"/>). Every build with
 /// Extra servers (Settings → Builds) gets that many more after those, whichever build is selected: Battle Royale on a
 /// build that has it, otherwise Save the World. So with no extra servers anywhere nothing changes.
 /// </summary>
@@ -33,6 +37,11 @@ public static class ServerPlan
         if (selected is not null && KnownBuilds.HasBattleRoyale(selected.Changelist))
         {
             plan.AddRange(Enumerable.Repeat(new ServerAssignment(name, true), settings.Servers.BattleRoyaleInstances));
+        }
+
+        if (KnownBuilds.HostsPlaylistServer(settings.Servers, selected))
+        {
+            plan.Add(new ServerAssignment(name, true, KnownBuilds.PlaylistServerOf(selected!.Changelist)));
         }
 
         foreach (var build in settings.Builds.Where(build => build.ExtraServers > 0))
@@ -133,7 +142,8 @@ public sealed class ServerSwitcher(TimeProvider time)
 
             var candidate = slots
                 .Where(slot => slot.State == ServerState.Ready && _idleSince.TryGetValue(slot.Instance, out var since) && now - since >= IdleFor)
-                .Where(slot => Hosting(plan, slot) is { } current && !wanted.Any(current.Same))
+                // A playlist's own server (The Combine's) stays on it: the backend's demand doesn't name playlists.
+                .Where(slot => Hosting(plan, slot) is { Playlist: null } current && !wanted.Any(current.Same))
                 // A server moved off the build first goes back to it; otherwise the last one, the plan's least needed.
                 .OrderByDescending(slot => target.Same(slot.Instance <= plan.Count ? plan[slot.Instance - 1] : null))
                 .ThenByDescending(slot => slot.Instance)

@@ -171,6 +171,13 @@
                         <TextBlock Text="Battle Royale servers also host Creative islands on 7.00 and later." Style="{StaticResource Subtle}" Visibility="{Binding HasCreative, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </DockPanel>
+                <DockPanel Margin="0,12,0,0" Visibility="{Binding HasTheCombine, Converter={StaticResource Visible}}">
+                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding HostTheCombine}" VerticalAlignment="Center" ToolTip="Host The Combine server too" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Host The Combine server too" FontSize="14" />
+                        <TextBlock Text="The Combine plays on a map of its own, so it needs a server of its own: one more Battle Royale server that hosts only The Combine. Without it, its queue waits." Style="{StaticResource Subtle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
             </StackPanel>
         </Border>
 
