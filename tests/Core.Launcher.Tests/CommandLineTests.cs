@@ -152,9 +152,12 @@ public sealed partial class CommandLineTests
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1030));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1030));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1030));
-        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1031));
+        Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1031));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1031));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1031));
+        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1040));
+        Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1040));
+        Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1040));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite941));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite941));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite940));
