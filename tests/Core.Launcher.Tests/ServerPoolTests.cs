@@ -185,6 +185,25 @@ public sealed class ServerPoolTests
     }
 
     [Fact]
+    public void NumberedSlotsStopOnlyTheOnesLeftOut()
+    {
+        // Core-Launcher #27: the host names the slots to keep; one left out goes whatever its number, the rest keep running.
+        using var pool = Pool(instances: 3);
+        foreach (var _ in Enumerable.Range(0, 3))
+        {
+            _starter.Started[^1].SetReady();
+            pool.Tick();
+        }
+
+        pool.Configure([2, 3, 5], TimeSpan.FromSeconds(180));
+        pool.Tick();
+        Assert.Equal([true, false, false, false], _starter.Started.Select(server => server.Terminated));
+        Assert.Equal([2, 3, 5], pool.Slots.Select(slot => slot.Instance));
+        Assert.Equal(5, _starter.Started[^1].Instance);
+        Assert.Equal(3, pool.Instances);
+    }
+
+    [Fact]
     public void ServerReadyWaitsForTheMatchmakingSessionBeforeTheNextBoot()
     {
         _starter.Sessions = SessionCheck.Pending;

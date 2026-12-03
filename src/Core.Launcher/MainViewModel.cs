@@ -405,14 +405,14 @@ public sealed partial class MainViewModel : ObservableObject
     private void RefreshServers()
     {
         var slots = _host.Servers.Slots;
-        SyncServerRows(Servers, slots.Where(slot => !_host.HostsBattleRoyale(slot.Instance)).ToList(), false);
-        SyncServerRows(BattleRoyaleServers, slots.Where(slot => _host.HostsBattleRoyale(slot.Instance)).ToList(), true);
+        SyncServerRows(Servers, slots.Where(slot => !_host.HostsBattleRoyale(slot)).ToList(), false);
+        SyncServerRows(BattleRoyaleServers, slots.Where(slot => _host.HostsBattleRoyale(slot)).ToList(), true);
 
         foreach (var slot in slots)
         {
             EnsureServerLog(slot.Instance);
 
-            var name = ServerName(slot.Instance);
+            var name = ServerName(slot);
             _lastSlots.TryGetValue(slot.Instance, out var previous);
             if (slot.State == ServerState.Ready && previous != ServerState.Ready)
             {
@@ -932,26 +932,27 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>
     /// "Server 3", or "Battle Royale server 3" when the servers host both modes, with the build after it when it isn't
     /// the selected one (another build's extra server, or one Switch idle servers moved: Core-Launcher #18), and the
-    /// playlist a server hosts alone (The Combine).
+    /// playlist a server hosts alone (The Combine). All from what the slot's own server hosts (Core-Launcher #27).
     /// </summary>
-    private string ServerName(int instance)
+    private string ServerName(ServerSlotView slot)
     {
-        var name = !_host.AnyBattleRoyale ? $"Server {instance}"
-            : _host.HostsBattleRoyale(instance) ? $"Battle Royale server {instance}"
-            : $"Save the World server {instance}";
-        return OtherBuild(instance) is { } build ? $"{name} ({build})" : name;
+        var name = !_host.AnyBattleRoyale ? $"Server {slot.Instance}"
+            : _host.HostsBattleRoyale(slot) ? $"Battle Royale server {slot.Instance}"
+            : $"Save the World server {slot.Instance}";
+        return OtherBuild(slot) is { } build ? $"{name} ({build})" : name;
     }
 
     /// <summary>
-    /// The name of the build server <paramref name="instance"/> hosts when it isn't the selected build, and the playlist
+    /// The name of the build <paramref name="slot"/>'s server hosts when it isn't the selected build, and the playlist
     /// it hosts alone (The Combine); otherwise null.
     /// </summary>
-    private string? OtherBuild(int instance)
+    private string? OtherBuild(ServerSlotView slot)
     {
-        var build = _host.ServerBuild(instance) is { } hosted && !string.Equals(hosted.Name, _host.Settings.FindSelectedBuild()?.Name, StringComparison.OrdinalIgnoreCase)
-            ? hosted.Name
+        var hosting = _host.ServerHosting(slot);
+        var build = hosting is not null && !string.Equals(hosting.Build, _host.Settings.FindSelectedBuild()?.Name, StringComparison.OrdinalIgnoreCase)
+            ? hosting.Build
             : null;
-        var playlist = _host.ServerAssignment(instance)?.Playlist?.Name;
+        var playlist = hosting?.Playlist?.Name;
         return build is null ? playlist : playlist is null ? build : $"{build}, {playlist}";
     }
 
@@ -969,7 +970,7 @@ public sealed partial class MainViewModel : ObservableObject
                 rows.Add(new ServerRowViewModel(_host.Servers, ShowServerLog));
             }
 
-            rows[index].Update(slots[index], battleRoyale ? _host.ServerPlayers(slots[index])?.ForBattleRoyale() : _host.ServerPlayers(slots[index]), OtherBuild(slots[index].Instance));
+            rows[index].Update(slots[index], battleRoyale ? _host.ServerPlayers(slots[index])?.ForBattleRoyale() : _host.ServerPlayers(slots[index]), OtherBuild(slots[index]));
         }
     }
 

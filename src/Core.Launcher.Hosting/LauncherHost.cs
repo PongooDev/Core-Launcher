@@ -435,8 +435,12 @@ public sealed class LauncherHost : IAsyncDisposable
         }
 
         // Which build each server hosts (Core-Launcher #18): the selected build's servers, then every build's extra ones.
-        // A plan of other builds or switching turned off puts moved servers back on it as they next start.
+        // A plan of other builds or switching turned off puts moved servers back on it as they next start. Running servers
+        // keep their slots when the plan changes; only the slots of what it dropped stop (Core-Launcher #27).
         var plan = ServerPlan.For(settings);
+        // Read outside the lock: the pool takes it (for each slot's build) while holding its own.
+        var slots = Servers.Slots;
+        IReadOnlyList<int> instances;
         lock (_gate)
         {
             if (!plan.SequenceEqual(_plan) || !settings.Servers.SwitchIdleServers)
@@ -445,9 +449,10 @@ public sealed class LauncherHost : IAsyncDisposable
             }
 
             _plan = plan;
+            instances = _switcher.Assign(plan, slots);
         }
 
-        Servers.Configure(plan.Count, TimeSpan.FromSeconds(settings.Servers.ReadyTimeoutSeconds));
+        Servers.Configure(instances, TimeSpan.FromSeconds(settings.Servers.ReadyTimeoutSeconds));
         // On a friend's backend the servers here host for theirs (Core-Launcher #6), under logins of their own
         // (ServerSettings.RemoteLoginFor), once it trusts this PC's IP.
         Servers.SetEnabled(settings.Servers.Enabled);
@@ -901,16 +906,31 @@ public sealed class LauncherHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// What server <paramref name="instance"/> hosts (<see cref="ServerPlan"/>): the build it was moved to by Switch idle
-    /// servers, otherwise the plan's; null for a slot outside the plan.
+    /// What server <paramref name="instance"/> starts as (<see cref="ServerPlan"/>): the build it was moved to by Switch idle
+    /// servers, otherwise its entry of the plan; null for a slot outside the plan.
     /// </summary>
     public ServerAssignment? ServerAssignment(int instance)
     {
         lock (_gate)
         {
-            return _switcher.Assignment(_plan, instance);
+            return _switcher.Assignment(instance);
         }
     }
+
+    /// <summary>
+    /// What <paramref name="slot"/> hosts now: the build, mode and playlist its running server was started with, otherwise
+    /// <see cref="ServerAssignment(int)"/>. The Servers page shows this, so a card shows its own server (Core-Launcher #27).
+    /// </summary>
+    public ServerAssignment? ServerHosting(ServerSlotView slot)
+    {
+        lock (_gate)
+        {
+            return _switcher.Hosting(slot);
+        }
+    }
+
+    /// <summary>Whether <paramref name="slot"/>'s server hosts Battle Royale now (<see cref="ServerHosting"/>).</summary>
+    public bool HostsBattleRoyale(ServerSlotView slot) => ServerHosting(slot)?.BattleRoyale ?? HostsBattleRoyale(slot.Instance);
 
     /// <summary>The build server <paramref name="instance"/> hosts; null when the settings have no such build.</summary>
     public BuildSettings? ServerBuild(int instance) => ServerBuild(Settings, ServerAssignment(instance));
@@ -948,7 +968,7 @@ public sealed class LauncherHost : IAsyncDisposable
                 return;
             }
 
-            move = _switcher.Decide(_plan, slots, slot => players.GetValueOrDefault(slot.Instance), demand, wanted => ServerPlan.Resolve(settings, wanted));
+            move = _switcher.Decide(slots, slot => players.GetValueOrDefault(slot.Instance), demand, wanted => ServerPlan.Resolve(settings, wanted));
             _switching = move is not null;
         }
 

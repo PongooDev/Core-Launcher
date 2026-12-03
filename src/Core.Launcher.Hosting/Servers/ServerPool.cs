@@ -71,6 +71,7 @@ public sealed class ServerPool : IDisposable
     private readonly TimeProvider _time;
     private readonly Lock _gate = new();
     private readonly List<Slot> _slots = [];
+    private int[] _instances = [];
     private ITimer? _timer;
 
     public ServerPool(IServerStarter starter, LogChannel log, TimeProvider time)
@@ -82,7 +83,7 @@ public sealed class ServerPool : IDisposable
 
     public bool Enabled { get; private set; }
 
-    public int Instances { get; private set; }
+    public int Instances => _instances.Length;
 
     public TimeSpan ReadyTimeout { get; private set; }
 
@@ -91,11 +92,18 @@ public sealed class ServerPool : IDisposable
     /// <summary>Raised after every tick, outside the pool's lock, so the host can act on the slots (Core-Launcher #18).</summary>
     public event Action? Ticked;
 
-    public void Configure(int instances, TimeSpan readyTimeout)
+    /// <summary>Keeps servers 1 to <paramref name="instances"/>.</summary>
+    public void Configure(int instances, TimeSpan readyTimeout) => Configure(Enumerable.Range(1, Math.Max(instances, 0)), readyTimeout);
+
+    /// <summary>
+    /// Keeps the servers numbered <paramref name="instances"/>: a slot outside them stops and goes, whichever its number,
+    /// and the others keep running (Core-Launcher #27).
+    /// </summary>
+    public void Configure(IEnumerable<int> instances, TimeSpan readyTimeout)
     {
         lock (_gate)
         {
-            Instances = instances;
+            _instances = [.. instances.Where(instance => instance > 0).Distinct().Order()];
             ReadyTimeout = readyTimeout;
         }
     }
@@ -167,10 +175,7 @@ public sealed class ServerPool : IDisposable
                 _slots[i].Instance = i + 1;
             }
 
-            if (Instances > _slots.Count)
-            {
-                Instances = _slots.Count;
-            }
+            _instances = [.. Enumerable.Range(1, Math.Min(_instances.Length, _slots.Count))];
         }
 
         if (removedSlot.Server is { } server)
@@ -290,9 +295,9 @@ public sealed class ServerPool : IDisposable
 
     private bool Reconcile(DateTimeOffset now)
     {
-        var target = Enabled ? Instances : 0;
+        IReadOnlyList<int> target = Enabled ? _instances : [];
         var changed = false;
-        for (var instance = 1; instance <= target; ++instance)
+        foreach (var instance in target)
         {
             if (_slots.All(slot => slot.Instance != instance))
             {
@@ -302,7 +307,7 @@ public sealed class ServerPool : IDisposable
         }
 
         _slots.Sort((left, right) => left.Instance.CompareTo(right.Instance));
-        foreach (var slot in _slots.Where(slot => slot.Instance > target && !slot.Removing))
+        foreach (var slot in _slots.Where(slot => !target.Contains(slot.Instance) && !slot.Removing))
         {
             slot.Removing = true;
             slot.Stop(StopReason.Removed);

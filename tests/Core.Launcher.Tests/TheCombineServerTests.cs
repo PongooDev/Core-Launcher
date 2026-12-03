@@ -88,10 +88,11 @@ public sealed class TheCombineServerTests
         Assert.Equal([new ServerAssignment("10.40", false), new ServerAssignment("10.40", true, KnownBuilds.TheCombine)], plan);
 
         var switcher = new ServerSwitcher(_time);
+        switcher.Assign(plan, []);
         IReadOnlyList<ServerSlotView> slots = [Slot(1), Slot(2)];
         var players = new Dictionary<int, SessionPlayers?> { [1] = new(2, 4), [2] = new(0, 21) };
         ServerSwitch? Decide(params BuildDemand[] waiting) =>
-            switcher.Decide(plan, slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
+            switcher.Decide(slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
 
         Assert.Null(Decide());
         _time.Advance(ServerSwitcher.IdleFor);

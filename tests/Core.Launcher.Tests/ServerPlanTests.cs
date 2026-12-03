@@ -73,10 +73,11 @@ public sealed class ServerPlanTests
         var settings = Settings(Build("4.5", 4166199), Build("3.0", 3901517));
         var plan = ServerPlan.For(settings);
         var switcher = new ServerSwitcher(_time);
+        Assert.Equal([1, 2], switcher.Assign(plan, []));
         IReadOnlyList<ServerSlotView> slots = [Slot(1), Slot(2)];
         var players = new Dictionary<int, SessionPlayers?> { [1] = new(0, 4), [2] = new(0, 100) };
         var waiting = new List<BuildDemand> { new(3901517, true, 1) };
-        ServerSwitch? Decide() => switcher.Decide(plan, slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
+        ServerSwitch? Decide() => switcher.Decide(slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
 
         Assert.Null(Decide());
         _time.Advance(ServerSwitcher.IdleFor - TimeSpan.FromSeconds(1));
@@ -85,7 +86,7 @@ public sealed class ServerPlanTests
 
         // The last server, the selected build's Battle Royale one, goes; nothing else moves while it restarts on 3.0.
         Assert.Equal(new ServerSwitch(2, new ServerAssignment("4.5", true), new ServerAssignment("3.0", true)), Decide());
-        Assert.Equal(new ServerAssignment("3.0", true), switcher.Assignment(plan, 2));
+        Assert.Equal(new ServerAssignment("3.0", true), switcher.Assignment(2));
         slots = [Slot(1), Slot(2, ServerState.Stopping)];
         Assert.Null(Decide());
 
@@ -101,7 +102,7 @@ public sealed class ServerPlanTests
         Assert.Null(Decide());
         _time.Advance(ServerSwitcher.IdleFor);
         Assert.Equal(new ServerSwitch(2, new ServerAssignment("3.0", true), new ServerAssignment("4.5", true)), Decide());
-        Assert.Equal(plan[1], switcher.Assignment(plan, 2));
+        Assert.Equal(plan[1], switcher.Assignment(2));
     }
 
     [Fact]
@@ -110,23 +111,27 @@ public sealed class ServerPlanTests
         // Core-Launcher #23: the servers run 4.5, then 3.0 is selected (the plan says 3.0) without restarting them.
         var settings = Settings(Build("4.5", 4166199), Build("3.0", 3901517));
         var switcher = new ServerSwitcher(_time);
-        foreach (var (assignment, instance) in ServerPlan.For(settings).Select((assignment, index) => (assignment, index + 1)))
+        var started = ServerPlan.For(settings);
+        foreach (var instance in switcher.Assign(started, []))
         {
-            switcher.Started(instance, assignment);
+            switcher.Started(instance, started[instance - 1]);
         }
 
         settings.SelectedBuild = "3.0";
         var plan = ServerPlan.For(settings);
         IReadOnlyList<ServerSlotView> slots = [Slot(1), Slot(2)];
+        // Each running server keeps its slot, now 3.0's of its mode, and its build until it restarts.
+        Assert.Equal([1, 2], switcher.Assign(plan, slots));
+        Assert.Equal(started[1], switcher.Hosting(slots[1]));
         var players = new Dictionary<int, SessionPlayers?> { [1] = new(0, 4), [2] = new(0, 100) };
         ServerSwitch? Decide(params BuildDemand[] waiting) =>
-            switcher.Decide(plan, slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
+            switcher.Decide(slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
 
         // Idle time counts before anyone waits, so the server moves as soon as 3.0's players do.
         Assert.Null(Decide());
         _time.Advance(ServerSwitcher.IdleFor);
         Assert.Equal(new ServerSwitch(2, new ServerAssignment("4.5", true), new ServerAssignment("3.0", true)), Decide(new BuildDemand(3901517, true, 1)));
-        Assert.Equal(plan[1], switcher.Assignment(plan, 2));
+        Assert.Equal(plan[1], switcher.Assignment(2));
 
         // Restarted on 3.0, it takes them: nothing else moves.
         switcher.Started(2, plan[1]);
@@ -140,10 +145,11 @@ public sealed class ServerPlanTests
         var settings = Settings(Build("4.5", 4166199, extra: 1), Build("3.0", 3901517, extra: 1));
         var plan = ServerPlan.For(settings);
         var switcher = new ServerSwitcher(_time);
+        switcher.Assign(plan, []);
         IReadOnlyList<ServerSlotView> slots = [Slot(1), Slot(2), Slot(3), Slot(4, ServerState.Starting)];
         var players = new Dictionary<int, SessionPlayers?> { [1] = new(0, 4), [2] = new(0, 100), [3] = new(0, 100), [4] = null };
         ServerSwitch? Decide(params BuildDemand[] waiting) =>
-            switcher.Decide(plan, slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
+            switcher.Decide(slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
 
         Decide();
         _time.Advance(ServerSwitcher.IdleFor);
@@ -205,8 +211,9 @@ public sealed class ServerPlanTests
         Assert.Equal(0, KnownBuilds.ServerCount(loaded.Servers, loaded.FindSelectedBuild()));
 
         var switcher = new ServerSwitcher(_time);
-        Assert.Null(switcher.Assignment([], 1));
-        Assert.Null(switcher.Decide([], [], _ => null, [new BuildDemand(4166199, false, 3)], _ => new ServerAssignment("4.5", false)));
+        Assert.Empty(switcher.Assign([], []));
+        Assert.Null(switcher.Assignment(1));
+        Assert.Null(switcher.Decide([], _ => null, [new BuildDemand(4166199, false, 3)], _ => new ServerAssignment("4.5", false)));
     }
 
     [Fact]
