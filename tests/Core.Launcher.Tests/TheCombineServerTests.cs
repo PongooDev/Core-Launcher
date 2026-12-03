@@ -37,9 +37,10 @@ public sealed class TheCombineServerTests
         // Its map and playlist stay in the paks after 10.40 (Core-Launcher #26).
         Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100Earlier));
         Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100));
+        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1101));
         Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1031));
         // An unsupported build past 10.40 isn't offered it.
-        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100 + 1));
+        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1101 + 1));
         Assert.False(new ServerSettings().HostTheCombine);
     }
 

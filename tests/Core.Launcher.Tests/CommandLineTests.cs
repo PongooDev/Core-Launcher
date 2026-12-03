@@ -158,10 +158,13 @@ public sealed partial class CommandLineTests
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1040));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1040));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1040));
-        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1100Earlier));
-        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1100));
+        Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1100Earlier));
+        Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1100));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1100));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1100));
+        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1101));
+        Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1101));
+        Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1101));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite941));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite941));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite940));
