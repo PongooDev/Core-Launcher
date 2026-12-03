@@ -384,6 +384,26 @@ Include all of the following in a report if possible:
 2. Keep your code clean and readable.
 3. Test your code and include the builds you tested it on.
 
+## ❤️ Support Core
+
+Core is an open-source ecosystem consisting of multiple interconnected projects.
+
+If you find Core useful or appreciate the work that goes into its development, consider supporting the project through GitHub Sponsors.
+
+Your contributions help support the continued development and maintenance of the entire Core ecosystem, including:
+
+- Core gameserver development.
+- Backend infrastructure and services.
+- Core Launcher development.
+- Server assets and related infrastructure.
+- Bug fixes, improvements and future development.
+
+All contributions are voluntary. Sponsorship does not provide exclusive functionality, paid features or additional access.
+
+**Support Core:** https://github.com/sponsors/PongooDev
+
+Thank you for supporting Core! ❤️
+
 ## Credits
 
 - **PongooDev**: project creator and primary maintainer
