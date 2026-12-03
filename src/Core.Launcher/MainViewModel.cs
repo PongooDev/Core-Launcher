@@ -205,7 +205,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HasCreative { get; set; }
 
-    /// <summary>The selected build plays a playlist on a server of its own (The Combine on 10.40): the page offers to host it.</summary>
+    /// <summary>The selected build plays a playlist on a server of its own (The Combine on 10.40 and later): the page offers to host it.</summary>
     [ObservableProperty]
     public partial bool HasTheCombine { get; set; }
 

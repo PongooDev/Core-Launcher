@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Core.Launcher.Tests;
 
 /// <summary>
-/// The Combine's own server (CoreV2 #809, #828): 10.40 plays it on Athena_Crucible, on a server started there that serves
+/// The Combine's own server (CoreV2 #809, #828): 10.40 and later play it on Athena_Crucible, on a server started there that serves
 /// only it, so with Host The Combine server on the launcher runs one more Battle Royale server with -CoreMap.
 /// </summary>
 public sealed class TheCombineServerTests
@@ -31,11 +31,15 @@ public sealed class TheCombineServerTests
     private static ServerSlotView Slot(int instance) => new(instance, ServerState.Ready, 100 + instance, null, 0, [], "");
 
     [Fact]
-    public void OnlyTenFortyHasTheCombine()
+    public void TenFortyAndLaterHaveTheCombine()
     {
         Assert.Equal("Playlist_Crucible_Solo", KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1040)?.Playlist);
+        // Its map and playlist stay in the paks after 10.40 (Core-Launcher #26).
+        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100Earlier));
+        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100));
         Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1031));
-        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100));
+        // An unsupported build past 10.40 isn't offered it.
+        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100 + 1));
         Assert.False(new ServerSettings().HostTheCombine);
     }
 
@@ -51,6 +55,12 @@ public sealed class TheCombineServerTests
         var off = Settings(false, Build("10.40", KnownBuilds.Fortnite1040));
         Assert.Equal([new ServerAssignment("10.40", false), new ServerAssignment("10.40", true)], ServerPlan.For(off));
         Assert.Equal(2, KnownBuilds.ServerCount(off.Servers, off.FindSelectedBuild()));
+
+        var later = Settings(true, Build("11.00", KnownBuilds.Fortnite1100));
+        Assert.Equal(
+            [new ServerAssignment("11.00", false), new ServerAssignment("11.00", true), new ServerAssignment("11.00", true, KnownBuilds.TheCombine)],
+            ServerPlan.For(later));
+        Assert.Equal(3, KnownBuilds.ServerCount(later.Servers, later.FindSelectedBuild()));
 
         // Another build ignores the setting.
         var other = Settings(true, Build("10.31", KnownBuilds.Fortnite1031));

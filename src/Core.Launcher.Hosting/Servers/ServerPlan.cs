@@ -21,7 +21,7 @@ public sealed record ServerSwitch(int Instance, ServerAssignment From, ServerAss
 
 /// <summary>
 /// Which build each server slot hosts (Core-Launcher #18). The selected build keeps today's servers: Servers to keep
-/// running (Save the World) and, on a build with Battle Royale, the Battle Royale servers after them, then on 10.40 The
+/// running (Save the World) and, on a build with Battle Royale, the Battle Royale servers after them, then on 10.40 and later The
 /// Combine's server when it is on (<see cref="ServerSettings.HostTheCombine"/>). Every build with
 /// Extra servers (Settings → Builds) gets that many more after those, whichever build is selected: Battle Royale on a
 /// build that has it, otherwise Save the World. So with no extra servers anywhere nothing changes.

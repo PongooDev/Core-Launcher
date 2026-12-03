@@ -881,7 +881,7 @@ public sealed class LauncherHost : IAsyncDisposable
     /// <summary>Whether the selected build has Creative (7.00 on, Core-Launcher #20): its Battle Royale servers host Creative parties too.</summary>
     public bool BuildHasCreative => Settings.FindSelectedBuild() is { } build && KnownBuilds.HasCreative(build.Changelist);
 
-    /// <summary>The playlist the selected build plays on a server of its own (The Combine on 10.40), or null.</summary>
+    /// <summary>The playlist the selected build plays on a server of its own (The Combine on 10.40 and later), or null.</summary>
     public PlaylistServer? BuildPlaylistServer =>
         Settings.FindSelectedBuild() is { } build && KnownBuilds.HasBattleRoyale(build.Changelist) ? KnownBuilds.PlaylistServerOf(build.Changelist) : null;
 

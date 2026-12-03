@@ -216,7 +216,7 @@ public sealed class ServerSettings
     public int BattleRoyaleInstances { get; set; } = 2;
 
     /// <summary>
-    /// On 10.40, one more Battle Royale server, started on The Combine's own map, that hosts only The Combine
+    /// On 10.40 and later, one more Battle Royale server, started on The Combine's own map, that hosts only The Combine
     /// (<see cref="Builds.KnownBuilds.TheCombine"/>): the other servers never take its matches, so without it its queue
     /// waits. Off by default, as it is one more game process.
     /// </summary>
