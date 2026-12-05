@@ -18,6 +18,9 @@ public sealed class LogView : ContentControl
     public static readonly DependencyProperty FilterProperty =
         DependencyProperty.Register(nameof(Filter), typeof(string), typeof(LogView), new PropertyMetadata("", (view, e) => ((LogView)view).OnFilterChanged((string?)e.NewValue ?? "")));
 
+    public static readonly DependencyProperty WrapProperty =
+        DependencyProperty.Register(nameof(Wrap), typeof(bool), typeof(LogView), new PropertyMetadata(false, (view, _) => ((LogView)view).ApplyWrap()));
+
     /// <summary>
     /// The filter as a plain field: lines arrive on the log's own thread (a server pool timer, the backend's pipe), and
     /// reading the dependency property there throws "calling thread cannot access this object" and takes the app down.
@@ -61,6 +64,19 @@ public sealed class LogView : ContentControl
     {
         get => (string)GetValue(FilterProperty);
         set => SetValue(FilterProperty, value);
+    }
+
+    /// <summary>Long lines wrap instead of scrolling sideways.</summary>
+    public bool Wrap
+    {
+        get => (bool)GetValue(WrapProperty);
+        set => SetValue(WrapProperty, value);
+    }
+
+    private void ApplyWrap()
+    {
+        _text.TextWrapping = Wrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        _text.HorizontalScrollBarVisibility = Wrap ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
     }
 
     /// <summary>The text the view is showing; for the tests that prove the filter and its threading.</summary>

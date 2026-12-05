@@ -406,6 +406,7 @@
                                             Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.DiscordUrl}" />
                                 </WrapPanel>
                                 <TextBlock Text="{Binding DataFolder, StringFormat=Data folder: {0}}" Style="{StaticResource Hint}" />
+                                <TextBlock Text="{Binding Runtime}" Style="{StaticResource Hint}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

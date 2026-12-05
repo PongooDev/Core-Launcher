@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Core.Launcher.Hosting;
@@ -34,6 +35,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         _ = RefreshCertificateTrustAsync();
     }
+
+    /// <summary>The OS and .NET the launcher runs on, for a bug report.</summary>
+    public string Runtime { get; } = $"{RuntimeInformation.OSDescription} · .NET {Environment.Version}";
 
     /// <summary>Friends' backends saved in the settings (the same objects, so edits and removals save with the rest).</summary>
     public ObservableCollection<RemoteBackend> SavedRemotes { get; } = [];

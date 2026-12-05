@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -296,6 +297,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string LogFilter { get; set; } = "";
 
+    /// <summary>Long log lines wrap instead of scrolling sideways.</summary>
+    [ObservableProperty]
+    public partial bool LogWrap { get; set; }
+
+    /// <summary>Home's four readings, as data: the strip is one template over these.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<HomeTile> HomeTiles { get; set; } = [];
+
     [ObservableProperty]
     public partial string PlayersDetail { get; set; } = "Nobody in a hosted match";
 
@@ -426,6 +435,7 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshUpdate();
             RefreshLocalHttps(settings);
             RefreshStatus(settings);
+            RefreshHomeTiles();
             HasActivity = Activity.Count > 0;
             TryPromptLocalHttps();
         }
@@ -987,6 +997,23 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ClearLogFilter() => LogFilter = "";
 
+    /// <summary>The strip is one list so a fourth reading is a record here, not another 25 lines of markup.</summary>
+    private void RefreshHomeTiles()
+    {
+        HomeTile[] tiles =
+        [
+            new("SERVERS", ServersSummary, ServersDetail, ServersDetail, ServersBrush, NavigateCommand, LauncherPage.Servers),
+            new("CORE-BACKEND", BackendSummary, BackendTileDetail, BackendDetail, BackendBrush, OpenSettingsTabCommand, "2"),
+            new("CORE DLLS", DllSummary, DllTileDetail, DllDetail, DllBrush, OpenSettingsTabCommand, "1"),
+            new("PLAYERS", PlayersSummary, PlayersDetail, PlayersDetail, PlayersBrush, NavigateCommand, LauncherPage.Servers),
+        ];
+
+        if (!tiles.SequenceEqual(HomeTiles))
+        {
+            HomeTiles = tiles;
+        }
+    }
+
     /// <summary>Opens Settings' Builds tab, which is where a missing build is added.</summary>
     [RelayCommand]
     private void OpenBuilds() => OpenSettingsTab("0");
@@ -1238,8 +1265,14 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (SelectedLog is { } log)
         {
-            Clipboard.SetText(string.Join(Environment.NewLine, log.Channel.Snapshot()));
-            Toast($"{log.Name} log copied", "GoodBrush");
+            var lines = log.Channel.Snapshot();
+            if (LogFilter is { Length: > 0 } filter)
+            {
+                lines = [.. lines.Where(line => line.Contains(filter, StringComparison.OrdinalIgnoreCase))];
+            }
+
+            Clipboard.SetText(string.Join(Environment.NewLine, lines));
+            Toast(LogFilter is { Length: > 0 } ? $"{log.Name} log copied: {lines.Count} matching lines" : $"{log.Name} log copied", "GoodBrush");
         }
     }
 
@@ -1349,14 +1382,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static string Capitalize(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
-    internal static string Elapsed(DateTime startedAt)
-    {
-        var elapsed = DateTime.UtcNow - startedAt;
-        return elapsed.TotalHours >= 1 ? $"{(int)elapsed.TotalHours}h {elapsed.Minutes}m" : elapsed.TotalMinutes >= 1 ? $"{elapsed.Minutes}m {elapsed.Seconds}s" : $"{elapsed.Seconds}s";
-    }
+    internal static string Elapsed(DateTime startedAt) => Elapsed(DateTime.UtcNow - startedAt);
+
+    internal static string Elapsed(TimeSpan elapsed) =>
+        elapsed.TotalHours >= 1 ? $"{(int)elapsed.TotalHours}h {elapsed.Minutes}m" : elapsed.TotalMinutes >= 1 ? $"{elapsed.Minutes}m {elapsed.Seconds}s" : $"{elapsed.Seconds}s";
 
     internal static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
 }
+
+/// <summary>One reading in Home's status strip: what it says, how it reads, and where clicking it goes.</summary>
+public sealed record HomeTile(string Label, string Value, string Detail, string Tooltip, Brush Tone, ICommand Command, object? Parameter);
 
 public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> showLog) : ObservableObject
 {

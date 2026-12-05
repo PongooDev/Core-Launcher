@@ -198,56 +198,28 @@
 
             <!-- What this PC is doing now, in one line of four. -->
             <Border Style="{StaticResource Panel}" Padding="0" Margin="0,14,0,0">
-                <UniformGrid Columns="4">
-                    <Button Style="{StaticResource StatTile}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static local:LauncherPage.Servers}"
-                            ToolTip="{Binding ServersDetail}">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Ellipse Width="7" Height="7" Fill="{Binding ServersBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <TextBlock Text="SERVERS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock Text="{Binding ServersSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding ServersSummary}" />
-                            <TextBlock Text="{Binding ServersDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource StatTile}" Command="{Binding OpenSettingsTabCommand}" CommandParameter="2"
-                            ToolTip="{Binding BackendDetail}">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Ellipse Width="7" Height="7" Fill="{Binding BackendBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <TextBlock Text="CORE-BACKEND" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock Text="{Binding BackendSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding BackendSummary}" />
-                            <TextBlock Text="{Binding BackendTileDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource StatTile}" Command="{Binding OpenSettingsTabCommand}" CommandParameter="1"
-                            ToolTip="{Binding DllDetail}">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Ellipse Width="7" Height="7" Fill="{Binding DllBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <TextBlock Text="CORE DLLS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock Text="{Binding DllSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding DllSummary}" />
-                            <TextBlock Text="{Binding DllTileDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource StatTile}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static local:LauncherPage.Servers}"
-                            ToolTip="{Binding PlayersDetail}">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Ellipse Width="7" Height="7" Fill="{Binding PlayersBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <TextBlock Text="PLAYERS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock Text="{Binding PlayersSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding PlayersSummary}" />
-                            <TextBlock Text="{Binding PlayersDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                        </StackPanel>
-                    </Button>
-                </UniformGrid>
+                <ItemsControl ItemsSource="{Binding HomeTiles}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource StatTile}" Command="{Binding Command}" CommandParameter="{Binding Parameter}" ToolTip="{Binding Tooltip}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Ellipse Width="7" Height="7" Fill="{Binding Tone}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Value}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Border>
 
             <Border Style="{StaticResource Panel}" Padding="16,12" Margin="0,14,0,0" Visibility="{Binding AnyClientRunning, Converter={StaticResource Visible}}">
