@@ -476,7 +476,7 @@ public sealed partial class MainViewModel : ObservableObject
         // one once each time it is ready).
         BackendDetail = remote
             ? backend.RemoteStatus?.Version is { } version ? $"{_host.BackendDescription} · Core-Backend {version}{CommitSuffix(backend.RemoteStatus.Commit)}" : _host.BackendDescription
-            : backend.State == BackendState.Ready && _host.Settings.Backend.Source != BackendSource.External
+            : backend.State == BackendState.Ready
             ? $"Port {backend.Port} · {(backend.LocalStatus?.Version is { } local ? $"Core-Backend {local}{CommitSuffix(backend.LocalStatus.Commit)}" : _host.BackendDescription)}"
             : _host.BackendDescription;
 

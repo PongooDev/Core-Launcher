@@ -503,8 +503,15 @@ public sealed partial class BackendHost : IAsyncDisposable
         _localStatusReading = true;
         try
         {
-            var status = await RemoteBackendCheck.CheckAsync(_http, BackendEndpoint.Local(port));
-            if (status.Reachable) LocalStatus = status;
+            // One retry: the backend has just said it is listening, and its route may take a moment. The backend can also
+            // stop while the check runs, so the answer is kept only for the one that is still up.
+            for (var attempt = 0; attempt < 2 && LocalStatus is null; attempt++)
+            {
+                if (attempt > 0) await Task.Delay(TimeSpan.FromSeconds(2));
+                if (State != BackendState.Ready || Port != port) return;
+                var status = await RemoteBackendCheck.CheckAsync(_http, BackendEndpoint.Local(port));
+                if (status.Reachable && State == BackendState.Ready && Port == port) LocalStatus = status;
+            }
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
