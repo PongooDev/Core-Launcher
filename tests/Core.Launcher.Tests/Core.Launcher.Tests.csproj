@@ -7,6 +7,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The log view is in the app, and its filter is where v1.4.0's crash lived. -->
+    <ProjectReference Include="..\..\src\Core.Launcher\Core.Launcher.csproj" />
     <ProjectReference Include="..\..\src\Core.Launcher.Hosting\Core.Launcher.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Core.Server.Cli\Core.Server.Cli.csproj" />
   </ItemGroup>

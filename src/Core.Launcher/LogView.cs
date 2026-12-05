@@ -16,7 +16,13 @@ public sealed class LogView : ContentControl
         DependencyProperty.Register(nameof(Channel), typeof(LogChannel), typeof(LogView), new PropertyMetadata(null, (view, e) => ((LogView)view).Attach((LogChannel?)e.OldValue, (LogChannel?)e.NewValue)));
 
     public static readonly DependencyProperty FilterProperty =
-        DependencyProperty.Register(nameof(Filter), typeof(string), typeof(LogView), new PropertyMetadata("", (view, _) => ((LogView)view).Rebuild()));
+        DependencyProperty.Register(nameof(Filter), typeof(string), typeof(LogView), new PropertyMetadata("", (view, e) => ((LogView)view).OnFilterChanged((string?)e.NewValue ?? "")));
+
+    /// <summary>
+    /// The filter as a plain field: lines arrive on the log's own thread (a server pool timer, the backend's pipe), and
+    /// reading the dependency property there throws "calling thread cannot access this object" and takes the app down.
+    /// </summary>
+    private volatile string _filter = "";
 
     private readonly TextBox _text;
     private readonly StringBuilder _pending = new();
@@ -89,7 +95,13 @@ public sealed class LogView : ContentControl
         _text.ScrollToEnd();
     }
 
-    private bool Matches(string line) => Filter is not { Length: > 0 } filter || line.Contains(filter, StringComparison.OrdinalIgnoreCase);
+    private void OnFilterChanged(string filter)
+    {
+        _filter = filter;
+        Rebuild();
+    }
+
+    private bool Matches(string line) => _filter.Length == 0 || line.Contains(_filter, StringComparison.OrdinalIgnoreCase);
 
     private void OnLine(LogChannel channel, string line)
     {
