@@ -43,17 +43,7 @@ public partial class App : Application
 
         // An exception on a background thread (the server pool's timer, the backend's pipe) never reaches the
         // dispatcher's handler and kills the process silently: v1.4.0's crash left nothing in Launcher.log.
-        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-        {
-            try
-            {
-                _host?.Log.Write($"Unhandled on a background thread: {e.ExceptionObject}");
-            }
-            catch
-            {
-                // The log is the last thing that can fail on the way down.
-            }
-        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => LogBackgroundCrash(_host, e.ExceptionObject);
 
         // --snapshot <folder> draws every page to a PNG and exits, without a window or a running backend (Snapshots.cs).
         if (Option("--snapshot") is { } snapshotFolder)
@@ -180,6 +170,22 @@ public partial class App : Application
         _host?.Log.Write($"Unhandled: {e.Exception}");
         MessageBox.Show(e.Exception.Message, "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Writes a background thread's death to the launcher's log. The dispatcher's handler never sees it, and v1.4.0's
+    /// crash left nothing in Launcher.log for exactly that reason.
+    /// </summary>
+    internal static void LogBackgroundCrash(LauncherHost? host, object? exception)
+    {
+        try
+        {
+            host?.Log.Write($"Unhandled on a background thread: {exception}");
+        }
+        catch
+        {
+            // The log is the last thing that can fail on the way down.
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
