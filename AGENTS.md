@@ -38,8 +38,10 @@ is the CoreV2 checkout's path with `\` and `:` turned into `-`. Read it; **never
 
 ## 2. Operating rules on the owner's PC
 
-- **Never** run `CoreLauncher.exe` or `CoreServerHost.exe` on the owner's PC: they start a backend on port 5595 and
-  game processes. Verify with the tests instead.
+- **Never** run `CoreLauncher.exe` or `CoreServerHost.exe` normally on the owner's PC: they start a backend on port
+  5595 and game processes. The one exception is `CoreLauncher.exe --snapshot <folder> --data <throwaway folder>`
+  (`--snapshot-hosting` for Servers): it calls no `host.Start()`, so there is no backend, server or game, and the
+  throwaway data folder keeps it from rotating the owner's real `Launcher.log`. Verify with the tests otherwise.
 - **Never** launch a Fortnite client or run a full match. **Never** use port 5595 for tests. (Restarting the owner's
   5595 backend after a backend change is Core-Backend's procedure, not this repo's.)
 - **Never** modify, copy, hard-link or overlay anything in `F:\Builds` or `D:\Fortnite Builds`. Tests use temp folders.
@@ -125,8 +127,8 @@ updater skips.
 - [ ] Builds with no warnings; every test passes (the test exe or `dotnet test`).
 - [ ] A bug fix has a test that **failed on the old code** for the reported reason and passes now; a crash test
       exercises the real window/thread, not a stub.
-- [ ] A UI change was rendered (`--snapshot`, plus `--snapshot-hosting` for Servers) and the PNGs were read; a
-      behaviour the render cannot show is named in the report instead of being called working.
+- [ ] A UI change was rendered (`--snapshot --data <throwaway folder>`, plus `--snapshot-hosting` for Servers) and
+      the PNGs were read; a behaviour the render cannot show is named in the report instead of being called working.
 - [ ] New behaviour has tests; build-specific behaviour is pinned for its builds and for one build without it.
 - [ ] Nothing new writes into a game build beyond what section 1 allows; downloads stay size and hash checked.
 - [ ] The README says what users see when the change is user-facing (settings table, "What it does").

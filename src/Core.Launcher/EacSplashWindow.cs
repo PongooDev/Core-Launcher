@@ -95,9 +95,10 @@ internal sealed class EacSplashWindow : Window
         {
             Close();
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException exception)
         {
             // The window is already closing (Alt+F4, Windows shutting down); nothing to stop.
+            Debug.WriteLine($"Splash close: {exception.Message}");
         }
     }
 

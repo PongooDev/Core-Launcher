@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 using Core.Launcher.Hosting.Backend;
@@ -142,9 +143,10 @@ public partial class MainWindow : Window
         {
             Close();
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException exception)
         {
             // Windows is shutting down, so the window is already closing: nothing left to do.
+            Debug.WriteLine($"Close after shutdown: {exception.Message}");
         }
     }
 }

@@ -338,11 +338,9 @@
                     <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
                         <!-- Centred, not top-aligned: in a fixed-height field a scrolled host cuts the text's top off.
-                             Scrollbars follow the control, so the log view (Auto, Stretch) scrolls while fields stay plain. -->
+                             The scroll bars come from TextBoxBase, which pushes the control's setting to this host. -->
                         <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
-                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                      HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
-                                      VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}" />
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
