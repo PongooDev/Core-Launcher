@@ -61,6 +61,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Islands = new IslandsViewModel(host, Toast);
+        HasActivity = Activity.Count > 0;
         host.Log.LineWritten += (_, line) => Application.Current?.Dispatcher.BeginInvoke(() => AddActivity(line));
         host.Changed += QueueRefresh;
         _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
@@ -74,6 +75,16 @@ public sealed partial class MainViewModel : ObservableObject
     public IslandsViewModel Islands { get; }
 
     public string Version => $"v{_host.Updater.Current.ToString(3)}";
+
+    /// <summary>The selected build's name, or what stands in until one is added: Home's hero headline.</summary>
+    public string BuildTitle => SelectedBuild?.Name ?? "No build selected";
+
+    /// <summary>The first letter of the player name, in Home's account circle.</summary>
+    public string AccountInitial => string.IsNullOrWhiteSpace(PlayerName) ? "?" : PlayerName.Trim()[..1].ToUpperInvariant();
+
+    /// <summary>Home's recent activity is shown only when there is some: an empty card says nothing.</summary>
+    [ObservableProperty]
+    public partial bool HasActivity { get; set; }
 
     public Func<string, string?>? PickFolder { get; set; }
 
@@ -164,12 +175,14 @@ public sealed partial class MainViewModel : ObservableObject
     public partial SettingsViewModel? Settings { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BuildTitle))]
     public partial BuildSettings? SelectedBuild { get; set; }
 
     [ObservableProperty]
     public partial string BuildDetail { get; set; } = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccountInitial))]
     public partial string PlayerName { get; set; } = "";
 
     [ObservableProperty]
@@ -256,6 +269,20 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial Brush ServersBrush { get; set; } = Brushes.Gray;
+
+    /// <summary>The sidebar's one line about hosting: "Hosting is off" or "2 / 2 servers ready".</summary>
+    [ObservableProperty]
+    public partial string HostingLine { get; set; } = "Hosting is off";
+
+    /// <summary>Players in the matches this PC hosts now; Home's status strip.</summary>
+    [ObservableProperty]
+    public partial string PlayersSummary { get; set; } = "—";
+
+    [ObservableProperty]
+    public partial string PlayersDetail { get; set; } = "Nobody in a hosted match";
+
+    [ObservableProperty]
+    public partial Brush PlayersBrush { get; set; } = Brushes.Gray;
 
     [ObservableProperty]
     public partial string BackendSummary { get; set; } = "";
@@ -449,6 +476,11 @@ public sealed partial class MainViewModel : ObservableObject
             : slots.FirstOrDefault(slot => slot.ProcessId is null) is { } waiting ? Capitalize(waiting.Note)
             : "All servers are up";
         ServersBrush = Brush(!_host.Servers.Enabled ? "IdleBrush" : slots.Count > 0 && ready == slots.Count ? "GoodBrush" : "BusyBrush");
+        HostingLine = _host.Servers.Enabled ? $"{ready} / {slots.Count} servers ready" : "Hosting is off";
+        var inMatches = slots.Where(slot => slot.State == ServerState.Ready).Sum(slot => _host.ServerPlayers(slot)?.Current ?? 0);
+        PlayersSummary = !_host.Servers.Enabled ? "—" : inMatches == 1 ? "1 player" : $"{inMatches} players";
+        PlayersDetail = !_host.Servers.Enabled ? "Hosting is off" : inMatches == 0 ? "Nobody in a hosted match" : "In the matches this PC hosts";
+        PlayersBrush = Brush(!_host.Servers.Enabled ? "IdleBrush" : inMatches > 0 ? "GoodBrush" : "IdleBrush");
     }
 
     private void RefreshBackend()
@@ -719,6 +751,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Activity.RemoveAt(0);
         }
+
+        HasActivity = Activity.Count > 0;
     }
 
     private void Toast(string text, string brush)

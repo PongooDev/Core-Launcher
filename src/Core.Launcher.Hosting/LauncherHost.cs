@@ -396,6 +396,24 @@ public sealed class LauncherHost : IAsyncDisposable
     public Task StopBackendAsync() => Backend.StopAsync();
 
     /// <summary>Saves the settings; once the launcher has started they also take effect (setup only saves them).</summary>
+    /// <summary>
+    /// Keeps the launcher window's size for the next launch. Saved on its own: the window closes with the app, and
+    /// <see cref="SaveSettings"/> would apply every setting again (restarting the backend among them).
+    /// </summary>
+    public void SaveWindowSize(double width, double height)
+    {
+        if (width < 1 || height < 1 || (Settings.WindowWidth == width && Settings.WindowHeight == height))
+        {
+            return;
+        }
+
+        var updated = SettingsStore.Clone(Settings);
+        updated.WindowWidth = width;
+        updated.WindowHeight = height;
+        _store.Save(updated);
+        Settings = updated;
+    }
+
     public void SaveSettings(LauncherSettings updated)
     {
         var previous = Settings;

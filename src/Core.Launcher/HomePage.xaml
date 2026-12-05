@@ -5,95 +5,191 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
         <local:InverseBooleanConverter x:Key="Not" />
+
+        <LinearGradientBrush x:Key="HeroBackground" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#1A2C4E" Offset="0" />
+            <GradientStop Color="#141A26" Offset="0.55" />
+            <GradientStop Color="#11151E" Offset="1" />
+        </LinearGradientBrush>
+
+        <!-- A label over a field in the hero. -->
+        <Style x:Key="FieldLabel" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Heading}">
+            <Setter Property="Margin" Value="0,0,0,7" />
+        </Style>
+
+        <Style x:Key="Link" TargetType="{x:Type TextBlock}">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <TextBlock Text="Home" Style="{StaticResource PageTitle}" Margin="0,0,0,18" />
+        <StackPanel MaxWidth="1040" HorizontalAlignment="Left">
 
-            <Border CornerRadius="12" Background="{StaticResource HeroBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="28,24">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+            <DockPanel Margin="0,0,0,16">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420"
+                               ToolTip="{Binding Status}" />
+                </StackPanel>
+                <TextBlock Text="Home" Style="{StaticResource PageTitle}" />
+            </DockPanel>
 
-                    <StackPanel>
-                        <TextBlock Text="FORTNITE BUILD" Style="{StaticResource Heading}" Margin="0,0,0,6" />
-                        <StackPanel Orientation="Horizontal">
-                            <ComboBox Width="260" ItemsSource="{Binding Builds}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedBuild}"
-                                      IsEnabled="{Binding CanChangeBuild}" ToolTip="Close the game and turn hosting off to change the build" />
-                            <TextBlock Text="{Binding BuildDetail}" Style="{StaticResource Muted}" Margin="14,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <CheckBox Style="{StaticResource Switch}" Visibility="Collapsed" Content="Decrypt packed builds (1.9.1+) — decrypts once and keeps a backup; leave it on" FontSize="13" Margin="0,12,0,0"
-                                  IsChecked="{Binding DecryptPackedBuilds}"
-                                  ToolTip="On: the first launch of an Arxan-packed build (1.9.1 and up) decrypts its exe once, keeping the original as FortniteClient-Win64-Shipping.exe.ORIGINAL.bak; later launches use the decrypted exe as it is, so leave this on. Off: the next launch restores each build's original exe from that backup. New, and only proven on some builds." />
+            <!-- The hero: what you play, as whom, and the one button that starts it. -->
+            <Border CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
+                <Grid Background="{StaticResource HeroBackground}">
+                    <!-- The Core ring, half off the edge: a watermark that takes no room of its own. -->
+                    <Image Source="{StaticResource LogoImage}" Width="300" Height="300" Opacity="0.07" Stretch="Uniform"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-80,0" IsHitTestVisible="False" />
 
-                        <TextBlock Text="PLAY ON" Style="{StaticResource Heading}" Margin="0,22,0,6" />
-                        <StackPanel Orientation="Horizontal">
-                            <ComboBox Width="260" ItemsSource="{Binding BackendChoices}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedBackendChoice}"
-                                      IsEnabled="{Binding AnyClientRunning, Converter={StaticResource Not}}"
-                                      ToolTip="Your own backend, or a friend's you saved in Settings → Backend. Close the game to switch." />
-                            <Button Style="{StaticResource GhostButton}" Margin="10,0,0,0" Command="{Binding OpenSettingsTabCommand}" CommandParameter="2"
-                                    ToolTip="Add a friend's backend (Settings → Backend)">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE716;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                    <TextBlock Text="Join a friend" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
+                    <Grid Margin="28,24,28,26">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="300" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                        <TextBlock Text="PLAYING AS" Style="{StaticResource Heading}" Margin="0,22,0,6" />
-                        <TextBox x:Name="PlayerName" Width="260" HorizontalAlignment="Left" FontSize="15"
-                                 Text="{Binding PlayerName, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding ClientRunning, Converter={StaticResource Not}}" LostFocus="OnPlayerNameLostFocus">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding PlayCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-
-                        <StackPanel Orientation="Horizontal" Margin="0,16,0,6">
-                            <TextBlock Text="PASSWORD" Style="{StaticResource Heading}" Margin="0,0,8,0" />
-                            <TextBlock Text="{Binding PasswordHint}" Style="{StaticResource Subtle}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <PasswordBox x:Name="Password" Width="260" HorizontalAlignment="Left" FontSize="15"
-                                     IsEnabled="{Binding ClientRunning, Converter={StaticResource Not}}"
-                                     PasswordChanged="OnPasswordChanged" LostFocus="OnPasswordLostFocus">
-                            <PasswordBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding PlayCommand}" />
-                            </PasswordBox.InputBindings>
-                        </PasswordBox>
-                        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding RegisterCommand}">
-                            <TextBlock Text="Need an account? Register" Foreground="{StaticResource AccentBrush}" />
-                        </Button>
-                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource BadBrush}" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Width="250">
-                        <Grid>
-                            <Button Height="56" FontSize="17" Style="{StaticResource PrimaryButton}" Command="{Binding PlayCommand}"
-                                    Visibility="{Binding ClientRunning, Converter={StaticResource Not}, ConverterParameter=Visibility}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="White" FontSize="16" Margin="0,0,10,0" />
-                                    <TextBlock Text="{Binding PlayLabel}" Foreground="White" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Button>
-                            <Button Height="56" FontSize="15" Command="{Binding PlayCommand}" Visibility="{Binding ClientRunning, Converter={StaticResource Visible}}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,10,0" />
-                                    <TextBlock Text="{Binding PlayLabel}" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-                        <ProgressBar IsIndeterminate="True" Margin="0,10,0,0" Visibility="{Binding Busy, Converter={StaticResource Visible}}" />
-                        <Button Margin="0,10,0,0" Command="{Binding LaunchAnotherClientCommand}" Visibility="{Binding AnyClientRunning, Converter={StaticResource Visible}}"
-                                ToolTip="Start one more game client, logged in with another username">
+                        <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,8,0" />
-                                <TextBlock Text="Launch another client" />
+                                <TextBlock Text="CORE" FontFamily="{StaticResource DisplayFont}" FontSize="12" FontWeight="Bold"
+                                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                                <Border Width="1" Height="10" Background="{StaticResource SubtleBrush}" Margin="10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="FORTNITE PRIVATE SERVER" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
                             </StackPanel>
-                        </Button>
-                    </StackPanel>
+
+                            <TextBlock Text="{Binding BuildTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="32" FontWeight="SemiBold"
+                                       Margin="0,6,0,2" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding BuildDetail}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding BuildDetail}" />
+
+                            <!-- Side by side when there is room, one under the other in the smallest window. -->
+                            <WrapPanel Margin="0,22,0,0">
+                                <StackPanel Width="220" Margin="0,0,16,10">
+                                    <TextBlock Text="FORTNITE BUILD" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox ItemsSource="{Binding Builds}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedBuild}"
+                                              IsEnabled="{Binding CanChangeBuild}" Height="34"
+                                              ToolTip="Close the game and turn hosting off to change the build" />
+                                </StackPanel>
+
+                                <StackPanel Width="220" Margin="0,0,0,10">
+                                    <TextBlock Text="PLAY ON" Style="{StaticResource FieldLabel}" />
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0" Margin="6,0,0,0"
+                                                Command="{Binding OpenSettingsTabCommand}" CommandParameter="2"
+                                                ToolTip="Add a friend's backend in Settings → Backend">
+                                            <TextBlock Text="&#xE716;" Style="{StaticResource Icon}" FontSize="13" />
+                                        </Button>
+                                        <ComboBox ItemsSource="{Binding BackendChoices}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedBackendChoice}"
+                                                  IsEnabled="{Binding AnyClientRunning, Converter={StaticResource Not}}" Height="34"
+                                                  ToolTip="Your own backend, or a friend's you saved in Settings → Backend. Close the game to switch." />
+                                    </DockPanel>
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+
+                        <!-- The launch card. -->
+                        <Border Grid.Column="2" Background="#141A24" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12"
+                                Padding="20,18" Margin="0,0,0,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,9,0" />
+                                        <TextBlock Text="STATUS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="13" LineHeight="18" />
+                                    <Button Content="{Binding StatusActionText}" Command="{Binding RunStatusActionCommand}" HorizontalAlignment="Left"
+                                            Margin="0,10,0,0" Visibility="{Binding HasStatusAction, Converter={StaticResource Visible}}" />
+                                    <ProgressBar IsIndeterminate="True" Margin="0,12,0,0" Visibility="{Binding Busy, Converter={StaticResource Visible}}" />
+                                    <TextBlock Text="{Binding Message}" Foreground="{StaticResource BadBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2">
+                                    <Grid Margin="0,16,0,0">
+                                        <Button Height="54" FontSize="17" Style="{StaticResource PrimaryButton}" Command="{Binding PlayCommand}"
+                                                Visibility="{Binding ClientRunning, Converter={StaticResource Not}, ConverterParameter=Visibility}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="White" FontSize="16" Margin="0,0,10,0" />
+                                                <TextBlock Text="{Binding PlayLabel}" Foreground="White" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Height="54" FontSize="15" Command="{Binding PlayCommand}" Visibility="{Binding ClientRunning, Converter={StaticResource Visible}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,10,0" />
+                                                <TextBlock Text="{Binding PlayLabel}" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <Button Margin="0,8,0,0" Command="{Binding LaunchAnotherClientCommand}"
+                                            Visibility="{Binding AnyClientRunning, Converter={StaticResource Visible}}"
+                                            ToolTip="Start one more game client, logged in with another username">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,8,0" />
+                                            <TextBlock Text="Launch another client" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Who you play as: the first thing a returning player changes. -->
+                        <Border Grid.Row="1" Grid.ColumnSpan="3" Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,22,0,0">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="19" Margin="0,0,14,0" VerticalAlignment="Center"
+                                        Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1">
+                                    <TextBlock Text="{Binding AccountInitial}" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="Bold"
+                                               Foreground="{StaticResource AccentHoverBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+
+                                <StackPanel DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="14,0,0,1">
+                                    <Button Style="{StaticResource GhostButton}" Command="{Binding RegisterCommand}" Padding="2,4"
+                                            ToolTip="Make a Core account on this backend">
+                                        <TextBlock Text="Create an account" Style="{StaticResource Link}" />
+                                    </Button>
+                                </StackPanel>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.3*" />
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="PLAYING AS" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="PlayerName" Text="{Binding PlayerName, UpdateSourceTrigger=PropertyChanged}" Height="34" FontSize="14"
+                                                 IsEnabled="{Binding ClientRunning, Converter={StaticResource Not}}"
+                                                 LostFocus="OnPlayerNameLostFocus" ToolTip="The account you play as on this backend">
+                                            <TextBox.InputBindings>
+                                                <KeyBinding Key="Enter" Command="{Binding PlayCommand}" />
+                                            </TextBox.InputBindings>
+                                        </TextBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="PASSWORD" Style="{StaticResource FieldLabel}" />
+                                        <PasswordBox x:Name="Password" Height="34" FontSize="14" IsEnabled="{Binding ClientRunning, Converter={StaticResource Not}}"
+                                                     PasswordChanged="OnPasswordChanged" LostFocus="OnPasswordLostFocus"
+                                                     ToolTip="{Binding PasswordHint}">
+                                            <PasswordBox.InputBindings>
+                                                <KeyBinding Key="Enter" Command="{Binding PlayCommand}" />
+                                            </PasswordBox.InputBindings>
+                                        </PasswordBox>
+                                        <TextBlock Text="{Binding PasswordHint}" Style="{StaticResource Subtle}" FontSize="10" Margin="2,4,0,0"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
                 </Grid>
             </Border>
 
@@ -109,13 +205,58 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Panel}" Padding="16,12" Margin="0,14,0,0">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="{Binding StatusActionText}" Command="{Binding RunStatusActionCommand}"
-                            Visibility="{Binding HasStatusAction, Converter={StaticResource Visible}}" />
-                    <Ellipse Width="10" Height="10" Fill="{Binding StatusBrush}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="0,0,12,0" />
-                </DockPanel>
+            <!-- What this PC is doing now, in one line of four. -->
+            <Border Style="{StaticResource Panel}" Padding="0" Margin="0,14,0,0">
+                <UniformGrid Columns="4">
+                    <Button Style="{StaticResource StatTile}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static local:LauncherPage.Servers}"
+                            ToolTip="{Binding ServersDetail}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="7" Height="7" Fill="{Binding ServersBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="SERVERS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding ServersSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding ServersSummary}" />
+                            <TextBlock Text="{Binding ServersDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource StatTile}" Command="{Binding OpenSettingsTabCommand}" CommandParameter="2"
+                            ToolTip="{Binding BackendDetail}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="7" Height="7" Fill="{Binding BackendBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="CORE-BACKEND" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding BackendSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding BackendSummary}" />
+                            <TextBlock Text="{Binding BackendDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource StatTile}" Command="{Binding OpenSettingsTabCommand}" CommandParameter="1"
+                            ToolTip="{Binding DllDetail}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="7" Height="7" Fill="{Binding DllBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="CORE DLLS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding DllSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding DllSummary}" />
+                            <TextBlock Text="{Binding DllDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource StatTile}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static local:LauncherPage.Servers}"
+                            ToolTip="{Binding PlayersDetail}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="7" Height="7" Fill="{Binding PlayersBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="PLAYERS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding PlayersSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding PlayersSummary}" />
+                            <TextBlock Text="{Binding PlayersDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
             </Border>
 
             <Border Style="{StaticResource Panel}" Padding="16,12" Margin="0,14,0,0" Visibility="{Binding AnyClientRunning, Converter={StaticResource Visible}}">
@@ -151,61 +292,27 @@
                 </StackPanel>
             </Border>
 
-            <UniformGrid Columns="3" Margin="0,14,-14,0">
-                <Button Style="{StaticResource TileButton}" Margin="0,0,14,0" Command="{Binding NavigateCommand}" CommandParameter="{x:Static local:LauncherPage.Servers}">
-                    <StackPanel>
-                        <DockPanel>
-                            <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Fill="{Binding ServersBrush}" />
-                            <TextBlock Text="&#xE968;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource MutedBrush}" />
-                            <TextBlock Text="SERVERS" Style="{StaticResource Heading}" Margin="8,0,0,0" />
-                        </DockPanel>
-                        <TextBlock Text="{Binding ServersSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Margin="0,2,0,2" />
-                        <TextBlock Text="{Binding ServersDetail}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                </Button>
-                <Button Style="{StaticResource TileButton}" Margin="0,0,14,0" Command="{Binding OpenSettingsTabCommand}" CommandParameter="2">
-                    <StackPanel>
-                        <DockPanel>
-                            <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Fill="{Binding BackendBrush}" />
-                            <TextBlock Text="&#xE774;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource MutedBrush}" />
-                            <TextBlock Text="CORE-BACKEND" Style="{StaticResource Heading}" Margin="8,0,0,0" />
-                        </DockPanel>
-                        <TextBlock Text="{Binding BackendSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Margin="0,2,0,2" />
-                        <TextBlock Text="{Binding BackendDetail}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding BackendDetail}" />
-                    </StackPanel>
-                </Button>
-                <Button Style="{StaticResource TileButton}" Margin="0,0,14,0" Command="{Binding OpenSettingsTabCommand}" CommandParameter="1">
-                    <StackPanel>
-                        <DockPanel>
-                            <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Fill="{Binding DllBrush}" />
-                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource MutedBrush}" />
-                            <TextBlock Text="CORE DLLS" Style="{StaticResource Heading}" Margin="8,0,0,0" />
-                        </DockPanel>
-                        <TextBlock Text="{Binding DllSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Margin="0,2,0,2" />
-                        <TextBlock Text="{Binding DllDetail}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DllDetail}" />
-                    </StackPanel>
-                </Button>
-            </UniformGrid>
-
-            <DockPanel Margin="0,24,0,8">
-                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static local:LauncherPage.Logs}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="All logs" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                        <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Margin="6,0,0,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                    </StackPanel>
-                </Button>
-                <TextBlock Text="RECENT ACTIVITY" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
-            </DockPanel>
-            <Border Style="{StaticResource Panel}" Padding="16,12">
-                <ItemsControl ItemsSource="{Binding Activity}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource MutedBrush}"
-                                       TextTrimming="CharacterEllipsis" Margin="0,2" ToolTip="{Binding}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Border>
+            <StackPanel Visibility="{Binding HasActivity, Converter={StaticResource Visible}}">
+                <DockPanel Margin="0,22,0,8">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static local:LauncherPage.Logs}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="All logs" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Margin="6,0,0,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="RECENT ACTIVITY" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
+                </DockPanel>
+                <Border Style="{StaticResource Panel}" Padding="16,12">
+                    <ItemsControl ItemsSource="{Binding Activity}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                           TextTrimming="CharacterEllipsis" Margin="0,2" ToolTip="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

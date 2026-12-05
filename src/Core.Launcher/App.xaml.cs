@@ -30,7 +30,7 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandledException;
 
         _single = new Mutex(true, @"Local\Core-Launcher", out var first);
-        if (!first)
+        if (!first && Option("--snapshot") is null)
         {
             MessageBox.Show("Core Launcher is already running.", "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
@@ -40,6 +40,16 @@ public partial class App : Application
         await WaitForPreviousAsync();
         var host = new LauncherHost(Option("--data") is { } folder ? new LauncherPaths(Path.GetFullPath(folder)) : LauncherPaths.Default);
         _host = host;
+
+        // --snapshot <folder> draws every page to a PNG and exits, without a window or a running backend (Snapshots.cs).
+        if (Option("--snapshot") is { } snapshotFolder)
+        {
+            var model = new MainViewModel(host);
+            Snapshots.Write(new MainWindow(model), model, Path.GetFullPath(snapshotFolder));
+            await host.DisposeAsync();
+            Shutdown();
+            return;
+        }
 
         if (softwareRendering)
         {

@@ -34,6 +34,18 @@
         <TabControl SelectedIndex="{Binding SelectedTab}">
             <TabItem Header="Builds">
                 <Grid>
+                    <!-- Nothing to configure until a build is added, so the tab is one instruction and one button. -->
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460"
+                                Visibility="{Binding HasBuild, Converter={StaticResource Not}, ConverterParameter=Visibility}">
+                        <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="34" Foreground="{StaticResource SubtleBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="No build yet" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                                   Text="Pick the Fortnite folder that holds Engine and FortniteGame. The launcher reads its Build.version and adds the build under its name." />
+                        <Button Style="{StaticResource PrimaryButton}" Content="Choose build folder" Command="{Binding AddBuildCommand}"
+                                HorizontalAlignment="Center" Margin="0,18,0,0" Padding="18,9" />
+                    </StackPanel>
+
+                    <Grid Visibility="{Binding HasBuild, Converter={StaticResource Visible}}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="230" />
                         <ColumnDefinition Width="16" />
@@ -57,9 +69,6 @@
                     <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                         <Grid>
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="4,4,4,18"
-                                       Text="No builds yet. Add one by picking its folder; the launcher reads Engine\Build\Build.version and fills in the rest."
-                                       Visibility="{Binding HasBuild, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
                             <StackPanel DataContext="{Binding SelectedBuild}" Visibility="{Binding DataContext.HasBuild, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}">
                                 <Border Style="{StaticResource Section}">
                                     <StackPanel>
@@ -139,6 +148,7 @@
                         </Border>
                         </StackPanel>
                     </ScrollViewer>
+                    </Grid>
                 </Grid>
             </TabItem>
 

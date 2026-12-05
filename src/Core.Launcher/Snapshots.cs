@@ -1,0 +1,67 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace Core.Launcher;
+
+/// <summary>
+/// Draws each page to a PNG without showing a window (<c>CoreLauncher --snapshot &lt;folder&gt;</c>): the layout, colours and
+/// text of every page, at the default size and at the smallest one, for review and for the docs.
+/// </summary>
+public static class Snapshots
+{
+    private static readonly (LauncherPage Page, string Name)[] Pages =
+    [
+        (LauncherPage.Home, "home"),
+        (LauncherPage.Servers, "servers"),
+        (LauncherPage.Islands, "islands"),
+        (LauncherPage.Logs, "logs"),
+        (LauncherPage.Settings, "settings"),
+    ];
+
+    private static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 980, 660)];
+
+    public static void Write(MainWindow window, MainViewModel model, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var content = (FrameworkElement)window.Content;
+        // The window paints this behind its content; a page rendered on its own would be transparent.
+        if (content is Panel panel && Application.Current.Resources["BackgroundBrush"] is Brush background)
+        {
+            panel.Background = background;
+        }
+
+        foreach (var (page, name) in Pages)
+        {
+            model.CurrentPage = page;
+            foreach (var (suffix, width, height) in Sizes)
+            {
+                Settle(content, width, height);
+                Save(content, Path.Combine(folder, $"{name}{suffix}.png"), width, height);
+            }
+        }
+    }
+
+    /// <summary>Lays the page out at one size and lets its bindings and templates run before it is drawn.</summary>
+    private static void Settle(FrameworkElement content, double width, double height)
+    {
+        content.Measure(new Size(width, height));
+        content.Arrange(new Rect(0, 0, width, height));
+        content.UpdateLayout();
+        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        content.UpdateLayout();
+    }
+
+    private static void Save(FrameworkElement content, string path, double width, double height)
+    {
+        var bitmap = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(content);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(path);
+        encoder.Save(file);
+    }
+}

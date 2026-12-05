@@ -1,0 +1,58 @@
+using Core.Launcher.Hosting;
+using Core.Launcher.Hosting.Settings;
+
+namespace Core.Launcher.Tests;
+
+/// <summary>The launcher opens at the size it was last closed at.</summary>
+public sealed class WindowSizeTests
+{
+    [Fact]
+    public void TheSizeItClosedAtIsUsedTheNextTime()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var host = new LauncherHost(paths);
+
+        host.SaveWindowSize(1280, 760);
+
+        Assert.Equal(1280, host.Settings.WindowWidth);
+        Assert.Equal(760, host.Settings.WindowHeight);
+        var reloaded = new SettingsStore(paths.Settings).Load();
+        Assert.Equal(1280, reloaded.WindowWidth);
+        Assert.Equal(760, reloaded.WindowHeight);
+    }
+
+    // A window that was never shown (or one under the minimum) leaves the default alone.
+    [Fact]
+    public void AnUnknownSizeIsNotSaved()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var host = new LauncherHost(paths);
+
+        host.SaveWindowSize(0, 0);
+
+        Assert.False(File.Exists(paths.Settings));
+    }
+
+    // The size is saved on its own, so closing the launcher doesn't apply every setting again (which restarts the backend).
+    [Fact]
+    public void SavingTheSizeKeepsTheOtherSettingsAsTheyWere()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var host = new LauncherHost(paths);
+        var updated = SettingsStore.Clone(host.Settings);
+        updated.PlayerName = "MrPodge6";
+        updated.Servers.Enabled = true;
+        host.SaveSettings(updated);
+
+        host.SaveWindowSize(1500, 900);
+
+        var reloaded = new SettingsStore(paths.Settings).Load();
+        Assert.Equal(1500, reloaded.WindowWidth);
+        Assert.Equal(900, reloaded.WindowHeight);
+        Assert.Equal("MrPodge6", reloaded.PlayerName);
+        Assert.True(reloaded.Servers.Enabled);
+    }
+}

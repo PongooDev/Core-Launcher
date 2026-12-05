@@ -11,6 +11,11 @@ public sealed class LauncherSettings
     /// <summary>False until the first-run setup has finished.</summary>
     public bool SetupComplete { get; set; }
 
+    /// <summary>The launcher window's size when it last closed; 0 (or under the minimum) keeps the default.</summary>
+    public double WindowWidth { get; set; }
+
+    public double WindowHeight { get; set; }
+
     public string PlayerName { get; set; } = "";
 
     public string Password { get; set; } = "";

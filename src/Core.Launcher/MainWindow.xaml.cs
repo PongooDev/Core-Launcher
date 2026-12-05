@@ -18,11 +18,24 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
         _model = model;
         DataContext = model;
+        ApplyWindowSize(model.Host.Settings);
         model.PickFolder = PickFolder;
         model.PromptLogin = (suggestion, validate) => LoginPrompt.Ask(this, suggestion, validate, _model.RegisterUrl);
         model.Islands.PickSaveFile = PickIslandSaveFile;
         model.Islands.PickOpenFile = PickIslandOpenFile;
         Loaded += OnLoaded;
+    }
+
+    /// <summary>The size the window was last closed at, held to the screen it opens on.</summary>
+    private void ApplyWindowSize(LauncherSettings settings)
+    {
+        if (settings.WindowWidth < MinWidth || settings.WindowHeight < MinHeight)
+        {
+            return;
+        }
+
+        Width = Math.Min(settings.WindowWidth, SystemParameters.WorkArea.Width);
+        Height = Math.Min(settings.WindowHeight, SystemParameters.WorkArea.Height);
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -104,6 +117,8 @@ public partial class MainWindow : Window
         }
 
         _stopping = true;
+        var bounds = WindowState == WindowState.Normal ? new Rect(0, 0, ActualWidth, ActualHeight) : RestoreBounds;
+        _model.Host.SaveWindowSize(bounds.Width, bounds.Height);
         IsEnabled = false;
         Title = "Core Launcher (stopping…)";
         try
