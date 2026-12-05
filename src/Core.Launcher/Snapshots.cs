@@ -42,8 +42,13 @@ public static class Snapshots
             if (page == LauncherPage.Logs)
             {
                 model.LogFilter = logFilter;
-                // The log view appends buffered lines on its 200 ms timer; without a real pause the pane is drawn empty.
-                Thread.Sleep(250);
+                // The pane appends buffered lines on its 200 ms timer. Lay the page out and flush them now, so the
+                // snapshot shows the lines instead of waiting on a timer the harness never pumps.
+                Settle(content, 1180, 820);
+                foreach (var view in Descendants<LogView>(content))
+                {
+                    view.FlushNow();
+                }
             }
             foreach (var (suffix, width, height) in Sizes)
             {
@@ -72,6 +77,23 @@ public static class Snapshots
             {
                 Settle(content, width, height);
                 Save(content, Path.Combine(folder, $"servers-hosting{suffix}.png"), width, height);
+            }
+        }
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); ++index)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (var nested in Descendants<T>(child))
+            {
+                yield return nested;
             }
         }
     }

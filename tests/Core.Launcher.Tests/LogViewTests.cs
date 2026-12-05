@@ -1,3 +1,6 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using Core.Launcher.Hosting.Logging;
 
 namespace Core.Launcher.Tests;
@@ -18,6 +21,68 @@ public sealed class LogViewTests
     public void TheFilterMatchesCaseInsensitively(string line, string filter, bool expected)
     {
         Assert.Equal(expected, LogView.Matches(line, filter));
+    }
+
+    [Fact]
+    public void ALongLogShowsItsScrollBar()
+    {
+        Exception? failure = null;
+        using var finished = new ManualResetEventSlim();
+        var ui = new Thread(() =>
+        {
+            try
+            {
+                using var channel = new LogChannel("Test");
+                channel.Write(string.Join('\n', Enumerable.Range(1, 200).Select(number => $"line {number}")));
+                var view = new LogView { Channel = channel };
+                view.FlushNow();
+
+                // The app's implicit TextBox template, in a host that carries it without an Application instance.
+                var host = new Grid { Width = 300, Height = 120 };
+                host.Resources.MergedDictionaries.Add(new ResourceDictionary
+                {
+                    Source = new Uri("/CoreLauncher;component/Theme.xaml", UriKind.Relative),
+                });
+                host.Children.Add(view);
+                host.Measure(new Size(300, 120));
+                host.Arrange(new Rect(0, 0, 300, 120));
+                host.UpdateLayout();
+
+                var scroller = Descendants<ScrollViewer>(view).First();
+                Assert.True(scroller.ExtentHeight > scroller.ViewportHeight, $"extent {scroller.ExtentHeight}, viewport {scroller.ViewportHeight}");
+                Assert.Equal(Visibility.Visible, scroller.ComputedVerticalScrollBarVisibility);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                finished.Set();
+            }
+        });
+        ui.SetApartmentState(ApartmentState.STA);
+        ui.Start();
+
+        Assert.True(finished.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken), "the UI thread did not finish");
+        Assert.Null(failure);
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); ++index)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (var nested in Descendants<T>(child))
+            {
+                yield return nested;
+            }
+        }
     }
 
     [Fact]

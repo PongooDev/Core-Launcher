@@ -1010,16 +1010,17 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             Hosting = true;
-            HostingLine = "2 / 2 servers ready";
+            // The same rules Refresh uses: three of the four samples are ready and Server 1 is booting.
+            HostingLine = "3 / 4 servers ready";
             ShowsBattleRoyale = true;
             HasBattleRoyale = true;
             HasCreative = true;
             HasTheCombine = true;
             Instances = 2;
             BattleRoyaleInstances = 2;
-            ServersSummary = "2 / 2 ready";
-            ServersDetail = "All servers are up";
-            ServersBrush = Brush("GoodBrush");
+            ServersSummary = "3 / 4 ready";
+            ServersDetail = "Server 1 is booting";
+            ServersBrush = Brush("BusyBrush");
             PlayersSummary = "4 players";
             PlayersDetail = "In the matches this PC hosts";
             PlayersBrush = Brush("GoodBrush");
