@@ -63,8 +63,21 @@
         </ListBox>
 
         <Grid DockPanel.Dock="Top" Width="300" HorizontalAlignment="Left" Margin="0,0,0,10">
-            <TextBox Text="{Binding LogFilter, UpdateSourceTrigger=PropertyChanged}" Padding="33,7,10,7" FontSize="13"
+            <TextBox Text="{Binding LogFilter, UpdateSourceTrigger=PropertyChanged}" Padding="33,7,34,7" FontSize="13"
                      ToolTip="Show only lines that contain this text" />
+            <Button Command="{Binding ClearLogFilterCommand}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Margin="0,0,6,0" Padding="6,4" ToolTip="Clear the filter">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding LogFilter}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="10" />
+            </Button>
             <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource SubtleBrush}"
                        Margin="11,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" />
             <TextBlock Text="Filter lines&#x2026;" Margin="35,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">

@@ -380,7 +380,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             SelectedBuild = settings.FindSelectedBuild();
-            BuildDetail = SelectedBuild is not { } selected ? "Choose the folder that holds Engine and FortniteGame"
+            BuildDetail = SelectedBuild is not { } selected ? "Pick the Fortnite folder to add it"
                 : !File.Exists(selected.ExecutablePath) ? "Build folder not found"
                 : string.Join(" · ", new[]
                 {
@@ -403,8 +403,8 @@ public sealed partial class MainViewModel : ObservableObject
             HostTheCombine = settings.Servers.HostTheCombine;
             UsingRemote = settings.Backend.UseRemote;
             HostingOffText = UsingRemote
-                ? $"You're playing on {_host.BackendDescription}. Turn on Host servers to host matches for it from this PC: your friend adds this PC's public IP under Settings → Trusted Hosting IPs in their admin panel first."
-                : "Turn on Host servers to keep game servers ready for matches.";
+                ? $"You're playing on {_host.BackendDescription}. Turn on hosting to run matches for it from this PC: your friend adds this PC's public IP under Settings → Trusted Hosting IPs in their admin panel first."
+                : "Turn on hosting to keep game servers ready for matches.";
             RemoteHostingText = UsingRemote
                 ? $"Hosting for {_host.BackendDescription} as {_host.ServerLogin(1)}, {_host.ServerLogin(2)}, ... Your friend needs remote access on (admin panel → Friends) and this PC's public IP under Settings → Trusted Hosting IPs in their admin panel. Players are sent to this PC's IP: for players on the internet, forward UDP 7777 and 15000 and up here."
                 : "";
@@ -983,6 +983,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void TurnOnHosting() => Hosting = true;
+
+    [RelayCommand]
+    private void ClearLogFilter() => LogFilter = "";
 
     /// <summary>Opens Settings' Builds tab, which is where a missing build is added.</summary>
     [RelayCommand]

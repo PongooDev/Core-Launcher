@@ -87,7 +87,8 @@
                         <!-- The launch card. -->
                         <Border Grid.Column="2" Background="#141A24" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12"
                                 Padding="20,18" Margin="0,0,0,0">
-                            <Grid>
+                            <!-- Centred as a group: pinning the button to the bottom left a dead gap at 980. -->
+                            <Grid VerticalAlignment="Center">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
