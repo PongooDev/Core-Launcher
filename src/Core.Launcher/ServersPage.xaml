@@ -248,18 +248,13 @@
                         </StackPanel>
                     </Border>
 
-                    <StackPanel Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Visible}}">
-                        <TextBlock Text="Save the World" Style="{StaticResource SectionTitle}" />
-                        <ItemsControl ItemsSource="{Binding Servers}" Margin="0,0,-16,0" ItemsPanel="{StaticResource ServerCards}" ItemTemplate="{StaticResource ServerCard}" />
-                    </StackPanel>
+                    <TextBlock Text="Save the World" Style="{StaticResource SectionTitle}"
+                               Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Visible}}" />
+                    <ItemsControl ItemsSource="{Binding Servers}" Margin="0,0,-16,0" ItemsPanel="{StaticResource ServerCards}" ItemTemplate="{StaticResource ServerCard}" />
 
                     <StackPanel Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Visible}}">
                         <TextBlock Text="Battle Royale" Style="{StaticResource SectionTitle}" Margin="0,8,0,10" />
                         <ItemsControl ItemsSource="{Binding BattleRoyaleServers}" Margin="0,0,-16,0" ItemsPanel="{StaticResource ServerCards}" ItemTemplate="{StaticResource ServerCard}" />
-                    </StackPanel>
-
-                    <StackPanel Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Not}, ConverterParameter=Visibility}">
-                        <ItemsControl ItemsSource="{Binding Servers}" Margin="0,0,-16,0" ItemsPanel="{StaticResource ServerCards}" ItemTemplate="{StaticResource ServerCard}" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>

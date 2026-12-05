@@ -14,20 +14,32 @@ public sealed class LogViewTests
     public void LinesWrittenFromAnotherThreadAreFilteredWithoutTouchingTheUiThread()
     {
         Exception? failure = null;
+        var writerFailure = (Exception?)null;
         using var finished = new ManualResetEventSlim();
         var ui = new Thread(() =>
         {
             try
             {
                 using var channel = new LogChannel("Test");
+                channel.Write("an old keep this\nand an old drop this");
                 var view = new LogView { Channel = channel, Filter = "keep" };
 
-                var writer = new Thread(() => channel.Write("drop this\nkeep this"));
+                var writer = new Thread(() =>
+                {
+                    try
+                    {
+                        channel.Write("drop this\nkeep this\nKEEP THIS TOO");
+                    }
+                    catch (Exception error)
+                    {
+                        writerFailure = error;
+                    }
+                });
                 writer.Start();
                 writer.Join();
 
-                Assert.Equal(2, channel.Snapshot().Count);
-                Assert.Equal("keep", view.Filter);
+                view.FlushNow();
+                Assert.Equal($"an old keep this{Environment.NewLine}keep this{Environment.NewLine}KEEP THIS TOO{Environment.NewLine}", view.ShownText);
             }
             catch (Exception error)
             {
@@ -42,6 +54,7 @@ public sealed class LogViewTests
         ui.Start();
 
         Assert.True(finished.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken), "the UI thread did not finish");
+        Assert.Null(writerFailure);
         Assert.Null(failure);
     }
 }

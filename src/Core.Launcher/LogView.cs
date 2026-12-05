@@ -63,6 +63,12 @@ public sealed class LogView : ContentControl
         set => SetValue(FilterProperty, value);
     }
 
+    /// <summary>The text the view is showing; for the tests that prove the filter and its threading.</summary>
+    internal string ShownText => _text.Text;
+
+    /// <summary>Applies buffered lines now instead of waiting for the timer; call from the UI thread.</summary>
+    internal void FlushNow() => Flush();
+
     private void Attach(LogChannel? previous, LogChannel? channel)
     {
         if (previous is not null)

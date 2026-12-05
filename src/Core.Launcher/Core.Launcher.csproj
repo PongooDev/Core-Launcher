@@ -22,4 +22,8 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The log view's filter test lives in the suite and needs to read what the view shows. -->
+    <InternalsVisibleTo Include="Core.Launcher.Tests" />
+  </ItemGroup>
 </Project>

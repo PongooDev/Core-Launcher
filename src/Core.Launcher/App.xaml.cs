@@ -41,6 +41,20 @@ public partial class App : Application
         var host = new LauncherHost(Option("--data") is { } folder ? new LauncherPaths(Path.GetFullPath(folder)) : LauncherPaths.Default);
         _host = host;
 
+        // An exception on a background thread (the server pool's timer, the backend's pipe) never reaches the
+        // dispatcher's handler and kills the process silently: v1.4.0's crash left nothing in Launcher.log.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            try
+            {
+                _host?.Log.Write($"Unhandled on a background thread: {e.ExceptionObject}");
+            }
+            catch
+            {
+                // The log is the last thing that can fail on the way down.
+            }
+        };
+
         // --snapshot <folder> draws every page to a PNG and exits, without a window or a running backend (Snapshots.cs).
         if (Option("--snapshot") is { } snapshotFolder)
         {
