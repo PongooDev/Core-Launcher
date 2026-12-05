@@ -24,8 +24,12 @@
             </StackPanel>
             <TextBlock Text="Islands" Style="{StaticResource PageTitle}" />
         </DockPanel>
-        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6" MaxWidth="760" HorizontalAlignment="Left"
-                   Text="Your Creative islands on the backend you play on. Export an island to a .coreisland file to share it, and import a file someone shared to play their island on this server: it becomes a new island in your first free slot of its kind (on 10.10 and later, one more of your 50 islands). An island loads on the build it was saved on or a newer one. A published island's code can be locked to one of its versions." />
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock DockPanel.Dock="Right" Text="&#xE946;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource SubtleBrush}" Margin="8,1,0,0" VerticalAlignment="Top"
+                       ToolTip="Importing an island makes it a new island of yours, in your first free slot of its kind (on 10.10 and later, one more of your 50 islands). An island loads on the build it was saved on or a newer one. A published island's code can be locked to one of its versions." />
+            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                       Text="Your Creative islands on the backend you play on. Export one to a .coreisland file to share it, or import someone's file to play their island here." />
+        </DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Subtle}" Margin="0,0,0,18" />
 
         <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,18" MaxWidth="760" HorizontalAlignment="Left"
@@ -38,7 +42,17 @@
 
         <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,18" MaxWidth="760" HorizontalAlignment="Left"
                 Visibility="{Binding HasBuildNote, Converter={StaticResource Visible}}">
-            <TextBlock Text="{Binding BuildNote}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"
+                        Command="{Binding DataContext.OpenBuildsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        ToolTip="Choose the folder that holds Engine and FortniteGame">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,8,0" />
+                        <TextBlock Text="Add build" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Text="{Binding BuildNote}" Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
         </Border>
 
         <TextBlock DockPanel.Dock="Top" Text="{Binding SlotsText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />

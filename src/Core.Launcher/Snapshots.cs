@@ -24,7 +24,8 @@ public static class Snapshots
 
     private static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 980, 660)];
 
-    public static void Write(MainWindow window, MainViewModel model, string folder)
+    /// <param name="logFilter">What the Logs page's filter box holds while it is drawn, so the filter can be reviewed too.</param>
+    public static void Write(MainWindow window, MainViewModel model, string folder, string logFilter = "")
     {
         Directory.CreateDirectory(folder);
         var content = (FrameworkElement)window.Content;
@@ -37,6 +38,10 @@ public static class Snapshots
         foreach (var (page, name) in Pages)
         {
             model.CurrentPage = page;
+            if (page == LauncherPage.Logs)
+            {
+                model.LogFilter = logFilter;
+            }
             foreach (var (suffix, width, height) in Sizes)
             {
                 Settle(content, width, height);

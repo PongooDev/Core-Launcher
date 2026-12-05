@@ -161,7 +161,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock Text="PLAYING AS" Style="{StaticResource FieldLabel}" />
-                                        <TextBox x:Name="PlayerName" Text="{Binding PlayerName, UpdateSourceTrigger=PropertyChanged}" Height="34" FontSize="14"
+                                        <TextBox x:Name="PlayerName" Text="{Binding PlayerName, UpdateSourceTrigger=PropertyChanged}" FontSize="14"
                                                  IsEnabled="{Binding ClientRunning, Converter={StaticResource Not}}"
                                                  LostFocus="OnPlayerNameLostFocus" ToolTip="The account you play as on this backend">
                                             <TextBox.InputBindings>
@@ -171,7 +171,7 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="PASSWORD" Style="{StaticResource FieldLabel}" />
-                                        <PasswordBox x:Name="Password" Height="34" FontSize="14" IsEnabled="{Binding ClientRunning, Converter={StaticResource Not}}"
+                                        <PasswordBox x:Name="Password" FontSize="14" IsEnabled="{Binding ClientRunning, Converter={StaticResource Not}}"
                                                      PasswordChanged="OnPasswordChanged" LostFocus="OnPasswordLostFocus"
                                                      ToolTip="{Binding PasswordHint}">
                                             <PasswordBox.InputBindings>

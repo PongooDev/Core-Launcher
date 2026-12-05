@@ -288,6 +288,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string PlayersSummary { get; set; } = "—";
 
+    /// <summary>At least one server process is up, so "Restart all" has something to restart.</summary>
+    [ObservableProperty]
+    public partial bool CanRestartServers { get; set; }
+
+    /// <summary>What the Logs page's filter box holds; LogView shows only matching lines.</summary>
+    [ObservableProperty]
+    public partial string LogFilter { get; set; } = "";
+
     [ObservableProperty]
     public partial string PlayersDetail { get; set; } = "Nobody in a hosted match";
 
@@ -487,6 +495,7 @@ public sealed partial class MainViewModel : ObservableObject
         AssetsPercent = assets.Percent;
         AssetsIndeterminate = !assets.HasFraction && assets.Active;
         var ready = slots.Count(slot => slot.State == ServerState.Ready);
+        CanRestartServers = slots.Any(slot => slot.ProcessId is not null);
         ServersSummary = _host.Servers.Enabled ? $"{ready} / {slots.Count} ready" : "Off";
         ServersDetail = !_host.Servers.Enabled ? "Turn it on in Servers"
             : refusal is not null ? $"Refused by {_host.BackendDescription}: this PC's IP isn't one of its Trusted Hosting IPs"
@@ -969,6 +978,22 @@ public sealed partial class MainViewModel : ObservableObject
             var updated = SettingsStore.Clone(_host.Settings);
             updated.Password = password;
             _host.SaveSettings(updated);
+        }
+    }
+
+    [RelayCommand]
+    private void TurnOnHosting() => Hosting = true;
+
+    /// <summary>Opens Settings' Builds tab, which is where a missing build is added.</summary>
+    [RelayCommand]
+    private void OpenBuilds() => OpenSettingsTab("0");
+
+    [RelayCommand]
+    private void RestartServers()
+    {
+        foreach (var slot in _host.Servers.Slots.Where(slot => slot.ProcessId is not null))
+        {
+            _host.Servers.Restart(slot.Instance);
         }
     }
 

@@ -7,71 +7,81 @@
         <local:InverseBooleanConverter x:Key="Not" />
 
         <DataTemplate x:Key="ServerCard">
-            <Border Style="{StaticResource Panel}" Width="340" Margin="0,0,16,16">
-                <StackPanel>
-                    <DockPanel>
-                        <Border DockPanel.Dock="Right" Style="{StaticResource Pill}">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="7" Height="7" Fill="{Binding StateBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding State}" FontSize="12" />
-                            </StackPanel>
-                        </Border>
-                        <TextBlock Text="{Binding Instance, StringFormat=Server {0}}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" />
-                    </DockPanel>
-                    <TextBlock Text="{Binding Build}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource Subtle}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Build}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock Text="{Binding Headline}" FontSize="14" Margin="0,14,0,0" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Players}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
-                        <TextBlock Text="&#xE716;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Players}" FontSize="13" VerticalAlignment="Center">
+            <Border Style="{StaticResource Panel}" Width="340" Margin="0,0,16,16" Padding="0" ClipToBounds="True">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- The state as a stripe: booting, ready and waiting read at a glance down the list. -->
+                    <Border Background="{Binding StateBrush}" CornerRadius="9,0,0,9" />
+
+                    <StackPanel Grid.Column="1" Margin="16,14,16,14">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Fill="{Binding StateBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding State}" FontSize="12" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{Binding Instance, StringFormat=Server {0}}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding Build}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{StaticResource SubtleBrush}" />
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Subtle}">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Occupied}" Value="True">
-                                            <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        <DataTrigger Binding="{Binding Build}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
+                        <TextBlock Text="{Binding Headline}" FontSize="14" Margin="0,12,0,0" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Players}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="&#xE716;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Players}" FontSize="13" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource SubtleBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Occupied}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                        <ProgressBar IsIndeterminate="{Binding Booting}" Margin="0,10,0,0" Visibility="{Binding Booting, Converter={StaticResource Visible}}" />
+                        <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" Margin="0,8,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button Command="{Binding RestartCommand}" IsEnabled="{Binding CanRestart}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                                    <TextBlock Text="Restart" />
+                                </StackPanel>
+                            </Button>
+                            <Button Margin="8,0,0,0" Command="{Binding ViewLogCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE9F9;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                                    <TextBlock Text="View log" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </StackPanel>
-                    <ProgressBar IsIndeterminate="{Binding Booting}" Margin="0,10,0,0" Visibility="{Binding Booting, Converter={StaticResource Visible}}" />
-                    <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" Margin="0,8,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                        <Button Command="{Binding RestartCommand}" IsEnabled="{Binding CanRestart}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                <TextBlock Text="Restart" />
-                            </StackPanel>
-                        </Button>
-                        <Button Margin="8,0,0,0" Command="{Binding ViewLogCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE9F9;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                <TextBlock Text="View log" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </StackPanel>
+                </Grid>
             </Border>
         </DataTemplate>
 
@@ -89,13 +99,24 @@
 
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" Content="Host servers" IsChecked="{Binding Hosting}" VerticalAlignment="Center" />
+            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" Content="Hosting" IsChecked="{Binding Hosting}" VerticalAlignment="Center"
+                      ToolTip="Keep game servers ready for matches" />
             <TextBlock Text="Servers" Style="{StaticResource PageTitle}" />
         </DockPanel>
-        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,18" MaxWidth="760" HorizontalAlignment="Left"
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,14" MaxWidth="760" HorizontalAlignment="Left"
                    Text="The launcher keeps these servers running so a free one is always ready for a match. A server that doesn't report ready in time, or stops, is started again." />
 
-        <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,18" MaxWidth="760" HorizontalAlignment="Left"
+        <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,14" MaxWidth="760" HorizontalAlignment="Left"
+                Visibility="{Binding RemoteHosting, Converter={StaticResource Visible}}">
+            <StackPanel>
+                <TextBlock Text="Hosting for a friend's backend" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding RemoteHostingText}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding HostingRefusal}" Foreground="{StaticResource BadBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Visibility="{Binding HostingRefused, Converter={StaticResource Visible}}" />
+            </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,14" MaxWidth="760" HorizontalAlignment="Left"
                 Visibility="{Binding AssetsVisible, Converter={StaticResource Visible}}">
             <StackPanel>
                 <DockPanel>
@@ -126,75 +147,119 @@
             </StackPanel>
         </Border>
 
-        <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,18" MaxWidth="760" HorizontalAlignment="Left"
-                Visibility="{Binding RemoteHosting, Converter={StaticResource Visible}}">
-            <StackPanel>
-                <TextBlock Text="Hosting for a friend's backend" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,4" />
-                <TextBlock Text="{Binding RemoteHostingText}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding HostingRefusal}" Foreground="{StaticResource BadBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"
-                           Visibility="{Binding HostingRefused, Converter={StaticResource Visible}}" />
-            </StackPanel>
-        </Border>
-
-        <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,18"
-                Visibility="{Binding Hosting, Converter={StaticResource Visible}}">
-            <StackPanel>
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Width="34" Height="32" Padding="0" Command="{Binding ChangeInstancesCommand}" CommandParameter="-1" ToolTip="One server fewer">
-                            <TextBlock Text="&#xE738;" Style="{StaticResource Icon}" FontSize="11" />
-                        </Button>
-                        <TextBlock Text="{Binding Instances}" FontSize="16" FontWeight="SemiBold" Width="40" TextAlignment="Center" VerticalAlignment="Center" />
-                        <Button Width="34" Height="32" Padding="0" Command="{Binding ChangeInstancesCommand}" CommandParameter="1" ToolTip="One server more">
-                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" />
-                        </Button>
-                    </StackPanel>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Servers to keep running" FontSize="14" Visibility="{Binding HasBattleRoyale, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
-                        <TextBlock Text="Save the World servers" FontSize="14" Visibility="{Binding HasBattleRoyale, Converter={StaticResource Visible}}" />
-                        <TextBlock Text="Each one is a full game process, so more servers use more memory." Style="{StaticResource Subtle}" />
-                    </StackPanel>
-                </DockPanel>
-                <DockPanel Margin="0,12,0,0" Visibility="{Binding HasBattleRoyale, Converter={StaticResource Visible}}">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Width="34" Height="32" Padding="0" Command="{Binding ChangeBattleRoyaleInstancesCommand}" CommandParameter="-1" ToolTip="One Battle Royale server fewer">
-                            <TextBlock Text="&#xE738;" Style="{StaticResource Icon}" FontSize="11" />
-                        </Button>
-                        <TextBlock Text="{Binding BattleRoyaleInstances}" FontSize="16" FontWeight="SemiBold" Width="40" TextAlignment="Center" VerticalAlignment="Center" />
-                        <Button Width="34" Height="32" Padding="0" Command="{Binding ChangeBattleRoyaleInstancesCommand}" CommandParameter="1" ToolTip="One Battle Royale server more">
-                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" />
-                        </Button>
-                    </StackPanel>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Battle Royale servers" FontSize="14" />
-                        <TextBlock Text="Each Battle Royale match takes a server of its own." Style="{StaticResource Subtle}" />
-                        <TextBlock Text="Battle Royale servers also host Creative islands on 7.00 and later." Style="{StaticResource Subtle}" Visibility="{Binding HasCreative, Converter={StaticResource Visible}}" />
-                    </StackPanel>
-                </DockPanel>
-                <DockPanel Margin="0,12,0,0" Visibility="{Binding HasTheCombine, Converter={StaticResource Visible}}">
-                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding HostTheCombine}" VerticalAlignment="Center" ToolTip="Host The Combine server too" />
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Host The Combine server too" FontSize="14" />
-                        <TextBlock Text="The Combine plays on a map of its own, so it needs a server of its own: one more Battle Royale server that hosts only The Combine. Without it, its queue waits." Style="{StaticResource Subtle}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </DockPanel>
-            </StackPanel>
-        </Border>
-
         <Grid>
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding Hosting, Converter={StaticResource Not}, ConverterParameter=Visibility}">
-                <TextBlock Text="&#xE968;" Style="{StaticResource Icon}" FontSize="40" Foreground="{StaticResource SubtleBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="Hosting is off" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,4" />
-                <TextBlock Text="{Binding HostingOffText}" Style="{StaticResource Muted}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520" />
-            </StackPanel>
+            <!-- Hosting off: one instruction and the switch that does it. -->
+            <Border Style="{StaticResource Panel}" Padding="32" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560"
+                    Visibility="{Binding Hosting, Converter={StaticResource Not}, ConverterParameter=Visibility}">
+                <StackPanel>
+                    <TextBlock Text="&#xE968;" Style="{StaticResource Icon}" FontSize="38" Foreground="{StaticResource SubtleBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Hosting is off" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,6" />
+                    <TextBlock Text="{Binding HostingOffText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Style="{StaticResource PrimaryButton}" Content="Turn on hosting" Command="{Binding TurnOnHostingCommand}"
+                            HorizontalAlignment="Center" Margin="0,18,0,0" Padding="22,10" FontSize="14" />
+                </StackPanel>
+            </Border>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Hosting, Converter={StaticResource Visible}}">
                 <StackPanel>
-                    <TextBlock Text="Save the World" Style="{StaticResource SectionTitle}" Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Visible}}" />
-                    <ItemsControl ItemsSource="{Binding Servers}" Margin="0,0,-16,0" ItemsPanel="{StaticResource ServerCards}" ItemTemplate="{StaticResource ServerCard}" />
+                    <!-- What hosting is doing, in one line. -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Border Style="{StaticResource Pill}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="{Binding ServersBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding ServersSummary}" FontSize="12" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Pill}" Margin="8,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE716;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,7,0" />
+                                <TextBlock Text="{Binding PlayersSummary}" FontSize="12" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Pill}" Margin="8,0,0,0" ToolTip="{Binding BackendSummary}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="{Binding BackendBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding BackendSummary}" FontSize="12" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <Border Style="{StaticResource Panel}" Padding="18,14" Margin="0,0,0,16">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Command="{Binding RestartServersCommand}" IsEnabled="{Binding CanRestartServers}"
+                                        ToolTip="Restart every server that is running">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                                        <TextBlock Text="Restart all" />
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Servers to keep running" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Each one is a full game process, so more servers use more memory." Style="{StaticResource Subtle}" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="24" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Save the World" FontSize="13" FontWeight="SemiBold" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                        <Button Width="34" Height="32" Padding="0" Command="{Binding ChangeInstancesCommand}" CommandParameter="-1" ToolTip="One server fewer">
+                                            <TextBlock Text="&#xE738;" Style="{StaticResource Icon}" FontSize="11" />
+                                        </Button>
+                                        <TextBlock Text="{Binding Instances}" FontSize="16" FontWeight="SemiBold" Width="40" TextAlignment="Center" VerticalAlignment="Center" />
+                                        <Button Width="34" Height="32" Padding="0" Command="{Binding ChangeInstancesCommand}" CommandParameter="1" ToolTip="One server more">
+                                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" />
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Visibility="{Binding HasBattleRoyale, Converter={StaticResource Visible}}">
+                                    <TextBlock Text="Battle Royale" FontSize="13" FontWeight="SemiBold" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                        <Button Width="34" Height="32" Padding="0" Command="{Binding ChangeBattleRoyaleInstancesCommand}" CommandParameter="-1" ToolTip="One Battle Royale server fewer">
+                                            <TextBlock Text="&#xE738;" Style="{StaticResource Icon}" FontSize="11" />
+                                        </Button>
+                                        <TextBlock Text="{Binding BattleRoyaleInstances}" FontSize="16" FontWeight="SemiBold" Width="40" TextAlignment="Center" VerticalAlignment="Center" />
+                                        <Button Width="34" Height="32" Padding="0" Command="{Binding ChangeBattleRoyaleInstancesCommand}" CommandParameter="1" ToolTip="One Battle Royale server more">
+                                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" />
+                                        </Button>
+                                    </StackPanel>
+                                    <TextBlock Text="A match takes a server of its own." Style="{StaticResource Subtle}" Margin="0,4,0,0" />
+                                    <TextBlock Text="Battle Royale servers also host Creative islands on 7.00 and later." Style="{StaticResource Subtle}" TextWrapping="Wrap"
+                                               Visibility="{Binding HasCreative, Converter={StaticResource Visible}}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <DockPanel Margin="0,14,0,0" Visibility="{Binding HasTheCombine, Converter={StaticResource Visible}}">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding HostTheCombine}" VerticalAlignment="Center"
+                                          ToolTip="The Combine plays on a map of its own, so it needs a server of its own: one more Battle Royale server that hosts only The Combine. Without it, its queue waits." />
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="Host The Combine server too" FontSize="13" />
+                                    <TextBlock Text="One more Battle Royale server, which hosts only The Combine; without it its queue waits." Style="{StaticResource Subtle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Save the World" Style="{StaticResource SectionTitle}" />
+                        <ItemsControl ItemsSource="{Binding Servers}" Margin="0,0,-16,0" ItemsPanel="{StaticResource ServerCards}" ItemTemplate="{StaticResource ServerCard}" />
+                    </StackPanel>
+
                     <StackPanel Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Visible}}">
                         <TextBlock Text="Battle Royale" Style="{StaticResource SectionTitle}" Margin="0,8,0,10" />
                         <ItemsControl ItemsSource="{Binding BattleRoyaleServers}" Margin="0,0,-16,0" ItemsPanel="{StaticResource ServerCards}" ItemTemplate="{StaticResource ServerCard}" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Not}, ConverterParameter=Visibility}">
+                        <ItemsControl ItemsSource="{Binding Servers}" Margin="0,0,-16,0" ItemsPanel="{StaticResource ServerCards}" ItemTemplate="{StaticResource ServerCard}" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>

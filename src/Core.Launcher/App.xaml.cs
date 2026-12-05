@@ -45,7 +45,7 @@ public partial class App : Application
         if (Option("--snapshot") is { } snapshotFolder)
         {
             var model = new MainViewModel(host);
-            Snapshots.Write(new MainWindow(model), model, Path.GetFullPath(snapshotFolder));
+            Snapshots.Write(new MainWindow(model), model, Path.GetFullPath(snapshotFolder), Option("--snapshot-filter") ?? "");
             await host.DisposeAsync();
             Shutdown();
             return;

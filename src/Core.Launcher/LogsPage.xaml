@@ -62,8 +62,27 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
+        <Grid DockPanel.Dock="Top" Width="300" HorizontalAlignment="Left" Margin="0,0,0,10">
+            <TextBox Text="{Binding LogFilter, UpdateSourceTrigger=PropertyChanged}" Padding="33,7,10,7" FontSize="13"
+                     ToolTip="Show only lines that contain this text" />
+            <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource SubtleBrush}"
+                       Margin="11,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" />
+            <TextBlock Text="Filter lines&#x2026;" Margin="35,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Subtle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding LogFilter}" Value="">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
         <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="2">
-            <local:LogView Channel="{Binding SelectedLog.Channel}" />
+            <local:LogView Channel="{Binding SelectedLog.Channel}" Filter="{Binding LogFilter}" />
         </Border>
     </DockPanel>
 </UserControl>

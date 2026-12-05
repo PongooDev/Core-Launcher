@@ -7,13 +7,16 @@ using Core.Launcher.Hosting.Logging;
 
 namespace Core.Launcher;
 
-/// <summary>A read-only, selectable view of one log channel that follows new lines while scrolled to the bottom.</summary>
+/// <summary>A read-only, selectable view of one log channel that follows new lines while scrolled to the bottom, and can show only lines matching a filter.</summary>
 public sealed class LogView : ContentControl
 {
     private const int MaxCharacters = 1_000_000;
 
     public static readonly DependencyProperty ChannelProperty =
         DependencyProperty.Register(nameof(Channel), typeof(LogChannel), typeof(LogView), new PropertyMetadata(null, (view, e) => ((LogView)view).Attach((LogChannel?)e.OldValue, (LogChannel?)e.NewValue)));
+
+    public static readonly DependencyProperty FilterProperty =
+        DependencyProperty.Register(nameof(Filter), typeof(string), typeof(LogView), new PropertyMetadata("", (view, _) => ((LogView)view).Rebuild()));
 
     private readonly TextBox _text;
     private readonly StringBuilder _pending = new();
@@ -47,6 +50,13 @@ public sealed class LogView : ContentControl
         set => SetValue(ChannelProperty, value);
     }
 
+    /// <summary>Text a line must contain to be shown; empty shows everything.</summary>
+    public string Filter
+    {
+        get => (string)GetValue(FilterProperty);
+        set => SetValue(FilterProperty, value);
+    }
+
     private void Attach(LogChannel? previous, LogChannel? channel)
     {
         if (previous is not null)
@@ -59,16 +69,35 @@ public sealed class LogView : ContentControl
             _pending.Clear();
         }
 
-        _text.Text = channel is null ? "" : string.Join(Environment.NewLine, channel.Snapshot()) + Environment.NewLine;
-        _text.ScrollToEnd();
+        Rebuild();
         if (channel is not null)
         {
             channel.LineWritten += OnLine;
         }
     }
 
+    /// <summary>Draws the channel again from its kept lines, so the filter applies to what is already there.</summary>
+    private void Rebuild()
+    {
+        lock (_gate)
+        {
+            _pending.Clear();
+        }
+
+        var kept = Channel is { } channel ? channel.Snapshot().Where(Matches).ToArray() : [];
+        _text.Text = kept.Length == 0 ? "" : string.Join(Environment.NewLine, kept) + Environment.NewLine;
+        _text.ScrollToEnd();
+    }
+
+    private bool Matches(string line) => Filter is not { Length: > 0 } filter || line.Contains(filter, StringComparison.OrdinalIgnoreCase);
+
     private void OnLine(LogChannel channel, string line)
     {
+        if (!Matches(line))
+        {
+            return;
+        }
+
         lock (_gate)
         {
             _pending.Append(line).Append(Environment.NewLine);
