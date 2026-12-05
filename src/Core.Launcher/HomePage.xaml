@@ -100,22 +100,24 @@
                                         <TextBlock Text="STATUS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
                                     </StackPanel>
                                     <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="13" LineHeight="18" />
-                                    <Button Content="{Binding StatusActionText}" Command="{Binding RunStatusActionCommand}" HorizontalAlignment="Left"
-                                            Margin="0,10,0,0" Visibility="{Binding HasStatusAction, Converter={StaticResource Visible}}" />
                                     <ProgressBar IsIndeterminate="True" Margin="0,12,0,0" Visibility="{Binding Busy, Converter={StaticResource Visible}}" />
                                     <TextBlock Text="{Binding Message}" Foreground="{StaticResource BadBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="2">
                                     <Grid Margin="0,16,0,0">
+                                        <!-- One big button: play when it can, otherwise the one thing to fix first. -->
                                         <Button Height="54" FontSize="17" Style="{StaticResource PrimaryButton}" Command="{Binding PlayCommand}"
-                                                Visibility="{Binding ClientRunning, Converter={StaticResource Not}, ConverterParameter=Visibility}">
+                                                Visibility="{Binding PlayVisible, Converter={StaticResource Visible}}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="White" FontSize="16" Margin="0,0,10,0" />
                                                 <TextBlock Text="{Binding PlayLabel}" Foreground="White" FontWeight="SemiBold" />
                                             </StackPanel>
                                         </Button>
-                                        <Button Height="54" FontSize="15" Command="{Binding PlayCommand}" Visibility="{Binding ClientRunning, Converter={StaticResource Visible}}">
+                                        <Button Height="54" FontSize="15" Style="{StaticResource PrimaryButton}" Content="{Binding StatusActionText}"
+                                                Command="{Binding RunStatusActionCommand}" Visibility="{Binding FixVisible, Converter={StaticResource Visible}}" />
+                                        <Button Height="54" FontSize="15" Command="{Binding PlayCommand}"
+                                                Visibility="{Binding ClientRunning, Converter={StaticResource Visible}}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,10,0" />
                                                 <TextBlock Text="{Binding PlayLabel}" FontWeight="SemiBold" />

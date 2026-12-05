@@ -201,24 +201,7 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="LinkButton" TargetType="{x:Type Button}">
-        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <ContentPresenter x:Name="Content" />
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
+    
     <!-- Home's status strip: a card-like button that reads as a stat. -->
     <Style x:Key="StatTile" TargetType="{x:Type Button}">
         <Setter Property="Cursor" Value="Hand" />
@@ -308,34 +291,7 @@
         </Setter>
     </Style>
 
-    <!-- Chips (log channels, settings sections). -->
-    <Style x:Key="Chip" TargetType="{x:Type RadioButton}">
-        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Margin" Value="0,0,6,0" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type RadioButton}">
-                    <Border x:Name="Chrome" Background="Transparent" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="14" Padding="12,5">
-                        <ContentPresenter VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Chrome" Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
+    
     <!-- A CheckBox drawn as an on/off switch. -->
     <Style x:Key="Switch" TargetType="{x:Type CheckBox}">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />

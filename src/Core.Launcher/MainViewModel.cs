@@ -232,7 +232,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The player's own client (their player name) is running.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayVisible))]
+    [NotifyPropertyChangedFor(nameof(FixVisible))]
     public partial bool ClientRunning { get; set; }
+
+    /// <summary>Home's big button starts the game: hidden while there is something to fix first.</summary>
+    public bool PlayVisible => !ClientRunning && !HasStatusAction;
+
+    /// <summary>Home's big button runs the status's fix instead (choose the build folder, install Core-Backend).</summary>
+    public bool FixVisible => !ClientRunning && HasStatusAction;
 
     [ObservableProperty]
     public partial bool AnyClientRunning { get; set; }
@@ -256,6 +264,8 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string StatusActionText { get; set; } = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayVisible))]
+    [NotifyPropertyChangedFor(nameof(FixVisible))]
     public partial bool HasStatusAction { get; set; }
 
     [ObservableProperty]
@@ -362,7 +372,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             SelectedBuild = settings.FindSelectedBuild();
-            BuildDetail = SelectedBuild is not { } selected ? "No build yet"
+            BuildDetail = SelectedBuild is not { } selected ? "Choose the folder that holds Engine and FortniteGame"
                 : !File.Exists(selected.ExecutablePath) ? "Build folder not found"
                 : string.Join(" · ", new[]
                 {
@@ -408,6 +418,7 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshUpdate();
             RefreshLocalHttps(settings);
             RefreshStatus(settings);
+            HasActivity = Activity.Count > 0;
             TryPromptLocalHttps();
         }
         finally
@@ -477,7 +488,7 @@ public sealed partial class MainViewModel : ObservableObject
         AssetsIndeterminate = !assets.HasFraction && assets.Active;
         var ready = slots.Count(slot => slot.State == ServerState.Ready);
         ServersSummary = _host.Servers.Enabled ? $"{ready} / {slots.Count} ready" : "Off";
-        ServersDetail = !_host.Servers.Enabled ? "Hosting is off"
+        ServersDetail = !_host.Servers.Enabled ? "Turn it on in Servers"
             : refusal is not null ? $"Refused by {_host.BackendDescription}: this PC's IP isn't one of its Trusted Hosting IPs"
             : slots.FirstOrDefault(slot => slot.State == ServerState.Starting) is { } booting ? $"Server {booting.Instance} is booting"
             : slots.FirstOrDefault(slot => slot.State == ServerState.Registering) is { } registering ? $"Server {registering.Instance} is registering its matchmaking session"
@@ -487,7 +498,7 @@ public sealed partial class MainViewModel : ObservableObject
         HostingLine = _host.Servers.Enabled ? $"{ready} / {slots.Count} servers ready" : "Hosting is off";
         var inMatches = slots.Where(slot => slot.State == ServerState.Ready).Sum(slot => _host.ServerPlayers(slot)?.Current ?? 0);
         PlayersSummary = !_host.Servers.Enabled ? "—" : inMatches == 1 ? "1 player" : $"{inMatches} players";
-        PlayersDetail = !_host.Servers.Enabled ? "Hosting is off" : inMatches == 0 ? "Nobody in a hosted match" : "In the matches this PC hosts";
+        PlayersDetail = !_host.Servers.Enabled ? "No hosted matches" : inMatches == 0 ? "Nobody in a hosted match" : "In the matches this PC hosts";
         PlayersBrush = Brush(!_host.Servers.Enabled ? "IdleBrush" : inMatches > 0 ? "GoodBrush" : "IdleBrush");
     }
 
@@ -523,7 +534,7 @@ public sealed partial class MainViewModel : ObservableObject
             ? backend.State == BackendState.Ready ? "Connected" : BackendSummary
             : backend.State == BackendState.Ready ? $"Port {backend.Port}"
             : backend.State == BackendState.Failed ? "Needs attention"
-            : _host.CheckingForUpdates ? "Installing" : "Not running";
+            : _host.CheckingForUpdates ? "Installing" : "Start it in Settings";
 
         if (_lastBackend is { } previous && previous != backend.State)
         {
