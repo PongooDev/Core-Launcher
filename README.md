@@ -321,7 +321,7 @@ Everything is under `%LOCALAPPDATA%\Core-Launcher\Logs` (**Open logs folder** in
 | `Backend.log` | Core-Backend's output |
 | `Core\<Name>_log_<pid>.txt` | Each Core DLL's own log, moved here from the game folder when its process exits |
 
-The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`. Include these files in issue reports, or paste **Settings → About → Copy diagnostics** instead: it copies the launcher version, OS and .NET, data folder, selected build, backend and server state, and this folder's path (never your password).
+The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`. Include these files in issue reports, and paste **Settings → About → Copy diagnostics** too: it copies the launcher version, OS and .NET, data folder, selected build, backend and server state, and this folder's path (never your password). A log with nothing in it (or hidden by the filter) says so instead of showing a blank pane.
 
 ## For developers
 

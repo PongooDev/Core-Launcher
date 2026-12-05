@@ -294,13 +294,13 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool CanRestartServers { get; set; }
 
-    /// <summary>At least one server is ready with a UDP port, so "Copy ports" has something to copy.</summary>
-    [ObservableProperty]
-    public partial bool HasAnyPorts { get; set; }
-
     /// <summary>The port-forwarding line under the server steppers; blank until a server is ready.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAnyPorts))]
     public partial string PortsHint { get; set; } = "";
+
+    /// <summary>At least one server is ready with a UDP port, so "Copy game ports" has something to copy.</summary>
+    public bool HasAnyPorts => PortsHint.Length > 0;
 
     /// <summary>What the Logs page's filter box holds; LogView shows only matching lines.</summary>
     [ObservableProperty]
@@ -1162,12 +1162,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Every UDP port the server cards show, each once, in card order.</summary>
     private int[] HostingPorts() => [.. Servers.Concat(BattleRoyaleServers).SelectMany(row => row.Ports).Distinct()];
 
-    private void RefreshPorts()
-    {
-        var ports = HostingPorts();
-        HasAnyPorts = ports.Length > 0;
-        PortsHint = PortsHintText(ports, _host.Settings.Backend.UseRemote ? null : _host.Settings.Backend.Port);
-    }
+    private void RefreshPorts() =>
+        PortsHint = PortsHintText(HostingPorts(), _host.Settings.Backend.UseRemote ? null : _host.Settings.Backend.Port);
 
     /// <summary>
     /// The port-forwarding line under the steppers. A friend's backend is reached by that friend, so only the game's
@@ -1567,8 +1563,7 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
     public partial string Build { get; set; } = "";
 
     /// <summary>The UDP ports it answers on; empty until it is ready.</summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<int> Ports { get; set; } = [];
+    public IReadOnlyList<int> Ports { get; set; } = [];
 
     public void Update(ServerSlotView slot, SessionPlayers? players, string? build = null)
     {
