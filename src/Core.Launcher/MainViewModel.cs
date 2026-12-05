@@ -997,6 +997,61 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ClearLogFilter() => LogFilter = "";
 
+    /// <summary>
+    /// Snapshot only (<c>--snapshot-hosting</c>): fills Servers with sample readings so the hosting-on layout can be
+    /// drawn without starting a single server. The clock is stopped, so nothing refreshes the samples away.
+    /// </summary>
+    internal void ShowHostingPreview()
+    {
+        _clock.Stop();
+        // _syncing keeps the setter from saving settings, and any settings-changed refresh from reading
+        // Servers.Enabled (false, as the pool never started) back over the samples.
+        _syncing = true;
+        try
+        {
+            Hosting = true;
+            HostingLine = "2 / 2 servers ready";
+            ShowsBattleRoyale = true;
+            HasBattleRoyale = true;
+            HasCreative = true;
+            HasTheCombine = true;
+            Instances = 2;
+            BattleRoyaleInstances = 2;
+            ServersSummary = "2 / 2 ready";
+            ServersDetail = "All servers are up";
+            ServersBrush = Brush("GoodBrush");
+            PlayersSummary = "4 players";
+            PlayersDetail = "In the matches this PC hosts";
+            PlayersBrush = Brush("GoodBrush");
+            BackendSummary = "Running";
+            BackendBrush = Brush("GoodBrush");
+            CanRestartServers = true;
+            AssetsVisible = false;
+            RemoteHosting = false;
+
+            Servers.Clear();
+            Servers.Add(PreviewRow(2, ServerState.Ready, 4020, 12, [7777], new SessionPlayers(1, 4), false));
+            Servers.Add(PreviewRow(1, ServerState.Starting, null, 0, [], null, false));
+            BattleRoyaleServers.Clear();
+            BattleRoyaleServers.Add(PreviewRow(4, ServerState.Ready, 5120, 41, [15000], new SessionPlayers(3, 100), true));
+            BattleRoyaleServers.Add(PreviewRow(3, ServerState.Ready, 5100, 47, [15001], null, true));
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    private ServerRowViewModel PreviewRow(int instance, ServerState state, int? pid, int upMinutes, int[] ports, SessionPlayers? players, bool battleRoyale)
+    {
+        var row = new ServerRowViewModel(_host.Servers, ShowServerLog);
+        row.Update(
+            new ServerSlotView(instance, state, pid, upMinutes > 0 ? DateTimeOffset.UtcNow.AddMinutes(-upMinutes) : null, 0, ports, state == ServerState.Starting ? "starting the game" : "waiting for a free server"),
+            battleRoyale ? players?.ForBattleRoyale() : players,
+            null);
+        return row;
+    }
+
     /// <summary>The strip is one list so a fourth reading is a record here, not another 25 lines of markup.</summary>
     private void RefreshHomeTiles()
     {
@@ -1268,11 +1323,11 @@ public sealed partial class MainViewModel : ObservableObject
             var lines = log.Channel.Snapshot();
             if (LogFilter is { Length: > 0 } filter)
             {
-                lines = [.. lines.Where(line => line.Contains(filter, StringComparison.OrdinalIgnoreCase))];
+                lines = [.. lines.Where(line => LogView.Matches(line, filter))];
             }
 
             Clipboard.SetText(string.Join(Environment.NewLine, lines));
-            Toast(LogFilter is { Length: > 0 } ? $"{log.Name} log copied: {lines.Count} matching lines" : $"{log.Name} log copied", "GoodBrush");
+            Toast(LogFilter is { Length: > 0 } ? $"{log.Name} log copied: {lines.Count} matching {(lines.Count == 1 ? "line" : "lines")}" : $"{log.Name} log copied", "GoodBrush");
         }
     }
 
@@ -1384,8 +1439,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     internal static string Elapsed(DateTime startedAt) => Elapsed(DateTime.UtcNow - startedAt);
 
+    // "up 2h", "up 12m", "up 5m 10s": no zero units on the card's details line.
     internal static string Elapsed(TimeSpan elapsed) =>
-        elapsed.TotalHours >= 1 ? $"{(int)elapsed.TotalHours}h {elapsed.Minutes}m" : elapsed.TotalMinutes >= 1 ? $"{elapsed.Minutes}m {elapsed.Seconds}s" : $"{elapsed.Seconds}s";
+        elapsed.TotalHours >= 1 ? elapsed.Minutes > 0 ? $"{(int)elapsed.TotalHours}h {elapsed.Minutes}m" : $"{(int)elapsed.TotalHours}h"
+        : elapsed.TotalMinutes >= 1 ? elapsed.Seconds > 0 ? $"{elapsed.Minutes}m {elapsed.Seconds}s" : $"{elapsed.Minutes}m"
+        : $"{elapsed.Seconds}s";
 
     internal static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
 }
@@ -1460,7 +1518,15 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
             parts.Add($"up {MainViewModel.Elapsed(since.UtcDateTime)}");
         }
 
-        parts.Add(slot.Restarts == 1 ? "1 restart" : $"{slot.Restarts} restarts");
+        if (slot.Restarts == 1)
+        {
+            parts.Add("1 restart");
+        }
+        else if (slot.Restarts > 1)
+        {
+            parts.Add($"{slot.Restarts} restarts");
+        }
+
         Details = string.Join(" · ", parts);
         CanRestart = slot.ProcessId is not null && slot.State != ServerState.Stopping;
     }

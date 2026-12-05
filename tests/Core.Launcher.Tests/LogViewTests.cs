@@ -10,6 +10,16 @@ namespace Core.Launcher.Tests;
 /// </summary>
 public sealed class LogViewTests
 {
+    [Theory]
+    [InlineData("drop this", "", true)]
+    [InlineData("keep this", "keep", true)]
+    [InlineData("KEEP THIS", "keep", true)]
+    [InlineData("drop this", "keep", false)]
+    public void TheFilterMatchesCaseInsensitively(string line, string filter, bool expected)
+    {
+        Assert.Equal(expected, LogView.Matches(line, filter));
+    }
+
     [Fact]
     public void LinesWrittenFromAnotherThreadAreFilteredWithoutTouchingTheUiThread()
     {

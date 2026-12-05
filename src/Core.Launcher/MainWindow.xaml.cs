@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Threading;
 using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Settings;
 
@@ -128,7 +129,22 @@ public partial class MainWindow : Window
         finally
         {
             _closing = true;
+            // Close() must not run inside the Closing event: WPF keeps _isClosing set for the whole event, and
+            // DisposeAsync finishes synchronously when nothing is running, so this second Close() ran while Closing
+            // was still on the stack and threw "Cannot ... Close ... while a Window is closing" (Core-Launcher #29).
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(CloseAfterShutdown));
+        }
+    }
+
+    private void CloseAfterShutdown()
+    {
+        try
+        {
             Close();
+        }
+        catch (InvalidOperationException)
+        {
+            // Windows is shutting down, so the window is already closing: nothing left to do.
         }
     }
 }

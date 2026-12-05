@@ -4,4 +4,4 @@ artifacts/
 .vs/
 *.user
 TestResults/
-.ui-snapshots/
+.ui-snapshots*/

@@ -23,6 +23,7 @@ internal sealed class EacSplashWindow : Window
     private readonly ProgressBar _progress;
     private readonly DispatcherTimer _timer;
     private readonly Stopwatch _shown = Stopwatch.StartNew();
+    private bool _closing;
 
     /// <exception cref="IOException">The image can't be read.</exception>
     /// <exception cref="NotSupportedException">The file isn't an image.</exception>
@@ -69,11 +70,34 @@ internal sealed class EacSplashWindow : Window
     /// <summary>Moves the bar toward the end of <see cref="Timeout"/>, and closes the window when the game is up.</summary>
     private void Update()
     {
+        if (_closing)
+        {
+            return;
+        }
+
         var elapsed = _shown.Elapsed;
         _progress.Value = Math.Min(elapsed / Timeout, 0.95);
         if (elapsed >= Timeout || _game.Exited.IsCompleted || (elapsed >= MinimumShown && HasWindow()))
         {
+            CloseOnce();
+        }
+    }
+
+    /// <summary>
+    /// One close per window. A second Close() while the first is still closing throws "Cannot ... Close ... while a
+    /// Window is closing" (Core-Launcher #29), and the tick that would do it comes from a timer, not a click.
+    /// </summary>
+    private void CloseOnce()
+    {
+        _closing = true;
+        _timer.Stop();
+        try
+        {
             Close();
+        }
+        catch (InvalidOperationException)
+        {
+            // The window is already closing (Alt+F4, Windows shutting down); nothing to stop.
         }
     }
 

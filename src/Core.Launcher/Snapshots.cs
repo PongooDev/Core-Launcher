@@ -25,7 +25,8 @@ public static class Snapshots
     private static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 980, 660)];
 
     /// <param name="logFilter">What the Logs page's filter box holds while it is drawn, so the filter can be reviewed too.</param>
-    public static void Write(MainWindow window, MainViewModel model, string folder, string logFilter = "")
+    /// <param name="hostingPreview">Also draw Servers as it looks hosting, from sample readings (nothing starts).</param>
+    public static void Write(MainWindow window, MainViewModel model, string folder, string logFilter = "", bool hostingPreview = false)
     {
         Directory.CreateDirectory(folder);
         var content = (FrameworkElement)window.Content;
@@ -41,6 +42,8 @@ public static class Snapshots
             if (page == LauncherPage.Logs)
             {
                 model.LogFilter = logFilter;
+                // The log view appends buffered lines on its 200 ms timer; without a real pause the pane is drawn empty.
+                Thread.Sleep(250);
             }
             foreach (var (suffix, width, height) in Sizes)
             {
@@ -57,6 +60,18 @@ public static class Snapshots
                     Settle(content, 1180, 820);
                     Save(content, Path.Combine(folder, $"settings-tab{tab}.png"), 1180, 820);
                 }
+            }
+        }
+
+        // After the truthful renders, so the normal set never shows sample servers; nothing here starts. 
+        if (hostingPreview)
+        {
+            model.ShowHostingPreview();
+            model.CurrentPage = LauncherPage.Servers;
+            foreach (var (suffix, width, height) in Sizes)
+            {
+                Settle(content, width, height);
+                Save(content, Path.Combine(folder, $"servers-hosting{suffix}.png"), width, height);
             }
         }
     }

@@ -44,7 +44,8 @@ public sealed class LogView : ContentControl
             FontSize = 12,
             Padding = new Thickness(10, 8, 10, 8),
             TextWrapping = TextWrapping.NoWrap,
-            VerticalContentAlignment = VerticalAlignment.Top,
+            // Stretch, not Top: the template sizes the scrolling host from this, and a Top host never scrolls.
+            VerticalContentAlignment = VerticalAlignment.Stretch,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
@@ -123,7 +124,10 @@ public sealed class LogView : ContentControl
         Rebuild();
     }
 
-    private bool Matches(string line) => _filter.Length == 0 || line.Contains(_filter, StringComparison.OrdinalIgnoreCase);
+    /// <summary>The filter rule, shared with Copy so the clipboard and the pane can't disagree.</summary>
+    public static bool Matches(string line, string filter) => filter.Length == 0 || line.Contains(filter, StringComparison.OrdinalIgnoreCase);
+
+    private bool Matches(string line) => Matches(line, _filter);
 
     private void OnLine(LogChannel channel, string line)
     {

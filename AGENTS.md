@@ -112,7 +112,8 @@ updater skips.
 3. Worktree: `git -C $env:USERPROFILE\Documents\GitHub\Core-Launcher worktree add -b fix-<n> D:\CoreWork\la-<n> origin/main`.
 4. Change the code, keeping old builds' behaviour unless the change is for them (gate by CL via `KnownBuilds`).
 5. Add or update tests for the behaviour.
-6. `dotnet build`, run the test exe (or `launcher_tests`).
+6. `dotnet build`, run the test exe (or `launcher_tests`). For a fix, run the new test against the code **before**
+   the fix first: it has to fail for the reported reason, not just pass afterwards.
 7. Self-review: `.claude/skills/launcher-change-and-release` step list, and section 6.
 8. Commit only your paths; `git fetch origin`, `git rebase origin/main`, rebuild and retest if needed, `git push origin HEAD:main`.
 9. Tag and push the next version; check the Release run passed (`gh run watch <id> -R PongooDev/Core-Launcher`).
@@ -122,6 +123,10 @@ updater skips.
 ## 6. Definition of done
 
 - [ ] Builds with no warnings; every test passes (the test exe or `dotnet test`).
+- [ ] A bug fix has a test that **failed on the old code** for the reported reason and passes now; a crash test
+      exercises the real window/thread, not a stub.
+- [ ] A UI change was rendered (`--snapshot`, plus `--snapshot-hosting` for Servers) and the PNGs were read; a
+      behaviour the render cannot show is named in the report instead of being called working.
 - [ ] New behaviour has tests; build-specific behaviour is pinned for its builds and for one build without it.
 - [ ] Nothing new writes into a game build beyond what section 1 allows; downloads stay size and hash checked.
 - [ ] The README says what users see when the change is user-facing (settings table, "What it does").
