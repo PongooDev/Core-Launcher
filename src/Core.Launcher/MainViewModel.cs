@@ -1166,8 +1166,16 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var ports = HostingPorts();
         HasAnyPorts = ports.Length > 0;
-        PortsHint = ports.Length == 0 ? "" : $"Playing with friends outside your network? Forward UDP {PortsText(ports)} on your router.";
+        PortsHint = PortsHintText(ports, _host.Settings.Backend.UseRemote ? null : _host.Settings.Backend.Port);
     }
+
+    /// <summary>
+    /// The port-forwarding line under the steppers. A friend's backend is reached by that friend, so only the game's
+    /// UDP ports are the host's job then; your own backend also needs its TCP port or friends can't join at all.
+    /// </summary>
+    internal static string PortsHintText(IReadOnlyList<int> ports, int? ownBackendPort) => ports.Count == 0 ? ""
+        : ownBackendPort is { } port ? $"Playing with friends outside your network? Forward UDP {PortsText(ports)} and TCP {port} (the backend) on your router."
+        : $"Playing with friends outside your network? Forward UDP {PortsText(ports)} on your router.";
 
     /// <summary>The ports as a router's port fields take them: "7777, 15000".</summary>
     internal static string PortsText(IEnumerable<int> ports) => string.Join(", ", ports.Distinct());

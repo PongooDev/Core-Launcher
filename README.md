@@ -146,7 +146,7 @@ Once a client is running, **Launch another client** on Home starts one more with
 
 The sidebar's **Admin panel** opens Core-Backend's admin panel in your browser (while the backend is running).
 
-**Home** says in one line whether you can play, and when something is wrong it offers the fix (for example "Use the running backend" when another program has the backend's port). **Servers** shows each hosted server and lets you change how many run, **Islands** exports and imports your Creative islands ([Sharing Creative islands](#sharing-creative-islands)), **Logs** has every log with Copy and Open logs folder, and **Settings** holds the rest.
+**Home** says in one line whether you can play, and when something is wrong it offers the fix (for example "Use the running backend" when another program has the backend's port). **Servers** shows each hosted server and lets you change how many run, **Islands** exports and imports your Creative islands ([Sharing Creative islands](#sharing-creative-islands)), **Logs** has every log with Copy and Open logs folder, and **Settings** holds the rest, with **Copy diagnostics** on About for a bug report.
 
 Everything goes in `%LOCALAPPDATA%\Core-Launcher`; nothing is installed system-wide.
 
@@ -162,7 +162,7 @@ backend instead of running their own.
    servers start.
 2. For friends on the internet, forward these ports on your router to your PC (same numbers on both sides):
    TCP `5595` (the backend), UDP `7777` and up (one game port per server) and UDP `15000` and up (one beacon port per
-   server). The Friends page lists the exact ports your running servers use. Friends on your network or on a VPN
+   server). The Friends page and the Servers page list the exact ports your running servers use. Friends on your network or on a VPN
    (Tailscale, ZeroTier, Hamachi, Radmin) need no forwarding.
 3. Give your friends your address: your public IP for the internet, or the network/VPN address the Friends page shows,
    e.g. `203.0.113.7` (add `:port` if your backend doesn't use 5595).
@@ -236,7 +236,7 @@ gives players (Update v10.10's version lock). Players can still ask a 10.10 game
 
 - **Backend:** installs Core-Backend from its latest release (or its main branch until it has one) with a private Node.js, and runs it on port 5595. It restarts the backend if it exits, and stops it cleanly when you close the launcher. Accounts are kept in `Backend\data` across updates.
 - **Game processes:** the client and every server are created suspended. Each DLL's `LoadLibraryW` is queued on the main thread, so the DLLs load at process start, before `WinMain`; then the process resumes. Every process sits in a job object, so nothing outlives the launcher.
-- **Servers:** keeps the configured number running and boots one at a time. A server that hasn't logged `Server ready` within the ready timeout (180 s) is restarted. After `Server ready` it still logs in and registers its matchmaking session (usually 35–75 s later), so it shows as *Registering* and only counts as ready, and the next server only boots, once Core-Backend lists that session (`/core/api/sessions`); a backend without that listing counts it ready at `Server ready`, and one that doesn't list it within 180 s counts it ready anyway (both are logged). A server that exits is restarted after 5 s, doubling up to 60 s while it keeps failing. Each ready server shows the UDP port it bound.
+- **Servers:** keeps the configured number running and boots one at a time. A server that hasn't logged `Server ready` within the ready timeout (180 s) is restarted. After `Server ready` it still logs in and registers its matchmaking session (usually 35–75 s later), so it shows as *Registering* and only counts as ready, and the next server only boots, once Core-Backend lists that session (`/core/api/sessions`); a backend without that listing counts it ready at `Server ready`, and one that doesn't list it within 180 s counts it ready anyway (both are logged). A server that exits is restarted after 5 s, doubling up to 60 s while it keeps failing. Each ready server shows the UDP port it bound. With hosting on, the Servers page also lists the ports to forward for friends outside your network (and **Copy ports** copies the game's UDP ports): your own backend's TCP port and each server's UDP ports.
 - **Server assets:** PC builds from 1.10 on lack some assets only a server uses. Before a build's first server starts, the launcher reads [Core-ServerAssets](https://github.com/PongooDev/Core-ServerAssets)' `manifest.json` (15 s timeout; the last good copy is kept in `ServerAssets\manifest.json`). When it lists the build's changelist, the launcher downloads that pak to a temporary file, checks its size and SHA-256, and only then puts it in the build's `FortniteGame\Content\Paks` as `pakchunkCoreServerAssets-WindowsClient_P.pak` (the `_P` makes it mount above the game's paks). Builds that sign their paks (3.0, for one) refuse to start with a pak that has no `.sig` next to it, so when the manifest gives the pak a `sig`, the launcher installs it alongside as `pakchunkCoreServerAssets-WindowsClient_P.sig`: both files are downloaded and checked before either is moved into place, and they are replaced and removed together, so a pak is never left without its sig. Without a `sig` in the manifest, no sig is installed. A manifest with a `sig` is schema 2, which launchers before 1.0.15 don't read, so they install nothing rather than a pak without its sig. A pak (and sig) that is already installed and matches is left alone. Core's pak and sig are removed when the manifest no longer lists the build or **Download server assets for hosted servers** is turned off. The game's own paks are never touched. If GitHub can't be reached, the server log says so and the servers start anyway. Players don't need the pak.
 
 ## Updates
@@ -321,7 +321,7 @@ Everything is under `%LOCALAPPDATA%\Core-Launcher\Logs` (**Open logs folder** in
 | `Backend.log` | Core-Backend's output |
 | `Core\<Name>_log_<pid>.txt` | Each Core DLL's own log, moved here from the game folder when its process exits |
 
-The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`. Include these files in issue reports.
+The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`. Include these files in issue reports, or paste **Settings → About → Copy diagnostics** instead: it copies the launcher version, OS and .NET, data folder, selected build, backend and server state, and this folder's path (never your password).
 
 ## For developers
 

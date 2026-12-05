@@ -24,6 +24,14 @@ public sealed class LauncherTextTests
     }
 
     [Fact]
+    public void PortsHintAlsoNamesTheBackendsTcpPortButOnlyForYourOwn()
+    {
+        Assert.Equal("Playing with friends outside your network? Forward UDP 7777, 15000 and TCP 5595 (the backend) on your router.", MainViewModel.PortsHintText([7777, 15000], 5595));
+        Assert.Equal("Playing with friends outside your network? Forward UDP 7777, 15000 on your router.", MainViewModel.PortsHintText([7777, 15000], null));
+        Assert.Equal("", MainViewModel.PortsHintText([], 5595));
+    }
+
+    [Fact]
     public void DiagnosticsGiveOneReadingPerLine()
     {
         var report = MainViewModel.Diagnostics("v1.6.0", "Windows · .NET 10", @"C:\data", "11.20 (CL-10297577)", "Running · port 5595", "2 / 2 ready", @"C:\data\Logs");
