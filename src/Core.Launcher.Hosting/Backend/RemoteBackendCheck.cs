@@ -32,7 +32,8 @@ public static class RemoteBackendCheck
             {
                 var version = Read(body, "version");
                 var commit = Read(body, "commit");
-                return new(true, $"Core-Backend {version}{(string.IsNullOrWhiteSpace(commit) ? "" : $" ({commit})")} is answering at {endpoint}", version, commit);
+                var name = string.IsNullOrWhiteSpace(version) ? "Core-Backend" : $"Core-Backend {version}";
+                return new(true, $"{name}{(string.IsNullOrWhiteSpace(commit) ? "" : $" ({commit})")} is answering at {endpoint}", version, commit);
             }
 
             if (response.StatusCode == HttpStatusCode.NotFound && Read(body, "errorCode")?.StartsWith("errors.com.epicgames.", StringComparison.Ordinal) == true)

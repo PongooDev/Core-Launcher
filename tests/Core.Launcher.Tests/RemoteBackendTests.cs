@@ -275,6 +275,49 @@ public sealed class RemoteBackendTests
     }
 
     [Fact]
+    public async Task TheBackendHostReadsTheLocalBackendsVersionAndCommit()
+    {
+        // A port that accepts connections stands in for a backend already running here; the status route answers the rest.
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    (await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken)).Dispose();
+                }
+            }
+            catch (Exception)
+            {
+                // Stopped with the test.
+            }
+        }, TestContext.Current.CancellationToken);
+
+        var routes = new StatusRoute { Url = $"http://127.0.0.1:{port}/core/api/status" };
+        using var job = new JobObject();
+        using var output = new LogChannel("Backend");
+        using var log = new LogChannel("Launcher");
+        var host = new BackendHost(job, output, log, new HttpClient(routes));
+        try
+        {
+            host.Configure(BackendTarget.Running(port));
+            host.Start();
+            Assert.True(await host.WaitReadyAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), string.Join('\n', log.Snapshot()));
+            await WaitForAsync(() => host.LocalStatus is not null);
+            Assert.Equal("0.1.0", host.LocalStatus?.Version);
+            Assert.Equal("3648da8", host.LocalStatus?.Commit);
+        }
+        finally
+        {
+            await host.StopAsync();
+            listener.Stop();
+        }
+    }
+
+    [Fact]
     public async Task TheBackendHostFollowsAFriendsBackend()
     {
         var routes = new StatusRoute();

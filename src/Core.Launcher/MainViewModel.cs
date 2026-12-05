@@ -40,9 +40,6 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly DispatcherTimer _clock;
     private readonly Dictionary<int, ServerState> _lastSlots = [];
     private BackendState? _lastBackend;
-    private int? _localStatusPort;
-    private string? _localVersion;
-    private string? _localCommit;
     private string? _localHttpsChecked;
     private bool _localHttpsPrompted;
     private string? _announcedUpdate;
@@ -464,17 +461,6 @@ public sealed partial class MainViewModel : ObservableObject
             : _host.Settings.Backend.UseRemote ? "A friend's admin panel only opens on their PC"
             : "The admin panel opens once Core-Backend is running";
         var remote = _host.Settings.Backend.UseRemote;
-        // The backend this PC runs says its version and commit on /core/api/status too (the route a friend's is checked
-        // with): read it once each time the backend starts, so Home says which code is running, not just that it is.
-        if (!remote && backend.State == BackendState.Ready && backend.Port is { } port
-            && _host.Settings.Backend.Source != BackendSource.External && _localStatusPort != port)
-        {
-            _localStatusPort = port;
-            _localVersion = null;
-            _localCommit = null;
-            _ = LoadLocalBackendStatusAsync(port);
-        }
-
         (BackendSummary, BackendBrush) = (remote, backend.State) switch
         {
             (true, BackendState.Ready) => ("Connected", Brush("GoodBrush")),
@@ -486,10 +472,12 @@ public sealed partial class MainViewModel : ObservableObject
             (_, BackendState.Failed) => ("Needs attention", Brush("BadBrush")),
             _ => (_host.CheckingForUpdates ? "Installing…" : "Stopped", Brush(_host.CheckingForUpdates ? "BusyBrush" : "IdleBrush")),
         };
+        // Both lines name the backend's version and commit, from the same /core/api/status (BackendHost reads the local
+        // one once each time it is ready).
         BackendDetail = remote
             ? backend.RemoteStatus?.Version is { } version ? $"{_host.BackendDescription} · Core-Backend {version}{CommitSuffix(backend.RemoteStatus.Commit)}" : _host.BackendDescription
             : backend.State == BackendState.Ready && _host.Settings.Backend.Source != BackendSource.External
-            ? $"Port {backend.Port} · {(_localVersion is { } local ? $"Core-Backend {local}{CommitSuffix(_localCommit)}" : _host.BackendDescription)}"
+            ? $"Port {backend.Port} · {(backend.LocalStatus?.Version is { } local ? $"Core-Backend {local}{CommitSuffix(backend.LocalStatus.Commit)}" : _host.BackendDescription)}"
             : _host.BackendDescription;
 
         if (_lastBackend is { } previous && previous != backend.State)
@@ -505,34 +493,10 @@ public sealed partial class MainViewModel : ObservableObject
             }
         }
 
-        if (backend.State != BackendState.Ready)
-        {
-            _localStatusPort = null;
-            _localVersion = null;
-            _localCommit = null;
-        }
-
         _lastBackend = backend.State;
     }
 
     private static string CommitSuffix(string? commit) => string.IsNullOrWhiteSpace(commit) ? "" : $" ({commit})";
-
-    /// <summary>Reads the running backend's version and commit from /core/api/status, once per start.</summary>
-    private async Task LoadLocalBackendStatusAsync(int port)
-    {
-        try
-        {
-            using var http = RemoteBackendCheck.CreateHttpClient();
-            var status = await RemoteBackendCheck.CheckAsync(http, BackendEndpoint.Local(port));
-            if (!status.Reachable) return;
-            _localVersion = status.Version;
-            _localCommit = status.Commit;
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
-        {
-            // The port is probed every second anyway; the version is a nicety, not something to complain about.
-        }
-    }
 
     private void RefreshDlls(LauncherSettings settings)
     {

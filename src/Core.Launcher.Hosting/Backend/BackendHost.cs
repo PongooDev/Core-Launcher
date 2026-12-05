@@ -62,6 +62,7 @@ public sealed partial class BackendHost : IAsyncDisposable
     private readonly Lock _gate = new();
     private readonly HttpClient _http;
     private BackendTarget _target = BackendTarget.Running(5595);
+    private bool _localStatusReading;
     private CancellationTokenSource? _stop;
     private Task _run = Task.CompletedTask;
 
@@ -86,6 +87,10 @@ public sealed partial class BackendHost : IAsyncDisposable
 
     /// <summary>The friend's backend's last check, while one is in use.</summary>
     public RemoteBackendStatus? RemoteStatus { get; private set; }
+
+    /// <summary>This PC's backend as /core/api/status describes it (version and commit), read once each time it becomes
+    /// ready and forgotten when it stops, so Home can say which code is running.</summary>
+    public RemoteBackendStatus? LocalStatus { get; private set; }
 
     public string? Error { get; private set; }
 
@@ -483,7 +488,32 @@ public sealed partial class BackendHost : IAsyncDisposable
 
         State = state;
         Error = error;
+        if (!Target.Remote)
+        {
+            if (state == BackendState.Ready) _ = ReadLocalStatusAsync();
+            else LocalStatus = null;
+        }
+
         Changed?.Invoke();
+    }
+
+    private async Task ReadLocalStatusAsync()
+    {
+        if (Port is not { } port || LocalStatus is not null || _localStatusReading) return;
+        _localStatusReading = true;
+        try
+        {
+            var status = await RemoteBackendCheck.CheckAsync(_http, BackendEndpoint.Local(port));
+            if (status.Reachable) LocalStatus = status;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            // The port is probed every second anyway; the version is a nicety, not something to log.
+        }
+        finally
+        {
+            _localStatusReading = false;
+        }
     }
 
     public async ValueTask DisposeAsync()
