@@ -290,6 +290,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string BackendDetail { get; set; } = "";
 
+    /// <summary>Home's backend tile under its value: short enough for the narrowest strip (the full line is its tooltip).</summary>
+    [ObservableProperty]
+    public partial string BackendTileDetail { get; set; } = "Not running";
+
     [ObservableProperty]
     public partial Brush BackendBrush { get; set; } = Brushes.Gray;
 
@@ -307,6 +311,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string DllDetail { get; set; } = "";
+
+    /// <summary>Home's DLL tile under its value: the release repository, or where a local build's DLLs are.</summary>
+    [ObservableProperty]
+    public partial string DllTileDetail { get; set; } = "";
 
     [ObservableProperty]
     public partial Brush DllBrush { get; set; } = Brushes.Gray;
@@ -511,6 +519,11 @@ public sealed partial class MainViewModel : ObservableObject
             : backend.State == BackendState.Ready
             ? $"Port {backend.Port} · {(backend.LocalStatus?.Version is { } local ? $"Core-Backend {local}{CommitSuffix(backend.LocalStatus.Commit)}" : _host.BackendDescription)}"
             : _host.BackendDescription;
+        BackendTileDetail = remote
+            ? backend.State == BackendState.Ready ? "Connected" : BackendSummary
+            : backend.State == BackendState.Ready ? $"Port {backend.Port}"
+            : backend.State == BackendState.Failed ? "Needs attention"
+            : _host.CheckingForUpdates ? "Installing" : "Not running";
 
         if (_lastBackend is { } previous && previous != backend.State)
         {
@@ -532,6 +545,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RefreshDlls(LauncherSettings settings)
     {
+        DllTileDetail = settings.Dlls.Source == DllSource.Local ? "This PC" : settings.Dlls.Repository;
         if (settings.Dlls.Source == DllSource.Local)
         {
             DllSummary = "Local folder";

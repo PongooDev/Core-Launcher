@@ -26,14 +26,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="1040" HorizontalAlignment="Left">
 
-            <DockPanel Margin="0,0,0,16">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420"
-                               ToolTip="{Binding Status}" />
-                </StackPanel>
-                <TextBlock Text="Home" Style="{StaticResource PageTitle}" />
-            </DockPanel>
+            <TextBlock Text="Home" Style="{StaticResource PageTitle}" Margin="0,0,0,16" />
 
             <!-- The hero: what you play, as whom, and the one button that starts it. -->
             <Border CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
@@ -215,7 +208,7 @@
                                 <Ellipse Width="7" Height="7" Fill="{Binding ServersBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <TextBlock Text="SERVERS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="{Binding ServersSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding ServersSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding ServersSummary}" />
                             <TextBlock Text="{Binding ServersDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                         </StackPanel>
@@ -227,9 +220,9 @@
                                 <Ellipse Width="7" Height="7" Fill="{Binding BackendBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <TextBlock Text="CORE-BACKEND" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="{Binding BackendSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding BackendSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding BackendSummary}" />
-                            <TextBlock Text="{Binding BackendDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding BackendTileDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource StatTile}" Command="{Binding OpenSettingsTabCommand}" CommandParameter="1"
@@ -239,9 +232,9 @@
                                 <Ellipse Width="7" Height="7" Fill="{Binding DllBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <TextBlock Text="CORE DLLS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="{Binding DllSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding DllSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding DllSummary}" />
-                            <TextBlock Text="{Binding DllDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding DllTileDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource StatTile}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static local:LauncherPage.Servers}"
@@ -251,7 +244,7 @@
                                 <Ellipse Width="7" Height="7" Fill="{Binding PlayersBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <TextBlock Text="PLAYERS" Style="{StaticResource Heading}" Margin="0" VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="{Binding PlayersSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding PlayersSummary}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding PlayersSummary}" />
                             <TextBlock Text="{Binding PlayersDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                         </StackPanel>
