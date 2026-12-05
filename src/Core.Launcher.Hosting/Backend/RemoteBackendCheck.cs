@@ -4,8 +4,11 @@ using System.Text.Json;
 
 namespace Core.Launcher.Hosting.Backend;
 
-/// <summary>What checking a friend's backend found: whether the game can use it, and one sentence saying so.</summary>
-public sealed record RemoteBackendStatus(bool Reachable, string Message, string? Version = null);
+/// <summary>
+/// What checking a backend found: whether the game can use it, one sentence saying so, and which Core-Backend it is (the
+/// version, and the commit so two backends of one version can be told apart).
+/// </summary>
+public sealed record RemoteBackendStatus(bool Reachable, string Message, string? Version = null, string? Commit = null);
 
 /// <summary>
 /// Checks a friend's Core-Backend with GET /core/api/status, the one route Core-Backend answers other PCs without a
@@ -28,7 +31,8 @@ public static class RemoteBackendCheck
             if (response.StatusCode == HttpStatusCode.OK && Read(body, "name") == "Core-Backend")
             {
                 var version = Read(body, "version");
-                return new(true, $"Core-Backend {version} is answering at {endpoint}", version);
+                var commit = Read(body, "commit");
+                return new(true, $"Core-Backend {version}{(string.IsNullOrWhiteSpace(commit) ? "" : $" ({commit})")} is answering at {endpoint}", version, commit);
             }
 
             if (response.StatusCode == HttpStatusCode.NotFound && Read(body, "errorCode")?.StartsWith("errors.com.epicgames.", StringComparison.Ordinal) == true)

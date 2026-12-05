@@ -239,10 +239,16 @@ public sealed class RemoteBackendTests
         var endpoint = new BackendEndpoint("203.0.113.7", 5595);
         const string url = "http://203.0.113.7:5595/core/api/status";
 
-        var status = await CheckAsync(url, HttpStatusCode.OK, """{"name":"Core-Backend","version":"0.1.0"}""", endpoint);
+        var status = await CheckAsync(url, HttpStatusCode.OK, """{"name":"Core-Backend","version":"0.1.0","commit":"3648da8"}""", endpoint);
         Assert.True(status.Reachable);
         Assert.Equal("0.1.0", status.Version);
-        Assert.Contains("Core-Backend 0.1.0", status.Message);
+        Assert.Equal("3648da8", status.Commit);
+        Assert.Contains("Core-Backend 0.1.0 (3648da8)", status.Message);
+
+        // An older Core-Backend without the commit still says its version.
+        status = await CheckAsync(url, HttpStatusCode.OK, """{"name":"Core-Backend","version":"0.1.0"}""", endpoint);
+        Assert.True(status.Reachable);
+        Assert.Null(status.Commit);
 
         // A Core-Backend from before /core/api/status answers its unknown-route 404.
         status = await CheckAsync(url, HttpStatusCode.NotFound, """{"errorCode":"errors.com.epicgames.common.not_found","errorMessage":"Sorry"}""", endpoint);
@@ -282,6 +288,7 @@ public sealed class RemoteBackendTests
         Assert.Equal(new BackendEndpoint("203.0.113.7", 5600), host.Endpoint);
         Assert.Null(host.AdminPanelUrl);
         Assert.Equal("0.1.0", host.RemoteStatus?.Version);
+        Assert.Equal("3648da8", host.RemoteStatus?.Commit);
         Assert.Equal("http://203.0.113.7:5600/core/api/status", routes.LastUrl);
         await host.StopAsync();
         Assert.Equal(BackendState.Stopped, host.State);
@@ -347,7 +354,7 @@ public sealed class RemoteBackendTests
 
         public HttpStatusCode Code { get; init; } = HttpStatusCode.OK;
 
-        public string Body { get; init; } = """{"name":"Core-Backend","version":"0.1.0"}""";
+        public string Body { get; init; } = """{"name":"Core-Backend","version":"0.1.0","commit":"3648da8"}""";
 
         public volatile bool Down;
 
