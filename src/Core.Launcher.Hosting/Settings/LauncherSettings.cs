@@ -16,6 +16,12 @@ public sealed class LauncherSettings
 
     public double WindowHeight { get; set; }
 
+    /// <summary>Whether the window was maximized when it last closed; its restored size is in the width and height.</summary>
+    public bool WindowMaximized { get; set; }
+
+    /// <summary>Whether the Logs page wraps long lines, kept for the next launch.</summary>
+    public bool WrapLogLines { get; set; }
+
     public string PlayerName { get; set; } = "";
 
     public string Password { get; set; } = "";

@@ -407,6 +407,14 @@
                                             <TextBlock Text="Copy diagnostics" />
                                         </StackPanel>
                                     </Button>
+                                    <Button Margin="0,0,8,8" Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{x:Static local:MainViewModel.IssuesUrl}"
+                                            ToolTip="Open a new GitHub issue for a bug; Copy diagnostics above gives it the state to start from">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                                            <TextBlock Text="Report a bug" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button Margin="0,0,8,8" Content="GitHub"
                                             Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.GitHubUrl}" />
                                     <Button Margin="0,0,8,8" Content="Discord"

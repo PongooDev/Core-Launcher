@@ -29,6 +29,7 @@ public sealed class LogView : ContentControl
 
     private readonly TextBox _text;
     private readonly TextBlock _empty;
+    private readonly Button _jump;
     private readonly StringBuilder _pending = new();
     private readonly Lock _gate = new();
     private readonly DispatcherTimer _flush;
@@ -60,11 +61,28 @@ public sealed class LogView : ContentControl
         };
         _empty.SetResourceReference(TextBlock.ForegroundProperty, "SubtleBrush");
 
-        // The hint sits over the (empty) text box, so a fresh or over-filtered log says why it is blank.
+        _jump = new Button
+        {
+            Content = "Jump to newest",
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 18, 12),
+            Padding = new Thickness(10, 4, 10, 4),
+            FontSize = 11,
+            Visibility = Visibility.Collapsed,
+            ToolTip = "Scroll back to the newest lines",
+        };
+        _jump.SetResourceReference(StyleProperty, "GhostButton");
+        _jump.Click += (_, _) => JumpToNewest();
+
+        // The hint sits over the (empty) text box, so a fresh or over-filtered log says why it is blank; the jump
+        // button appears over the last lines once the reader scrolls up while more arrive.
         var host = new Grid();
         host.Children.Add(_text);
         host.Children.Add(_empty);
+        host.Children.Add(_jump);
         Content = host;
+        _text.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => UpdateJump()));
         _flush = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) => Flush(), Dispatcher);
         _flush.Start();
     }
@@ -103,6 +121,18 @@ public sealed class LogView : ContentControl
 
     internal bool EmptyShown => _empty.Visibility == Visibility.Visible;
 
+    /// <summary>"Jump to newest" is offered while the reader is scrolled up from the end of a non-empty log.</summary>
+    internal bool JumpShown => _jump.Visibility == Visibility.Visible;
+
+    /// <summary>Whether the box is showing its last line; a few pixels of slack for rounding.</summary>
+    internal static bool AtEnd(double offset, double viewport, double extent) => offset + viewport >= extent - 8;
+
+    internal void JumpToNewest()
+    {
+        _text.ScrollToEnd();
+        UpdateJump();
+    }
+
     /// <summary>Applies buffered lines now instead of waiting for the timer; call from the UI thread.</summary>
     internal void FlushNow() => Flush();
 
@@ -137,7 +167,13 @@ public sealed class LogView : ContentControl
         _text.Text = kept.Length == 0 ? "" : string.Join(Environment.NewLine, kept) + Environment.NewLine;
         _text.ScrollToEnd();
         UpdateEmpty();
+        UpdateJump();
     }
+
+    private void UpdateJump() =>
+        _jump.Visibility = _text.Text.Length > 0 && !AtEnd(_text.VerticalOffset, _text.ViewportHeight, _text.ExtentHeight)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
     private void UpdateEmpty()
     {
@@ -205,5 +241,6 @@ public sealed class LogView : ContentControl
         }
 
         UpdateEmpty();
+        UpdateJump();
     }
 }

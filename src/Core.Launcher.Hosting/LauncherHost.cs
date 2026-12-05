@@ -397,12 +397,13 @@ public sealed class LauncherHost : IAsyncDisposable
 
     /// <summary>Saves the settings; once the launcher has started they also take effect (setup only saves them).</summary>
     /// <summary>
-    /// Keeps the launcher window's size for the next launch. Saved on its own: the window closes with the app, and
-    /// <see cref="SaveSettings"/> would apply every setting again (restarting the backend among them).
+    /// Keeps the launcher window's size and whether it was maximized for the next launch. Saved on its own: the window
+    /// closes with the app, and <see cref="SaveSettings"/> would apply every setting again (restarting the backend
+    /// among them).
     /// </summary>
-    public void SaveWindowSize(double width, double height)
+    public void SaveWindowSize(double width, double height, bool maximized = false)
     {
-        if (width < 1 || height < 1 || (Settings.WindowWidth == width && Settings.WindowHeight == height))
+        if (width < 1 || height < 1 || (Settings.WindowWidth == width && Settings.WindowHeight == height && Settings.WindowMaximized == maximized))
         {
             return;
         }
@@ -410,6 +411,7 @@ public sealed class LauncherHost : IAsyncDisposable
         var updated = SettingsStore.Clone(Settings);
         updated.WindowWidth = width;
         updated.WindowHeight = height;
+        updated.WindowMaximized = maximized;
         _store.Save(updated);
         Settings = updated;
     }

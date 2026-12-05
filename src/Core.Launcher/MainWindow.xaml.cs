@@ -28,16 +28,19 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
     }
 
-    /// <summary>The size the window was last closed at, held to the screen it opens on.</summary>
+    /// <summary>The size and maximized state the window was last closed at, held to the screen it opens on.</summary>
     private void ApplyWindowSize(LauncherSettings settings)
     {
-        if (settings.WindowWidth < MinWidth || settings.WindowHeight < MinHeight)
+        if (settings.WindowWidth >= MinWidth && settings.WindowHeight >= MinHeight)
         {
-            return;
+            Width = Math.Min(settings.WindowWidth, SystemParameters.WorkArea.Width);
+            Height = Math.Min(settings.WindowHeight, SystemParameters.WorkArea.Height);
         }
 
-        Width = Math.Min(settings.WindowWidth, SystemParameters.WorkArea.Width);
-        Height = Math.Min(settings.WindowHeight, SystemParameters.WorkArea.Height);
+        if (settings.WindowMaximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -119,8 +122,9 @@ public partial class MainWindow : Window
         }
 
         _stopping = true;
+        var maximized = WindowState == WindowState.Maximized;
         var bounds = WindowState == WindowState.Normal ? new Rect(0, 0, ActualWidth, ActualHeight) : RestoreBounds;
-        _model.Host.SaveWindowSize(bounds.Width, bounds.Height);
+        _model.Host.SaveWindowSize(bounds.Width, bounds.Height, maximized);
         IsEnabled = false;
         Title = "Core Launcher (stopping…)";
         try

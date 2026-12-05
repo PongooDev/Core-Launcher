@@ -32,6 +32,7 @@ public enum LauncherPage
 public sealed partial class MainViewModel : ObservableObject
 {
     public const string GitHubUrl = "https://github.com/PongooDev/Core-Launcher";
+    public const string IssuesUrl = "https://github.com/PongooDev/Core-Launcher/issues/new/choose";
     public const string DiscordUrl = "https://discord.gg/auzEaKs7AS";
 
     private const int ActivityLines = 6;
@@ -57,6 +58,7 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedLog = Logs[0];
         PlayerName = host.Settings.PlayerName;
         Password = host.Settings.Password;
+        LogWrap = host.Settings.WrapLogLines;
         foreach (var line in host.Log.Snapshot().TakeLast(ActivityLines))
         {
             Activity.Add(line);
@@ -306,9 +308,21 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string LogFilter { get; set; } = "";
 
-    /// <summary>Long log lines wrap instead of scrolling sideways.</summary>
+    /// <summary>Long log lines wrap instead of scrolling sideways; the choice is kept for the next launch.</summary>
     [ObservableProperty]
     public partial bool LogWrap { get; set; }
+
+    partial void OnLogWrapChanged(bool value)
+    {
+        if (_host.Settings.WrapLogLines == value)
+        {
+            return;
+        }
+
+        var updated = SettingsStore.Clone(_host.Settings);
+        updated.WrapLogLines = value;
+        _host.SaveSettings(updated);
+    }
 
     /// <summary>Home's four readings, as data: the strip is one template over these.</summary>
     [ObservableProperty]

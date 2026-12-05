@@ -35,6 +35,19 @@ public sealed class SettingsAndBuildTests
     }
 
     [Fact]
+    public void TheWrapLinesChoiceIsSaved()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var host = new LauncherHost(paths);
+        var updated = SettingsStore.Clone(host.Settings);
+        updated.WrapLogLines = true;
+        host.SaveSettings(updated);
+
+        Assert.True(new SettingsStore(paths.Settings).Load().WrapLogLines);
+    }
+
+    [Fact]
     public void SettingsRoundTripAndClamp()
     {
         using var folder = new TempFolder();

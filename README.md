@@ -146,7 +146,7 @@ Once a client is running, **Launch another client** on Home starts one more with
 
 The sidebar's **Admin panel** opens Core-Backend's admin panel in your browser (while the backend is running).
 
-**Home** says in one line whether you can play, and when something is wrong it offers the fix (for example "Use the running backend" when another program has the backend's port). **Servers** shows each hosted server and lets you change how many run, **Islands** exports and imports your Creative islands ([Sharing Creative islands](#sharing-creative-islands)), **Logs** has every log with Copy and Open logs folder, and **Settings** holds the rest, with **Copy diagnostics** on About for a bug report.
+**Home** says in one line whether you can play, and when something is wrong it offers the fix (for example "Use the running backend" when another program has the backend's port). **Servers** shows each hosted server and lets you change how many run, **Islands** exports and imports your Creative islands ([Sharing Creative islands](#sharing-creative-islands)), **Logs** has every log with Copy, Open logs folder, Wrap lines and Jump to newest, and **Settings** holds the rest, with **Copy diagnostics** and **Report a bug** on About. The window reopens at the size and maximized state it was closed at.
 
 Everything goes in `%LOCALAPPDATA%\Core-Launcher`; nothing is installed system-wide.
 
@@ -322,6 +322,8 @@ Everything is under `%LOCALAPPDATA%\Core-Launcher\Logs` (**Open logs folder** in
 | `Core\<Name>_log_<pid>.txt` | Each Core DLL's own log, moved here from the game folder when its process exits |
 
 The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`. Include these files in issue reports, and paste **Settings → About → Copy diagnostics** too: it copies the launcher version, OS and .NET, data folder, selected build, backend and server state, and this folder's path (never your password). A log with nothing in it (or hidden by the filter) says so instead of showing a blank pane.
+
+**Wrap lines** breaks long lines instead of scrolling sideways, and the choice is kept for the next launch. When new lines arrive while you are scrolled up, **Jump to newest** appears at the bottom of the pane to go back to the end.
 
 ## For developers
 

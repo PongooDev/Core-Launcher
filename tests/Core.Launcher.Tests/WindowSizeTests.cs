@@ -22,6 +22,26 @@ public sealed class WindowSizeTests
         Assert.Equal(760, reloaded.WindowHeight);
     }
 
+    [Fact]
+    public void AMaximizedWindowIsRememberedAndItsRestoreSizeToo()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var host = new LauncherHost(paths);
+
+        host.SaveWindowSize(1280, 760, maximized: true);
+
+        var reloaded = new SettingsStore(paths.Settings).Load();
+        Assert.True(reloaded.WindowMaximized);
+        Assert.Equal(1280, reloaded.WindowWidth);
+        Assert.Equal(760, reloaded.WindowHeight);
+
+        // Un-maximizing with the same restore size is still a change, and must be written.
+        host.SaveWindowSize(1280, 760, maximized: false);
+
+        Assert.False(new SettingsStore(paths.Settings).Load().WindowMaximized);
+    }
+
     // A window that was never shown (or one under the minimum) leaves the default alone.
     [Fact]
     public void AnUnknownSizeIsNotSaved()
