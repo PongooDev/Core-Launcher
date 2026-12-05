@@ -196,7 +196,7 @@
                                 </Button>
                                 <Button DockPanel.Dock="Right" Margin="0,0,8,0" Command="{Binding CopyPortsCommand}"
                                         Visibility="{Binding HasAnyPorts, Converter={StaticResource Visible}}"
-                                        ToolTip="Copy the game's UDP ports, to forward on your router (the line below also shows the backend's TCP port)">
+                                        ToolTip="Copy the game's UDP ports, to forward on your router (the line below also shows the backend's TCP port when this PC runs the backend)">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
                                         <TextBlock Text="Copy game ports" />

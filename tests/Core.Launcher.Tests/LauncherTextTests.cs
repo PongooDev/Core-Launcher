@@ -31,6 +31,16 @@ public sealed class LauncherTextTests
         Assert.Equal("", MainViewModel.PortsHintText([], 5595));
     }
 
+    [Theory]
+    [InlineData(false, 5600, 0, 5600)]
+    [InlineData(false, null, 5595, 5595)]
+    [InlineData(false, null, 0, null)]
+    [InlineData(true, 5600, 5595, null)]
+    public void TheForwardedBackendPortIsTheLiveOneThenTheConfiguredOne(bool useRemote, int? livePort, int configuredPort, int? expected)
+    {
+        Assert.Equal(expected, MainViewModel.BackendForwardPort(useRemote, livePort, configuredPort));
+    }
+
     [Fact]
     public void DiagnosticsGiveOneReadingPerLine()
     {

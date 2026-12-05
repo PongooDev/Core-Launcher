@@ -1163,7 +1163,18 @@ public sealed partial class MainViewModel : ObservableObject
     private int[] HostingPorts() => [.. Servers.Concat(BattleRoyaleServers).SelectMany(row => row.Ports).Distinct()];
 
     private void RefreshPorts() =>
-        PortsHint = PortsHintText(HostingPorts(), _host.Settings.Backend.UseRemote ? null : _host.Settings.Backend.Port);
+        PortsHint = PortsHintText(HostingPorts(), BackendForwardPort(_host.Settings.Backend.UseRemote, _host.Backend.Port, _host.Settings.Backend.Port));
+
+    /// <summary>
+    /// The TCP port to forward for this PC's own backend: the port it actually bound (Settings allows 0, which lets the
+    /// backend pick one), else the configured one, else none while it isn't known yet. A friend's backend is theirs to
+    /// forward.
+    /// </summary>
+    internal static int? BackendForwardPort(bool useRemote, int? livePort, int configuredPort) =>
+        useRemote ? null
+        : livePort is > 0 ? livePort
+        : configuredPort > 0 ? configuredPort
+        : null;
 
     /// <summary>
     /// The port-forwarding line under the steppers. A friend's backend is reached by that friend, so only the game's
