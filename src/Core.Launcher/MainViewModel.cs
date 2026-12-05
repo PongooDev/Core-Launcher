@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -293,6 +294,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool CanRestartServers { get; set; }
 
+    /// <summary>At least one server is ready with a UDP port, so "Copy ports" has something to copy.</summary>
+    [ObservableProperty]
+    public partial bool HasAnyPorts { get; set; }
+
+    /// <summary>The port-forwarding line under the server steppers; blank until a server is ready.</summary>
+    [ObservableProperty]
+    public partial string PortsHint { get; set; } = "";
+
     /// <summary>What the Logs page's filter box holds; LogView shows only matching lines.</summary>
     [ObservableProperty]
     public partial string LogFilter { get; set; } = "";
@@ -471,6 +480,7 @@ public sealed partial class MainViewModel : ObservableObject
         var slots = _host.Servers.Slots;
         SyncServerRows(Servers, slots.Where(slot => !_host.HostsBattleRoyale(slot)).ToList(), false);
         SyncServerRows(BattleRoyaleServers, slots.Where(slot => _host.HostsBattleRoyale(slot)).ToList(), true);
+        RefreshPorts();
 
         foreach (var slot in slots)
         {
@@ -1036,6 +1046,7 @@ public sealed partial class MainViewModel : ObservableObject
             BattleRoyaleServers.Clear();
             BattleRoyaleServers.Add(PreviewRow(4, ServerState.Ready, 5120, 41, [15000], new SessionPlayers(3, 100), true));
             BattleRoyaleServers.Add(PreviewRow(3, ServerState.Ready, 5100, 47, [15001], null, true));
+            RefreshPorts();
         }
         finally
         {
@@ -1147,6 +1158,66 @@ public sealed partial class MainViewModel : ObservableObject
             rows[index].Update(slots[index], battleRoyale ? _host.ServerPlayers(slots[index])?.ForBattleRoyale() : _host.ServerPlayers(slots[index]), OtherBuild(slots[index]));
         }
     }
+
+    /// <summary>Every UDP port the server cards show, each once, in card order.</summary>
+    private int[] HostingPorts() => [.. Servers.Concat(BattleRoyaleServers).SelectMany(row => row.Ports).Distinct()];
+
+    private void RefreshPorts()
+    {
+        var ports = HostingPorts();
+        HasAnyPorts = ports.Length > 0;
+        PortsHint = ports.Length == 0 ? "" : $"Playing with friends outside your network? Forward UDP {PortsText(ports)} on your router.";
+    }
+
+    /// <summary>The ports as a router's port fields take them: "7777, 15000".</summary>
+    internal static string PortsText(IEnumerable<int> ports) => string.Join(", ", ports.Distinct());
+
+    [RelayCommand]
+    private void CopyPorts()
+    {
+        var ports = HostingPorts();
+        if (ports.Length == 0)
+        {
+            return;
+        }
+
+        var text = PortsText(ports);
+        Clipboard.SetText(text);
+        Toast($"Copied UDP {text}", "GoodBrush");
+    }
+
+    /// <summary>
+    /// Copies what a bug report needs (reports often arrive without it): the version, OS, build, backend and server
+    /// state, and where the logs are. No password or account details.
+    /// </summary>
+    [RelayCommand]
+    private void CopyDiagnostics()
+    {
+        var build = _host.Settings.FindSelectedBuild();
+        var report = Diagnostics(
+            Version,
+            $"{RuntimeInformation.OSDescription} · .NET {Environment.Version}",
+            _host.Paths.Root,
+            build is null ? "none" : $"{build.Name} (CL-{build.Changelist})",
+            string.Join(" · ", new[] { BackendSummary, BackendDetail }.Where(part => part.Length > 0)),
+            string.Join(" · ", new[] { ServersSummary, ServersDetail }.Where(part => part.Length > 0)),
+            _host.Paths.Logs);
+        Clipboard.SetText(report);
+        Toast("Diagnostics copied: paste them into your issue", "GoodBrush");
+    }
+
+    /// <summary>The bug-report block, one reading per line.</summary>
+    internal static string Diagnostics(string version, string runtime, string dataFolder, string build, string backend, string servers, string logsFolder) =>
+        string.Join(Environment.NewLine, new[]
+        {
+            $"Core Launcher {version}",
+            $"OS: {runtime}",
+            $"Data folder: {dataFolder}",
+            $"Build: {build}",
+            $"Backend: {backend}",
+            $"Servers: {servers}",
+            $"Logs: {logsFolder}",
+        });
 
     [RelayCommand]
     private void ChangeBattleRoyaleInstances(string delta)
@@ -1487,10 +1558,15 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
     [ObservableProperty]
     public partial string Build { get; set; } = "";
 
+    /// <summary>The UDP ports it answers on; empty until it is ready.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<int> Ports { get; set; } = [];
+
     public void Update(ServerSlotView slot, SessionPlayers? players, string? build = null)
     {
         Instance = slot.Instance;
         Build = build ?? "";
+        Ports = slot.Ports;
         Players = players?.Describe() ?? "";
         Occupied = players is { Current: > 0 };
         (State, StateBrush) = slot.State switch

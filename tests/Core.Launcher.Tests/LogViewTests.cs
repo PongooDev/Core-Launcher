@@ -24,6 +24,48 @@ public sealed class LogViewTests
     }
 
     [Fact]
+    public void AnEmptyLogSaysSoAndAFilterWithNoMatchesSaysThat()
+    {
+        Exception? failure = null;
+        using var finished = new ManualResetEventSlim();
+        var ui = new Thread(() =>
+        {
+            try
+            {
+                using var channel = new LogChannel("Test");
+                var view = new LogView { Channel = channel };
+                view.FlushNow();
+                Assert.True(view.EmptyShown);
+                Assert.Equal("Nothing in this log yet.", view.EmptyText);
+
+                channel.Write("Server ready");
+                view.FlushNow();
+                Assert.False(view.EmptyShown);
+
+                view.Filter = "drop";
+                Assert.True(view.EmptyShown);
+                Assert.Equal("No lines match \u201Cdrop\u201D.", view.EmptyText);
+
+                view.Filter = "";
+                Assert.False(view.EmptyShown);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                finished.Set();
+            }
+        });
+        ui.SetApartmentState(ApartmentState.STA);
+        ui.Start();
+
+        Assert.True(finished.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken), "the UI thread did not finish");
+        Assert.Null(failure);
+    }
+
+    [Fact]
     public void ALongLogShowsItsScrollBar()
     {
         Exception? failure = null;

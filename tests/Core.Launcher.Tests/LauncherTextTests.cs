@@ -16,4 +16,27 @@ public sealed class LauncherTextTests
     {
         Assert.Equal(expected, MainViewModel.Elapsed(new TimeSpan(hours, minutes, seconds)));
     }
+
+    [Fact]
+    public void PortsReadLikeARouterField()
+    {
+        Assert.Equal("7777, 15000", MainViewModel.PortsText([7777, 15000, 7777]));
+    }
+
+    [Fact]
+    public void DiagnosticsGiveOneReadingPerLine()
+    {
+        var report = MainViewModel.Diagnostics("v1.6.0", "Windows · .NET 10", @"C:\data", "11.20 (CL-10297577)", "Running · port 5595", "2 / 2 ready", @"C:\data\Logs");
+
+        Assert.Equal(string.Join(Environment.NewLine, new[]
+        {
+            "Core Launcher v1.6.0",
+            "OS: Windows · .NET 10",
+            @"Data folder: C:\data",
+            "Build: 11.20 (CL-10297577)",
+            "Backend: Running · port 5595",
+            "Servers: 2 / 2 ready",
+            @"Logs: C:\data\Logs",
+        }), report);
+    }
 }

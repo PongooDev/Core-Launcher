@@ -400,6 +400,13 @@
                                             <TextBlock Text="Open data folder" />
                                         </StackPanel>
                                     </Button>
+                                    <Button Margin="0,0,8,8" Command="{Binding DataContext.CopyDiagnosticsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            ToolTip="Copy the launcher version, OS, build, backend and server state, and the log folder, to paste into a bug report">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                                            <TextBlock Text="Copy diagnostics" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button Margin="0,0,8,8" Content="GitHub"
                                             Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.GitHubUrl}" />
                                     <Button Margin="0,0,8,8" Content="Discord"

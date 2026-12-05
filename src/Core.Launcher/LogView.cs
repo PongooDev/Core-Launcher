@@ -28,6 +28,7 @@ public sealed class LogView : ContentControl
     private volatile string _filter = "";
 
     private readonly TextBox _text;
+    private readonly TextBlock _empty;
     private readonly StringBuilder _pending = new();
     private readonly Lock _gate = new();
     private readonly DispatcherTimer _flush;
@@ -49,7 +50,21 @@ public sealed class LogView : ContentControl
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
-        Content = _text;
+        _empty = new TextBlock
+        {
+            FontSize = 12,
+            Margin = new Thickness(12, 10, 12, 10),
+            TextWrapping = TextWrapping.Wrap,
+            IsHitTestVisible = false,
+            Visibility = Visibility.Collapsed,
+        };
+        _empty.SetResourceReference(TextBlock.ForegroundProperty, "SubtleBrush");
+
+        // The hint sits over the (empty) text box, so a fresh or over-filtered log says why it is blank.
+        var host = new Grid();
+        host.Children.Add(_text);
+        host.Children.Add(_empty);
+        Content = host;
         _flush = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) => Flush(), Dispatcher);
         _flush.Start();
     }
@@ -82,6 +97,11 @@ public sealed class LogView : ContentControl
 
     /// <summary>The text the view is showing; for the tests that prove the filter and its threading.</summary>
     internal string ShownText => _text.Text;
+
+    /// <summary>The hint shown while the box is blank; "Nothing in this log yet" or "No lines match …".</summary>
+    internal string EmptyText => _empty.Text;
+
+    internal bool EmptyShown => _empty.Visibility == Visibility.Visible;
 
     /// <summary>Applies buffered lines now instead of waiting for the timer; call from the UI thread.</summary>
     internal void FlushNow() => Flush();
@@ -116,6 +136,17 @@ public sealed class LogView : ContentControl
         var kept = Channel is { } channel ? channel.Snapshot().Where(Matches).ToArray() : [];
         _text.Text = kept.Length == 0 ? "" : string.Join(Environment.NewLine, kept) + Environment.NewLine;
         _text.ScrollToEnd();
+        UpdateEmpty();
+    }
+
+    private void UpdateEmpty()
+    {
+        var blank = _text.Text.Length == 0;
+        _empty.Text = !blank ? ""
+            : Channel is null ? ""
+            : _filter.Length > 0 ? $"No lines match \u201C{_filter}\u201D."
+            : "Nothing in this log yet.";
+        _empty.Visibility = blank && _empty.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnFilterChanged(string filter)
@@ -172,5 +203,7 @@ public sealed class LogView : ContentControl
         {
             _text.ScrollToEnd();
         }
+
+        UpdateEmpty();
     }
 }

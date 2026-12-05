@@ -194,6 +194,14 @@
                                         <TextBlock Text="Restart all" />
                                     </StackPanel>
                                 </Button>
+                                <Button DockPanel.Dock="Right" Margin="0,0,8,0" Command="{Binding CopyPortsCommand}"
+                                        Visibility="{Binding HasAnyPorts, Converter={StaticResource Visible}}"
+                                        ToolTip="Copy the UDP ports these servers use, to forward on your router">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                                        <TextBlock Text="Copy ports" />
+                                    </StackPanel>
+                                </Button>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Servers to keep running" FontSize="14" FontWeight="SemiBold" />
                                     <TextBlock Text="Each one is a full game process, so more servers use more memory." Style="{StaticResource Subtle}" />
@@ -236,6 +244,9 @@
                                                Visibility="{Binding HasCreative, Converter={StaticResource Visible}}" Margin="0,2,0,0" />
                                 </StackPanel>
                             </Grid>
+
+                            <TextBlock Text="{Binding PortsHint}" Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                       Visibility="{Binding HasAnyPorts, Converter={StaticResource Visible}}" />
 
                             <DockPanel Margin="0,14,0,0" Visibility="{Binding HasTheCombine, Converter={StaticResource Visible}}">
                                 <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding HostTheCombine}" VerticalAlignment="Center"
