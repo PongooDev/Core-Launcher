@@ -8,9 +8,13 @@
         <Style x:Key="Label" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Muted}">
             <Setter Property="Margin" Value="0,14,0,5" />
         </Style>
+        <!-- Two lines at most: a setting is a label, a control and a sentence, not a paragraph. The whole text is its tooltip. -->
         <Style x:Key="Hint" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Subtle}">
             <Setter Property="Margin" Value="0,5,0,0" />
             <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="MaxHeight" Value="34" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
         </Style>
         <Style x:Key="Section" TargetType="{x:Type Border}" BasedOn="{StaticResource Panel}">
             <Setter Property="Margin" Value="0,0,0,14" />

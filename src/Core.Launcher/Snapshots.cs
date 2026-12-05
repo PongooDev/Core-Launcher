@@ -42,6 +42,17 @@ public static class Snapshots
                 Settle(content, width, height);
                 Save(content, Path.Combine(folder, $"{name}{suffix}.png"), width, height);
             }
+
+            // Settings is five pages behind one tab strip: draw each one, not just the one it opens on.
+            if (page == LauncherPage.Settings && model.Settings is { } settings)
+            {
+                for (var tab = 1; tab <= 4; ++tab)
+                {
+                    settings.SelectedTab = tab;
+                    Settle(content, 1180, 820);
+                    Save(content, Path.Combine(folder, $"settings-tab{tab}.png"), 1180, 820);
+                }
+            }
         }
     }
 
