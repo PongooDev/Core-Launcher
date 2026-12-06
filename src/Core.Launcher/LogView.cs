@@ -61,18 +61,22 @@ public sealed class LogView : ContentControl
         };
         _empty.SetResourceReference(TextBlock.ForegroundProperty, "SubtleBrush");
 
+        // A solid chip, not the transparent ghost style: it sits over log text, and a see-through label reads as
+        // text-on-text. Focusable false keeps PageUp/PageDown working in the log after a click, and the margins clear
+        // both scroll bars.
         _jump = new Button
         {
             Content = "Jump to newest",
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 0, 18, 12),
+            Margin = new Thickness(0, 0, 22, 22),
             Padding = new Thickness(10, 4, 10, 4),
             FontSize = 11,
+            Focusable = false,
+            IsTabStop = false,
             Visibility = Visibility.Collapsed,
             ToolTip = "Scroll back to the newest lines",
         };
-        _jump.SetResourceReference(StyleProperty, "GhostButton");
         _jump.Click += (_, _) => JumpToNewest();
 
         // The hint sits over the (empty) text box, so a fresh or over-filtered log says why it is blank; the jump

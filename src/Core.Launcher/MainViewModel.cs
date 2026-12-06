@@ -312,17 +312,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool LogWrap { get; set; }
 
-    partial void OnLogWrapChanged(bool value)
-    {
-        if (_host.Settings.WrapLogLines == value)
-        {
-            return;
-        }
-
-        var updated = SettingsStore.Clone(_host.Settings);
-        updated.WrapLogLines = value;
-        _host.SaveSettings(updated);
-    }
+    partial void OnLogWrapChanged(bool value) => _host.SaveLogWrap(value);
 
     /// <summary>Home's four readings, as data: the strip is one template over these.</summary>
     [ObservableProperty]

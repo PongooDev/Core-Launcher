@@ -10,6 +10,9 @@ namespace Core.Launcher;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _model;
+
+    /// <summary>The last state that wasn't minimized, so closing a minimized window keeps it maximized next time.</summary>
+    private bool _maximized;
     private bool _closing;
     private bool _stopping;
     private bool _asked;
@@ -21,6 +24,13 @@ public partial class MainWindow : Window
         _model = model;
         DataContext = model;
         ApplyWindowSize(model.Host.Settings);
+        StateChanged += (_, _) =>
+        {
+            if (WindowState != WindowState.Minimized)
+            {
+                _maximized = WindowState == WindowState.Maximized;
+            }
+        };
         model.PickFolder = PickFolder;
         model.PromptLogin = (suggestion, validate) => LoginPrompt.Ask(this, suggestion, validate, _model.RegisterUrl);
         model.Islands.PickSaveFile = PickIslandSaveFile;
@@ -37,6 +47,7 @@ public partial class MainWindow : Window
             Height = Math.Min(settings.WindowHeight, SystemParameters.WorkArea.Height);
         }
 
+        _maximized = settings.WindowMaximized;
         if (settings.WindowMaximized)
         {
             WindowState = WindowState.Maximized;
@@ -122,9 +133,8 @@ public partial class MainWindow : Window
         }
 
         _stopping = true;
-        var maximized = WindowState == WindowState.Maximized;
         var bounds = WindowState == WindowState.Normal ? new Rect(0, 0, ActualWidth, ActualHeight) : RestoreBounds;
-        _model.Host.SaveWindowSize(bounds.Width, bounds.Height, maximized);
+        _model.Host.SaveWindowSize(bounds.Width, bounds.Height, _maximized);
         IsEnabled = false;
         Title = "Core Launcher (stopping…)";
         try

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Core.Launcher.Hosting.Logging;
 
@@ -66,7 +67,8 @@ public sealed class LogViewTests
                 host.UpdateLayout();
                 Assert.True(view.JumpShown);
 
-                view.JumpToNewest();
+                var jump = Descendants<Button>(view).First(button => Equals(button.Content, "Jump to newest"));
+                jump.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                 host.UpdateLayout();
                 Assert.False(view.JumpShown);
             }

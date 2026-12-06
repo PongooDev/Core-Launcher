@@ -35,16 +35,24 @@ public sealed class SettingsAndBuildTests
     }
 
     [Fact]
-    public void TheWrapLinesChoiceIsSaved()
+    public void TheWrapLinesChoiceIsSavedWithoutApplyingSettings()
     {
         using var folder = new TempFolder();
         var paths = new LauncherPaths(folder.Combine("Launcher"));
         var host = new LauncherHost(paths);
         var updated = SettingsStore.Clone(host.Settings);
-        updated.WrapLogLines = true;
+        updated.PlayerName = "MrPodge6";
         host.SaveSettings(updated);
 
-        Assert.True(new SettingsStore(paths.Settings).Load().WrapLogLines);
+        host.SaveLogWrap(true);
+
+        Assert.True(host.Settings.WrapLogLines);
+        var reloaded = new SettingsStore(paths.Settings).Load();
+        Assert.True(reloaded.WrapLogLines);
+        Assert.Equal("MrPodge6", reloaded.PlayerName);
+
+        host.SaveLogWrap(false);
+        Assert.False(new SettingsStore(paths.Settings).Load().WrapLogLines);
     }
 
     [Fact]

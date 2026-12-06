@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using Core.Launcher.Hosting;
+using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher.Tests;
 
@@ -40,8 +41,24 @@ public sealed class MainWindowCloseTests
                 }
 
                 using var folder = new TempFolder();
-                var host = new LauncherHost(new LauncherPaths(folder.Combine("Launcher")));
-                var window = new MainWindow(new MainViewModel(host));
+                var paths = new LauncherPaths(folder.Combine("Launcher"));
+                var host = new LauncherHost(paths);
+                var saved = SettingsStore.Clone(host.Settings);
+                saved.WindowWidth = 1100;
+                saved.WindowHeight = 720;
+                saved.WindowMaximized = true;
+                host.SaveSettings(saved);
+
+                var model = new MainViewModel(host);
+                var window = new MainWindow(model);
+                Assert.Equal(WindowState.Maximized, window.WindowState);
+
+                model.LogWrap = true;
+                Assert.True(host.Settings.WrapLogLines);
+                Assert.True(new SettingsStore(paths.Settings).Load().WrapLogLines);
+                model.LogWrap = false;
+                Assert.False(host.Settings.WrapLogLines);
+
                 var frame = new DispatcherFrame();
                 window.Closed += (_, _) =>
                 {

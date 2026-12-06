@@ -395,7 +395,6 @@ public sealed class LauncherHost : IAsyncDisposable
 
     public Task StopBackendAsync() => Backend.StopAsync();
 
-    /// <summary>Saves the settings; once the launcher has started they also take effect (setup only saves them).</summary>
     /// <summary>
     /// Keeps the launcher window's size and whether it was maximized for the next launch. Saved on its own: the window
     /// closes with the app, and <see cref="SaveSettings"/> would apply every setting again (restarting the backend
@@ -416,6 +415,24 @@ public sealed class LauncherHost : IAsyncDisposable
         Settings = updated;
     }
 
+    /// <summary>
+    /// Keeps the Logs page's Wrap lines choice for the next launch. Saved on its own, like the window size: it is a
+    /// view preference, and <see cref="SaveSettings"/> would apply every setting and log a save for it.
+    /// </summary>
+    public void SaveLogWrap(bool wrap)
+    {
+        if (Settings.WrapLogLines == wrap)
+        {
+            return;
+        }
+
+        var updated = SettingsStore.Clone(Settings);
+        updated.WrapLogLines = wrap;
+        _store.Save(updated);
+        Settings = updated;
+    }
+
+    /// <summary>Saves the settings; once the launcher has started they also take effect (setup only saves them).</summary>
     public void SaveSettings(LauncherSettings updated)
     {
         var previous = Settings;
