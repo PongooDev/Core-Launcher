@@ -80,7 +80,7 @@ public sealed class LogView : ContentControl
         _jump.Click += (_, _) => JumpToNewest();
 
         // The hint sits over the (empty) text box, so a fresh or over-filtered log says why it is blank; the jump
-        // button appears over the last lines once the reader scrolls up while more arrive.
+        // button appears over the last lines once the reader scrolls up from the end.
         var host = new Grid();
         host.Children.Add(_text);
         host.Children.Add(_empty);
@@ -131,7 +131,7 @@ public sealed class LogView : ContentControl
     /// <summary>Whether the box is showing its last line; a few pixels of slack for rounding.</summary>
     internal static bool AtEnd(double offset, double viewport, double extent) => offset + viewport >= extent - 8;
 
-    internal void JumpToNewest()
+    private void JumpToNewest()
     {
         _text.ScrollToEnd();
         UpdateJump();

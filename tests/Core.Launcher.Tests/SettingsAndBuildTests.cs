@@ -35,7 +35,7 @@ public sealed class SettingsAndBuildTests
     }
 
     [Fact]
-    public void TheWrapLinesChoiceIsSavedWithoutApplyingSettings()
+    public void TheWrapLinesChoiceIsSavedAndKeepsOtherSettings()
     {
         using var folder = new TempFolder();
         var paths = new LauncherPaths(folder.Combine("Launcher"));

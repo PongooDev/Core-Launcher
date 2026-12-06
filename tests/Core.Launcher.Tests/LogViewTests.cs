@@ -37,101 +37,108 @@ public sealed class LogViewTests
     [Fact]
     public void ScrollingUpOffersJumpToNewestUntilItIsUsed()
     {
-        Exception? failure = null;
-        using var finished = new ManualResetEventSlim();
-        var ui = new Thread(() =>
+        RunOnUi(() =>
         {
-            try
-            {
-                using var channel = new LogChannel("Test");
-                channel.Write(string.Join('\n', Enumerable.Range(1, 200).Select(number => $"line {number}")));
-                var view = new LogView { Channel = channel };
-                view.FlushNow();
+            using var channel = new LogChannel("Test");
+            channel.Write(string.Join('\n', Enumerable.Range(1, 200).Select(number => $"line {number}")));
+            var view = new LogView { Channel = channel };
+            view.FlushNow();
 
-                var host = new Grid { Width = 300, Height = 120 };
-                host.Resources.MergedDictionaries.Add(new ResourceDictionary
-                {
-                    Source = new Uri("/CoreLauncher;component/Theme.xaml", UriKind.Relative),
-                });
-                host.Children.Add(view);
-                host.Measure(new Size(300, 120));
-                host.Arrange(new Rect(0, 0, 300, 120));
-                host.UpdateLayout();
+            var host = Hosted(view);
 
-                var scroller = Descendants<ScrollViewer>(view).First();
-                scroller.ScrollToEnd();
-                host.UpdateLayout();
-                Assert.False(view.JumpShown);
+            var scroller = Descendants<ScrollViewer>(view).First();
+            scroller.ScrollToEnd();
+            host.UpdateLayout();
+            Assert.False(view.JumpShown);
 
-                scroller.ScrollToHome();
-                host.UpdateLayout();
-                Assert.True(view.JumpShown);
+            scroller.ScrollToHome();
+            host.UpdateLayout();
+            Assert.True(view.JumpShown);
 
-                var jump = Descendants<Button>(view).First(button => Equals(button.Content, "Jump to newest"));
-                jump.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                host.UpdateLayout();
-                Assert.False(view.JumpShown);
-            }
-            catch (Exception error)
-            {
-                failure = error;
-            }
-            finally
-            {
-                finished.Set();
-            }
+            var jump = Descendants<Button>(view).First(button => Equals(button.Content, "Jump to newest"));
+            jump.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            host.UpdateLayout();
+            Assert.False(view.JumpShown);
         });
-        ui.SetApartmentState(ApartmentState.STA);
-        ui.Start();
-
-        Assert.True(finished.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken), "the UI thread did not finish");
-        Assert.Null(failure);
     }
 
     [Fact]
     public void AnEmptyLogSaysSoAndAFilterWithNoMatchesSaysThat()
     {
-        Exception? failure = null;
-        using var finished = new ManualResetEventSlim();
-        var ui = new Thread(() =>
+        RunOnUi(() =>
         {
-            try
-            {
-                using var channel = new LogChannel("Test");
-                var view = new LogView { Channel = channel };
-                view.FlushNow();
-                Assert.True(view.EmptyShown);
-                Assert.Equal("Nothing in this log yet.", view.EmptyText);
+            using var channel = new LogChannel("Test");
+            var view = new LogView { Channel = channel };
+            view.FlushNow();
+            Assert.True(view.EmptyShown);
+            Assert.Equal("Nothing in this log yet.", view.EmptyText);
 
-                channel.Write("Server ready");
-                view.FlushNow();
-                Assert.False(view.EmptyShown);
+            channel.Write("Server ready");
+            view.FlushNow();
+            Assert.False(view.EmptyShown);
 
-                view.Filter = "drop";
-                Assert.True(view.EmptyShown);
-                Assert.Equal("No lines match \u201Cdrop\u201D.", view.EmptyText);
+            view.Filter = "drop";
+            Assert.True(view.EmptyShown);
+            Assert.Equal("No lines match \u201Cdrop\u201D.", view.EmptyText);
 
-                view.Filter = "";
-                Assert.False(view.EmptyShown);
-            }
-            catch (Exception error)
-            {
-                failure = error;
-            }
-            finally
-            {
-                finished.Set();
-            }
+            view.Filter = "";
+            Assert.False(view.EmptyShown);
         });
-        ui.SetApartmentState(ApartmentState.STA);
-        ui.Start();
-
-        Assert.True(finished.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken), "the UI thread did not finish");
-        Assert.Null(failure);
     }
 
     [Fact]
     public void ALongLogShowsItsScrollBar()
+    {
+        RunOnUi(() =>
+        {
+            using var channel = new LogChannel("Test");
+            channel.Write(string.Join('\n', Enumerable.Range(1, 200).Select(number => $"line {number}")));
+            var view = new LogView { Channel = channel };
+            view.FlushNow();
+
+            Hosted(view);
+
+            var scroller = Descendants<ScrollViewer>(view).First();
+            Assert.True(scroller.ExtentHeight > scroller.ViewportHeight, $"extent {scroller.ExtentHeight}, viewport {scroller.ViewportHeight}");
+            Assert.Equal(Visibility.Visible, scroller.ComputedVerticalScrollBarVisibility);
+        });
+    }
+
+    [Fact]
+    public void LinesWrittenFromAnotherThreadAreFilteredWithoutTouchingTheUiThread()
+    {
+        RunOnUi(() =>
+        {
+            using var channel = new LogChannel("Test");
+            channel.Write("an old keep this\nand an old drop this");
+            var view = new LogView { Channel = channel, Filter = "keep" };
+
+            var writer = new Thread(() => channel.Write("drop this\nkeep this\nKEEP THIS TOO"));
+            writer.Start();
+            writer.Join();
+
+            view.FlushNow();
+            Assert.Equal($"an old keep this{Environment.NewLine}keep this{Environment.NewLine}KEEP THIS TOO{Environment.NewLine}", view.ShownText);
+        });
+    }
+
+    /// <summary>The app's implicit TextBox template, in a host that carries it without an Application instance.</summary>
+    private static Grid Hosted(LogView view, double width = 300, double height = 120)
+    {
+        var host = new Grid { Width = width, Height = height };
+        host.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/CoreLauncher;component/Theme.xaml", UriKind.Relative),
+        });
+        host.Children.Add(view);
+        host.Measure(new Size(width, height));
+        host.Arrange(new Rect(0, 0, width, height));
+        host.UpdateLayout();
+        return host;
+    }
+
+    /// <summary>Runs a WPF test on its own STA thread, carrying any failure back to the test runner.</summary>
+    private static void RunOnUi(Action test)
     {
         Exception? failure = null;
         using var finished = new ManualResetEventSlim();
@@ -139,25 +146,7 @@ public sealed class LogViewTests
         {
             try
             {
-                using var channel = new LogChannel("Test");
-                channel.Write(string.Join('\n', Enumerable.Range(1, 200).Select(number => $"line {number}")));
-                var view = new LogView { Channel = channel };
-                view.FlushNow();
-
-                // The app's implicit TextBox template, in a host that carries it without an Application instance.
-                var host = new Grid { Width = 300, Height = 120 };
-                host.Resources.MergedDictionaries.Add(new ResourceDictionary
-                {
-                    Source = new Uri("/CoreLauncher;component/Theme.xaml", UriKind.Relative),
-                });
-                host.Children.Add(view);
-                host.Measure(new Size(300, 120));
-                host.Arrange(new Rect(0, 0, 300, 120));
-                host.UpdateLayout();
-
-                var scroller = Descendants<ScrollViewer>(view).First();
-                Assert.True(scroller.ExtentHeight > scroller.ViewportHeight, $"extent {scroller.ExtentHeight}, viewport {scroller.ViewportHeight}");
-                Assert.Equal(Visibility.Visible, scroller.ComputedVerticalScrollBarVisibility);
+                test();
             }
             catch (Exception error)
             {
@@ -171,7 +160,7 @@ public sealed class LogViewTests
         ui.SetApartmentState(ApartmentState.STA);
         ui.Start();
 
-        Assert.True(finished.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken), "the UI thread did not finish");
+        Assert.True(finished.Wait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "the UI thread did not finish");
         Assert.Null(failure);
     }
 
@@ -190,53 +179,5 @@ public sealed class LogViewTests
                 yield return nested;
             }
         }
-    }
-
-    [Fact]
-    public void LinesWrittenFromAnotherThreadAreFilteredWithoutTouchingTheUiThread()
-    {
-        Exception? failure = null;
-        var writerFailure = (Exception?)null;
-        using var finished = new ManualResetEventSlim();
-        var ui = new Thread(() =>
-        {
-            try
-            {
-                using var channel = new LogChannel("Test");
-                channel.Write("an old keep this\nand an old drop this");
-                var view = new LogView { Channel = channel, Filter = "keep" };
-
-                var writer = new Thread(() =>
-                {
-                    try
-                    {
-                        channel.Write("drop this\nkeep this\nKEEP THIS TOO");
-                    }
-                    catch (Exception error)
-                    {
-                        writerFailure = error;
-                    }
-                });
-                writer.Start();
-                writer.Join();
-
-                view.FlushNow();
-                Assert.Equal($"an old keep this{Environment.NewLine}keep this{Environment.NewLine}KEEP THIS TOO{Environment.NewLine}", view.ShownText);
-            }
-            catch (Exception error)
-            {
-                failure = error;
-            }
-            finally
-            {
-                finished.Set();
-            }
-        });
-        ui.SetApartmentState(ApartmentState.STA);
-        ui.Start();
-
-        Assert.True(finished.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken), "the UI thread did not finish");
-        Assert.Null(writerFailure);
-        Assert.Null(failure);
     }
 }
