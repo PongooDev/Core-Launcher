@@ -29,8 +29,10 @@
             <TextBlock Text="Home" Style="{StaticResource PageTitle}" Margin="0,0,0,16" />
 
             <!-- The hero: what you play, as whom, and the one button that starts it. -->
-            <Border CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
-                <Grid Background="{StaticResource HeroBackground}">
+            <!-- The gradient is the Border's own background: a child with a background paints square corners over
+                 the rounded border (ClipToBounds clips the rectangle, not the radius). -->
+            <Border Background="{StaticResource HeroBackground}" CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
+                <Grid>
                     <!-- The Core ring, half off the edge: a watermark that takes no room of its own. -->
                     <Image Source="{StaticResource LogoImage}" Width="300" Height="300" Opacity="0.07" Stretch="Uniform"
                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-80,0" IsHitTestVisible="False" />
