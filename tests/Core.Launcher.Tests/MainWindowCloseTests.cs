@@ -6,15 +6,17 @@ using Core.Launcher.Hosting.Settings;
 namespace Core.Launcher.Tests;
 
 /// <summary>
+/// The one STA window test (a second test that made its own WPF Application would inherit the first test's dead one).
 /// Core-Launcher #29: closing the launcher showed "Cannot set Visibility to Visible or call Show, ShowDialog, Close,
 /// or WindowInteropHelper.EnsureHandle while a Window is closing." OnClosing cancels the first close, shuts the host
 /// down, then closes again — and when the host has nothing to stop, DisposeAsync finishes synchronously, so that second
-/// Close() ran while the Closing event was still on the stack and WPF threw it.
+/// Close() ran while the Closing event was still on the stack and WPF threw it. It also checks the window's saved
+/// preferences: a saved maximized window opens maximized, and Wrap lines is saved when it is toggled.
 /// </summary>
 public sealed class MainWindowCloseTests
 {
     [Fact]
-    public void ClosingAnIdleLauncherClosesItWithoutAClosingError()
+    public void TheMainWindowOpensWithItsSavedStateAndClosesWithoutAClosingError()
     {
         Exception? failure = null;
         var errors = new List<Exception>();

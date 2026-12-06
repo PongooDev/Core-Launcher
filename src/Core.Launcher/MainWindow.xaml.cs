@@ -54,6 +54,18 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// What to remember at close: a normal window's size, or the restore size of a maximized or minimized one (the
+    /// latter keeping whether it was maximized before it was minimized).
+    /// </summary>
+    internal static (double Width, double Height, bool Maximized) WindowCloseState(WindowState state, Rect restoreBounds, double actualWidth, double actualHeight, bool wasMaximized) =>
+        state switch
+        {
+            WindowState.Normal => (actualWidth, actualHeight, false),
+            WindowState.Maximized => (restoreBounds.Width, restoreBounds.Height, true),
+            _ => (restoreBounds.Width, restoreBounds.Height, wasMaximized),
+        };
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         _model.PromptLocalHttps = ShowLocalHttpsPromptAsync;
@@ -133,8 +145,8 @@ public partial class MainWindow : Window
         }
 
         _stopping = true;
-        var bounds = WindowState == WindowState.Normal ? new Rect(0, 0, ActualWidth, ActualHeight) : RestoreBounds;
-        _model.Host.SaveWindowSize(bounds.Width, bounds.Height, _maximized);
+        var (width, height, maximized) = WindowCloseState(WindowState, RestoreBounds, ActualWidth, ActualHeight, _maximized);
+        _model.Host.SaveWindowSize(width, height, maximized);
         IsEnabled = false;
         Title = "Core Launcher (stopping…)";
         try

@@ -407,12 +407,12 @@ public sealed class LauncherHost : IAsyncDisposable
             return;
         }
 
-        var updated = SettingsStore.Clone(Settings);
-        updated.WindowWidth = width;
-        updated.WindowHeight = height;
-        updated.WindowMaximized = maximized;
-        _store.Save(updated);
-        Settings = updated;
+        SaveViewPreference(updated =>
+        {
+            updated.WindowWidth = width;
+            updated.WindowHeight = height;
+            updated.WindowMaximized = maximized;
+        });
     }
 
     /// <summary>
@@ -426,8 +426,14 @@ public sealed class LauncherHost : IAsyncDisposable
             return;
         }
 
+        SaveViewPreference(updated => updated.WrapLogLines = wrap);
+    }
+
+    /// <summary>A view preference is saved without applying the settings or logging a save.</summary>
+    private void SaveViewPreference(Action<LauncherSettings> change)
+    {
         var updated = SettingsStore.Clone(Settings);
-        updated.WrapLogLines = wrap;
+        change(updated);
         _store.Save(updated);
         Settings = updated;
     }
