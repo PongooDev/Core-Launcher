@@ -335,6 +335,9 @@ public static partial class KnownBuilds
     /// <summary>Fortnite 11.50, ++Fortnite+Release-11.50 CL-11265652 on UE 4.24, Chapter 2 Season 1 (https://fortnite.fandom.com/wiki/Update_v11.50).</summary>
     public const int Fortnite1150 = 11265652;
 
+    /// <summary>Fortnite 12.00, ++Fortnite+Release-12.00 CL-11556442 on UE 4.24, Chapter 2 Season 2 (https://fortnite.fandom.com/wiki/Update_v12.00).</summary>
+    public const int Fortnite1200 = 11556442;
+
     /// <summary>
     /// What a Battle Royale server gets. Core takes the map and playlist from the build's own data (on 1.7.2 the Battle
     /// Royale zone theme's Athena_Terrain and solo playlist; the match's playlist comes with its assignment) and
@@ -506,7 +509,8 @@ public static partial class KnownBuilds
         new(Fortnite1130, "11.30", "Fortnite 11.30 (CL-10708866)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1131, "11.31", "Fortnite 11.31 (CL-10800459)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1140, "11.40", "Fortnite 11.40 (CL-11039906)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
-        new(Fortnite1150, "11.50", "Fortnite 11.50 (CL-11265652)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1150, "11.50", "Fortnite 11.50 (CL-11265652)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1200, "12.00", "Fortnite 12.00 (CL-11556442)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
     ];
 
     private static KnownBuild? Find(int changelist) => Array.Find(Builds, build => build.Changelist == changelist);
