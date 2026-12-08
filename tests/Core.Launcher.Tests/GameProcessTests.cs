@@ -45,7 +45,7 @@ public sealed class GameProcessTests
     }
 
     [Fact]
-    public void AServerStartsAboveNormalPriorityAndOtherGamesAtNormal()
+    public void AServerStartsAboveNormalPriorityAndOtherGamesInheritTheLaunchers()
     {
         using var job = new JobObject();
         using var plain = GameProcess.Start(Waiting(), job);
@@ -54,7 +54,9 @@ public sealed class GameProcessTests
         {
             using (var process = System.Diagnostics.Process.GetProcessById(plain.Id))
             {
-                Assert.Equal(System.Diagnostics.ProcessPriorityClass.Normal, process.PriorityClass);
+                // A game that isn't a server keeps the priority it inherits from the launcher (CI runners start tests BelowNormal).
+                using var launcher = System.Diagnostics.Process.GetCurrentProcess();
+                Assert.Equal(launcher.PriorityClass, process.PriorityClass);
             }
 
             using (var process = System.Diagnostics.Process.GetProcessById(server.Id))
