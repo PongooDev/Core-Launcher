@@ -32,6 +32,19 @@ public sealed class GameProcessTests
     }
 
     [Fact]
+    public void AServerLaunchIsOptedOutOfPowerThrottling()
+    {
+        using var job = new JobObject();
+        using var plain = GameProcess.Start(Waiting(), job);
+        Assert.Null(plain.FullSpeedInBackground);
+        plain.Terminate();
+
+        using var server = GameProcess.Start(Waiting() with { FullSpeedInBackground = true }, job);
+        Assert.True(server.FullSpeedInBackground);
+        server.Terminate();
+    }
+
+    [Fact]
     public async Task ClosingTheJobKillsItsProcesses()
     {
         var job = new JobObject();

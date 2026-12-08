@@ -55,8 +55,14 @@ public sealed class GameLauncher
             _log.Write($"{start.Label}: loading {dll.Path}");
         }
 
-        var process = GameProcess.Start(new GameLaunch(executable, start.Arguments, [.. dlls.Select(dll => dll.Path)], start.Minimized), _job);
+        var server = start.Dlls.Contains(DllRole.Server);
+        var process = GameProcess.Start(new GameLaunch(executable, start.Arguments, [.. dlls.Select(dll => dll.Path)], start.Minimized, FullSpeedInBackground: server), _job);
         _log.Write($"{start.Label}: pid {process.Id}, {dlls.Count} DLL(s) queued, resumed");
+        if (process.FullSpeedInBackground == false)
+        {
+            _log.Write($"{start.Label}: Windows refused the power throttling opt-out; the server may slow down while its windows are minimized");
+        }
+
         return new RunningGame(start, process, dlls, _paths, _log);
     }
 
@@ -89,6 +95,7 @@ public sealed class RunningGame : IServerInstance
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan ModuleTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan ConsoleTimeout = TimeSpan.FromMinutes(3);
     private const int KeptCoreLogs = 100;
 
     private readonly GameStart _start;
@@ -108,6 +115,10 @@ public sealed class RunningGame : IServerInstance
         StartedAt = DateTime.UtcNow;
         Finished = Task.Run(FollowAsync);
         _ = CheckModulesAsync();
+        if (dlls.Any(dll => dll.Role == DllRole.Server))
+        {
+            _ = DisableQuickEditAsync();
+        }
     }
 
     public GameProcess Process { get; }
@@ -191,6 +202,21 @@ public sealed class RunningGame : IServerInstance
             {
                 var loaded = !missing.Contains(dll.Path);
                 _log.Write($"{_start.Label}: {Path.GetFileName(dll.Path)} {(loaded ? "is loaded" : Process.Exited.IsCompleted ? "was not seen loaded before the process exited" : "is NOT loaded")}");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task DisableQuickEditAsync()
+    {
+        try
+        {
+            var result = await Process.DisableQuickEditAsync(ConsoleTimeout, _stop.Token);
+            if (result == ConsoleControl.QuickEditResult.Disabled)
+            {
+                _log.Write($"{_start.Label}: QuickEdit is off in its console, so a click there can't pause the server");
             }
         }
         catch (OperationCanceledException)
