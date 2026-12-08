@@ -34,6 +34,18 @@ public sealed class LogView : ContentControl
     private readonly Lock _gate = new();
     private readonly DispatcherTimer _flush;
 
+    /// <summary>
+    /// The view isn't on screen (another page, or the window minimized): lines aren't buffered or drawn, and the view is
+    /// drawn again from the channel's kept lines when it comes back. Drawing a busy server's lines into a hidden text box
+    /// cost the launcher CPU all match long. Set on the UI thread, read on the log's.
+    /// </summary>
+    private volatile bool _paused;
+
+    /// <summary>The text box's length: its Text getter builds the whole (up to 1 MB) string on every read.</summary>
+    private int _shownLength;
+
+    private Window? _window;
+
     public LogView()
     {
         _text = new TextBox
@@ -89,6 +101,51 @@ public sealed class LogView : ContentControl
         _text.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => UpdateJump()));
         _flush = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) => Flush(), Dispatcher);
         _flush.Start();
+        IsVisibleChanged += (_, _) => UpdatePaused();
+        Loaded += (_, _) => Watch(Window.GetWindow(this));
+        Unloaded += (_, _) => Watch(null);
+    }
+
+    private void Watch(Window? window)
+    {
+        if (_window is not null)
+        {
+            _window.StateChanged -= OnWindowStateChanged;
+        }
+
+        _window = window;
+        if (_window is not null)
+        {
+            _window.StateChanged += OnWindowStateChanged;
+        }
+
+        UpdatePaused();
+    }
+
+    private void OnWindowStateChanged(object? sender, EventArgs e) => UpdatePaused();
+
+    private void UpdatePaused()
+    {
+        var paused = !IsVisible || _window?.WindowState == WindowState.Minimized;
+        if (paused == _paused)
+        {
+            return;
+        }
+
+        _paused = paused;
+        if (paused)
+        {
+            _flush.Stop();
+            lock (_gate)
+            {
+                _pending.Clear();
+            }
+        }
+        else
+        {
+            Rebuild();
+            _flush.Start();
+        }
     }
 
     public LogChannel? Channel
@@ -168,20 +225,22 @@ public sealed class LogView : ContentControl
         }
 
         var kept = Channel is { } channel ? channel.Snapshot().Where(Matches).ToArray() : [];
-        _text.Text = kept.Length == 0 ? "" : string.Join(Environment.NewLine, kept) + Environment.NewLine;
+        var text = kept.Length == 0 ? "" : string.Join(Environment.NewLine, kept) + Environment.NewLine;
+        _text.Text = text;
+        _shownLength = text.Length;
         _text.ScrollToEnd();
         UpdateEmpty();
         UpdateJump();
     }
 
     private void UpdateJump() =>
-        _jump.Visibility = _text.Text.Length > 0 && !AtEnd(_text.VerticalOffset, _text.ViewportHeight, _text.ExtentHeight)
+        _jump.Visibility = _shownLength > 0 && !AtEnd(_text.VerticalOffset, _text.ViewportHeight, _text.ExtentHeight)
             ? Visibility.Visible
             : Visibility.Collapsed;
 
     private void UpdateEmpty()
     {
-        var blank = _text.Text.Length == 0;
+        var blank = _shownLength == 0;
         _empty.Text = !blank ? ""
             : Channel is null ? ""
             : _filter.Length > 0 ? $"No lines match \u201C{_filter}\u201D."
@@ -202,7 +261,7 @@ public sealed class LogView : ContentControl
 
     private void OnLine(LogChannel channel, string line)
     {
-        if (!Matches(line))
+        if (_paused || !Matches(line))
         {
             return;
         }
@@ -228,15 +287,17 @@ public sealed class LogView : ContentControl
         }
 
         var following = _text.VerticalOffset + _text.ViewportHeight >= _text.ExtentHeight - 2;
-        if (_text.Text.Length + text.Length > MaxCharacters)
+        if (_shownLength + text.Length > MaxCharacters)
         {
             var kept = _text.Text + text;
             var cut = kept.IndexOf('\n', kept.Length - MaxCharacters / 2);
             _text.Text = cut < 0 ? kept : kept[(cut + 1)..];
+            _shownLength = cut < 0 ? kept.Length : kept.Length - cut - 1;
         }
         else
         {
             _text.AppendText(text);
+            _shownLength += text.Length;
         }
 
         if (following)

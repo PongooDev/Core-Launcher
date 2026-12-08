@@ -30,6 +30,8 @@ public partial class MainWindow : Window
             {
                 _maximized = WindowState == WindowState.Maximized;
             }
+
+            _model.SetMinimized(WindowState == WindowState.Minimized);
         };
         model.PickFolder = PickFolder;
         model.PromptLogin = (suggestion, validate) => LoginPrompt.Ask(this, suggestion, validate, _model.RegisterUrl);

@@ -75,6 +75,23 @@ public sealed partial class MainViewModel : ObservableObject
 
     public LauncherHost Host => _host;
 
+    /// <summary>
+    /// The once-a-second clock only redraws (uptimes, notes), so it stops while the window is minimized and the launcher
+    /// takes nothing from the match running on this PC; the host's own changes still refresh at once.
+    /// </summary>
+    public void SetMinimized(bool minimized)
+    {
+        if (minimized)
+        {
+            _clock.Stop();
+        }
+        else if (!_clock.IsEnabled)
+        {
+            _clock.Start();
+            Refresh();
+        }
+    }
+
     /// <summary>The Islands page: the player's Creative islands, exported to and imported from files (Core-Launcher #21).</summary>
     public IslandsViewModel Islands { get; }
 
