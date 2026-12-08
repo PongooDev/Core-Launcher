@@ -6,6 +6,7 @@ namespace Core.Launcher.Hosting.Native;
 internal static partial class Kernel32
 {
     public const uint CREATE_SUSPENDED = 0x00000004;
+    public const uint ABOVE_NORMAL_PRIORITY_CLASS = 0x00008000;
     public const uint STARTF_USESHOWWINDOW = 0x00000001;
     public const ushort SW_SHOWMINNOACTIVE = 7;
     public const uint MEM_COMMIT = 0x00001000;
@@ -196,6 +197,67 @@ internal static partial class Kernel32
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetProcessInformation(SafeProcessHandle hProcess, int ProcessInformationClass, in PROCESS_POWER_THROTTLING_STATE ProcessInformation, uint ProcessInformationSize);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetPriorityClass(SafeProcessHandle hProcess, uint dwPriorityClass);
+
+    public const uint PROCESS_SET_INFORMATION = 0x0200;
+    public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    public static partial SafeProcessHandle OpenProcess(uint dwDesiredAccess, [MarshalAs(UnmanagedType.Bool)] bool bInheritHandle, uint dwProcessId);
+
+    public const uint TH32CS_SNAPPROCESS = 0x00000002;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public unsafe struct PROCESSENTRY32W
+    {
+        public uint dwSize;
+        public uint cntUsage;
+        public uint th32ProcessID;
+        public nuint th32DefaultHeapID;
+        public uint th32ModuleID;
+        public uint cntThreads;
+        public uint th32ParentProcessID;
+        public int pcPriClassBase;
+        public uint dwFlags;
+        public fixed char szExeFile[260];
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool Process32FirstW(SafeKernelHandle hSnapshot, ref PROCESSENTRY32W lppe);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool Process32NextW(SafeKernelHandle hSnapshot, ref PROCESSENTRY32W lppe);
+
+    public const uint POWER_REQUEST_CONTEXT_VERSION = 0;
+    public const uint POWER_REQUEST_CONTEXT_SIMPLE_STRING = 0x1;
+    public const int PowerRequestSystemRequired = 1;
+
+    /// <summary>REASON_CONTEXT: the union's largest member (the detailed reason) is 24 bytes, so two pads follow the string.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct REASON_CONTEXT
+    {
+        public uint Version;
+        public uint Flags;
+        public nint SimpleReasonString;
+        public nint Reserved1;
+        public nint Reserved2;
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    public static partial SafeKernelHandle PowerCreateRequest(in REASON_CONTEXT Context);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool PowerSetRequest(SafeKernelHandle PowerRequest, int RequestType);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool PowerClearRequest(SafeKernelHandle PowerRequest, int RequestType);
 
     public const uint GENERIC_READ = 0x80000000;
     public const uint GENERIC_WRITE = 0x40000000;

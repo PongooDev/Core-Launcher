@@ -303,6 +303,13 @@ public sealed partial class BackendHost : IAsyncDisposable
         _job.Assign(process.SafeHandle);
         ProcessId = process.Id;
         _log.Write($"Backend: pid {process.Id}");
+
+        // node has no window, so Windows 11 counts it as background work and runs it at EcoQoS; the servers and
+        // clients wait on its answers (matchmaking, MCP, XMPP), so it gets the servers' treatment.
+        if (!ProcessPower.ExemptFromPowerThrottling(process.SafeHandle) | !ProcessPower.RaisePriority(process.SafeHandle))
+        {
+            _log.Write("Backend: Windows refused the power throttling opt-out or the above normal priority; it may answer slower while the launcher is in the background");
+        }
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 

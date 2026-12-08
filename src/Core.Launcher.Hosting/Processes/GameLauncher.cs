@@ -94,6 +94,12 @@ public sealed class RunningGame : IServerInstance
     public const string ReadyLine = "Server ready";
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
+    /// Once "Server ready" is seen nothing waits on a log line any more, so the logs are read once a second: the lines
+    /// only feed the Logs page, and the launcher takes less of the PC the match runs on.
+    /// </summary>
+    private static readonly TimeSpan ReadyPollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ModuleTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan ConsoleTimeout = TimeSpan.FromMinutes(3);
     private const int KeptCoreLogs = 100;
@@ -104,6 +110,7 @@ public sealed class RunningGame : IServerInstance
     private readonly LogChannel _log;
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stop = new();
+    private readonly PowerRequest? _awake;
 
     internal RunningGame(GameStart start, GameProcess process, List<(DllRole Role, string Path)> dlls, LauncherPaths paths, LogChannel log)
     {
@@ -117,7 +124,13 @@ public sealed class RunningGame : IServerInstance
         _ = CheckModulesAsync();
         if (dlls.Any(dll => dll.Role == DllRole.Server))
         {
-            _ = DisableQuickEditAsync();
+            _awake = PowerRequest.KeepSystemAwake($"Core game server {start.Label} (pid {process.Id}) is running");
+            if (_awake is null)
+            {
+                _log.Write($"{start.Label}: Windows refused the power request; the PC may sleep on its idle timer while this server runs");
+            }
+
+            _ = TuneConsoleAsync();
         }
     }
 
@@ -156,6 +169,7 @@ public sealed class RunningGame : IServerInstance
         var exited = Process.Exited;
         while (!exited.IsCompleted)
         {
+            var interval = _ready.Task.IsCompleted ? ReadyPollInterval : PollInterval;
             foreach (var tail in tails)
             {
                 tail.Poll();
@@ -165,12 +179,13 @@ public sealed class RunningGame : IServerInstance
                 }
             }
 
-            await Task.WhenAny(exited, Task.Delay(PollInterval));
+            await Task.WhenAny(exited, Task.Delay(interval));
         }
 
         foreach (var tail in tails)
         {
             tail.Poll(final: true);
+            tail.Close();
             if (!tail.Exists)
             {
                 _start.Output.Write($"(launcher) {Path.GetFileName(tail.FilePath)} was never written");
@@ -181,6 +196,7 @@ public sealed class RunningGame : IServerInstance
         _start.Output.Write($"(launcher) exited with 0x{code:X8}");
         _log.Write($"{_start.Label}: pid {Id} exited with 0x{code:X8} after {DateTime.UtcNow - StartedAt:hh\\:mm\\:ss}");
         _stop.Cancel();
+        _awake?.Dispose();
         MoveLogs(tails);
     }
 
@@ -209,14 +225,21 @@ public sealed class RunningGame : IServerInstance
         }
     }
 
-    private async Task DisableQuickEditAsync()
+    private async Task TuneConsoleAsync()
     {
         try
         {
+            var deadline = DateTime.UtcNow + ConsoleTimeout;
             var result = await Process.DisableQuickEditAsync(ConsoleTimeout, _stop.Token);
             if (result == ConsoleControl.QuickEditResult.Disabled)
             {
                 _log.Write($"{_start.Label}: QuickEdit is off in its console, so a click there can't pause the server");
+            }
+
+            var remaining = deadline - DateTime.UtcNow;
+            if (remaining > TimeSpan.Zero && await Process.TuneConsoleHostAsync(remaining, _stop.Token) > 0)
+            {
+                _log.Write($"{_start.Label}: its console host runs at full speed, above normal priority, like the server");
             }
         }
         catch (OperationCanceledException)
@@ -248,6 +271,7 @@ public sealed class RunningGame : IServerInstance
     public void Dispose()
     {
         _stop.Cancel();
+        _awake?.Dispose();
         Process.Dispose();
     }
 }

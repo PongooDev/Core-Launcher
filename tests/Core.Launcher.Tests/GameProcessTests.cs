@@ -45,6 +45,73 @@ public sealed class GameProcessTests
     }
 
     [Fact]
+    public void AServerStartsAboveNormalPriorityAndOtherGamesAtNormal()
+    {
+        using var job = new JobObject();
+        using var plain = GameProcess.Start(Waiting(), job);
+        using var server = GameProcess.Start(Waiting() with { FullSpeedInBackground = true }, job);
+        try
+        {
+            using (var process = System.Diagnostics.Process.GetProcessById(plain.Id))
+            {
+                Assert.Equal(System.Diagnostics.ProcessPriorityClass.Normal, process.PriorityClass);
+            }
+
+            using (var process = System.Diagnostics.Process.GetProcessById(server.Id))
+            {
+                Assert.Equal(System.Diagnostics.ProcessPriorityClass.AboveNormal, process.PriorityClass);
+            }
+        }
+        finally
+        {
+            plain.Terminate();
+            server.Terminate();
+        }
+    }
+
+    [Fact]
+    public async Task AConsoleHostIsFoundUnderItsProcessAndGetsTheServersTreatment()
+    {
+        // CREATE_NO_WINDOW gives cmd a console of its own, hosted by a conhost.exe started under it, as UE's -log
+        // console is under the server.
+        using var cmd = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Cmd, "/c ping -n 30 127.0.0.1 >nul")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        })!;
+        try
+        {
+            IReadOnlyList<int> hosts = [];
+            for (var attempt = 0; attempt < 40 && hosts.Count == 0; ++attempt)
+            {
+                hosts = ProcessPower.ConsoleHostsOf(cmd.Id);
+                if (hosts.Count == 0)
+                {
+                    await Task.Delay(50, TestContext.Current.CancellationToken);
+                }
+            }
+
+            var host = Assert.Single(hosts);
+            Assert.True(ProcessPower.TuneLikeServer(host));
+            using var conhost = System.Diagnostics.Process.GetProcessById(host);
+            Assert.Equal(System.Diagnostics.ProcessPriorityClass.AboveNormal, conhost.PriorityClass);
+        }
+        finally
+        {
+            cmd.Kill(entireProcessTree: true);
+        }
+    }
+
+    [Fact]
+    public void AServerKeepsThePcAwakeUntilItsRequestIsCleared()
+    {
+        var request = PowerRequest.KeepSystemAwake("Core-Launcher test");
+        Assert.NotNull(request);
+        request.Dispose();
+        request.Dispose();
+    }
+
+    [Fact]
     public async Task ClosingTheJobKillsItsProcesses()
     {
         var job = new JobObject();

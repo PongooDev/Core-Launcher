@@ -6,7 +6,10 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Core.Launcher.Hosting.Processes;
 
-/// <param name="FullSpeedInBackground">Opts the process out of Windows' power throttling (see <see cref="GameProcess.ExemptFromPowerThrottling"/>).</param>
+/// <param name="FullSpeedInBackground">
+/// A game server: opts the process out of Windows' power throttling (<see cref="ProcessPower.ExemptFromPowerThrottling"/>)
+/// and starts it above normal priority (<see cref="ProcessPower.RaisePriority"/>).
+/// </param>
 public sealed record GameLaunch(string Executable, string Arguments, IReadOnlyList<string> Dlls, bool StartMinimized, bool FullSpeedInBackground = false);
 
 /// <summary>
@@ -53,7 +56,8 @@ public sealed class GameProcess : IDisposable
         Kernel32.PROCESS_INFORMATION information;
         fixed (char* line = buffer)
         {
-            if (!Kernel32.CreateProcess(launch.Executable, line, 0, 0, false, Kernel32.CREATE_SUSPENDED, 0,
+            var flags = Kernel32.CREATE_SUSPENDED | (launch.FullSpeedInBackground ? Kernel32.ABOVE_NORMAL_PRIORITY_CLASS : 0);
+            if (!Kernel32.CreateProcess(launch.Executable, line, 0, 0, false, flags, 0,
                     Path.GetDirectoryName(launch.Executable)!, startup, out information))
             {
                 throw new Win32Exception(Marshal.GetLastPInvokeError(), $"CreateProcessW failed for {launch.Executable}");
@@ -68,7 +72,7 @@ public sealed class GameProcess : IDisposable
             job.Assign(process);
             if (launch.FullSpeedInBackground)
             {
-                fullSpeed = ExemptFromPowerThrottling(process);
+                fullSpeed = ProcessPower.ExemptFromPowerThrottling(process);
             }
 
             foreach (var dll in launch.Dlls)
@@ -92,31 +96,6 @@ public sealed class GameProcess : IDisposable
     }
 
     /// <summary>
-    /// Windows 11 runs a process whose windows are all minimized or occluded (a server started minimized, its -log
-    /// console behind the client) at EcoQoS and stops honouring its timeBeginPeriod(1), so UE's tick-rate sleeps round
-    /// up to the 15.6 ms default tick: the server's frame rate and game clock drop until one of its windows is shown.
-    /// Opting out of both keeps it at full speed. IGNORE_TIMER_RESOLUTION is Windows 11 only; older systems reject
-    /// the unknown bit, so they get the execution speed opt-out alone.
-    /// </summary>
-    internal static bool ExemptFromPowerThrottling(SafeProcessHandle process)
-    {
-        var size = (uint)Marshal.SizeOf<Kernel32.PROCESS_POWER_THROTTLING_STATE>();
-        var state = new Kernel32.PROCESS_POWER_THROTTLING_STATE
-        {
-            Version = Kernel32.PROCESS_POWER_THROTTLING_CURRENT_VERSION,
-            ControlMask = Kernel32.PROCESS_POWER_THROTTLING_EXECUTION_SPEED | Kernel32.PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION,
-            StateMask = 0,
-        };
-        if (Kernel32.SetProcessInformation(process, Kernel32.ProcessPowerThrottling, state, size))
-        {
-            return true;
-        }
-
-        state.ControlMask = Kernel32.PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
-        return Kernel32.SetProcessInformation(process, Kernel32.ProcessPowerThrottling, state, size);
-    }
-
-    /// <summary>
     /// Turns QuickEdit off in the process's console once it has one (UE opens its -log console during PreInit, after
     /// a packed exe's stub has run, so its time varies by build). Gives up at the timeout or when the process exits.
     /// </summary>
@@ -129,6 +108,31 @@ public sealed class GameProcess : IDisposable
             if (result != ConsoleControl.QuickEditResult.NoConsole || Exited.IsCompleted || DateTime.UtcNow >= deadline)
             {
                 return result;
+            }
+
+            await Task.Delay(250, cancellation);
+        }
+    }
+
+    /// <summary>
+    /// Gives the console host of the process's -log console the server's treatment (<see cref="ProcessPower.ConsoleHostsOf"/>)
+    /// once it exists. Returns how many hosts were changed; 0 at the timeout, when the process exits, or when Windows
+    /// Terminal hosts the console.
+    /// </summary>
+    internal async Task<int> TuneConsoleHostAsync(TimeSpan timeout, CancellationToken cancellation = default)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            var hosts = ProcessPower.ConsoleHostsOf(Id);
+            if (hosts.Count > 0)
+            {
+                return hosts.Count(ProcessPower.TuneLikeServer);
+            }
+
+            if (Exited.IsCompleted || DateTime.UtcNow >= deadline)
+            {
+                return 0;
             }
 
             await Task.Delay(250, cancellation);

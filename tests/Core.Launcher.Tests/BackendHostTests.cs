@@ -98,6 +98,12 @@ public sealed class BackendHostTests
         Assert.True(await host.WaitReadyAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), string.Join('\n', log.Snapshot().Concat(output.Snapshot())));
         Assert.True(host.Port > 0);
         Assert.NotNull(host.ProcessId);
+        Assert.DoesNotContain(log.Snapshot(), line => line.Contains("Windows refused", StringComparison.Ordinal));
+        using (var node = System.Diagnostics.Process.GetProcessById(host.ProcessId!.Value))
+        {
+            Assert.Equal(System.Diagnostics.ProcessPriorityClass.AboveNormal, node.PriorityClass);
+        }
+
 
         using (var client = new TcpClient())
         {

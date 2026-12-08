@@ -2,7 +2,11 @@ using System.Text;
 
 namespace Core.Launcher.Hosting.Logging;
 
-/// <summary>Follows a log file another process is writing, line by line, from its first byte.</summary>
+/// <summary>
+/// Follows a log file another process is writing, line by line, from its first byte. The file stays open between polls
+/// (shared for read, write and delete, so the writer and a later move aren't hindered): reopening it every poll cost a
+/// file open, and often an antivirus scan of the growing log, several times a second for every running server.
+/// </summary>
 public sealed class LogTail
 {
     private const int SharingViolation = unchecked((int)0x80070020);
@@ -13,6 +17,7 @@ public sealed class LogTail
     private readonly StringBuilder _partial = new();
     private readonly byte[] _buffer = new byte[64 * 1024];
     private readonly char[] _chars = new char[64 * 1024 + 1];
+    private FileStream? _stream;
     private long _position;
     private bool _bomChecked;
 
@@ -34,7 +39,7 @@ public sealed class LogTail
     {
         try
         {
-            using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var stream = _stream ??= new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan);
             Locked = false;
             if (stream.Length < _position)
             {
@@ -79,6 +84,13 @@ public sealed class LogTail
             _line(_partial.ToString());
             _partial.Clear();
         }
+    }
+
+    /// <summary>Lets go of the file (before it is moved); a later <see cref="Poll"/> opens it again where it left off.</summary>
+    public void Close()
+    {
+        _stream?.Dispose();
+        _stream = null;
     }
 
     private void Split(int count)

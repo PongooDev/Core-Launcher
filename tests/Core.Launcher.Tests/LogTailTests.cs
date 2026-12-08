@@ -80,6 +80,35 @@ public sealed class LogTailTests
         Assert.False(tail.Locked);
     }
 
+    [Fact]
+    public void StaysOpenBetweenPollsWithoutHinderingTheWriterOrTheMove()
+    {
+        using var folder = new TempFolder();
+        var path = folder.Combine("Server_log_1.txt");
+        var lines = new List<string>();
+        var tail = new LogTail(path, lines.Add);
+
+        using (var writer = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read | FileShare.Delete))
+        {
+            Write(writer, "one\n");
+            tail.Poll();
+            Write(writer, "two\n");
+            tail.Poll();
+        }
+
+        // A writer that starts the file over (the same name, truncated) is read from its start again.
+        using (var writer = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+        {
+            Write(writer, "3\n");
+            tail.Poll();
+        }
+
+        Assert.Equal(["one", "two", "3"], lines);
+        tail.Close();
+        File.Move(path, folder.Combine("moved.txt"));
+        Assert.True(File.Exists(folder.Combine("moved.txt")));
+    }
+
     private static void Write(FileStream stream, string text)
     {
         stream.Write(Encoding.UTF8.GetBytes(text));
