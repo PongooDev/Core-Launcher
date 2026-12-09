@@ -31,6 +31,16 @@ public static class ConfigPak
 
     public const string EngineIni = "FortniteGame/Config/NoRedist/DefaultEngine.ini";
 
+    /// <summary>
+    /// The same [EpicPurchaseFlow] text in the platform layer (Core-Backend #505). 12.00 (CL-11556442) ships
+    /// FortniteGame/Config/Windows/WindowsGame.ini with its own Prod (launcher-website-prod07 ...?uePlatform=FNGame), and
+    /// its ProjectPlatform layer, "{PROJECT}{ED}{PLATFORM}/{EF}{PLATFORM}{TYPE}.ini" (layer table 0xffff80089616B0F0, read by
+    /// 0xffff80089150A060), comes after ProjectDefault, so that Prod beat NoRedist/DefaultGame.ini. Its {ED} expansions
+    /// include NoRedist/ (0xffff80089616A6A0), so this file is read after the shipped one. Builds whose hierarchy has no
+    /// such path never read it. Core runs Windows clients only.
+    /// </summary>
+    public const string PlatformGameIni = "FortniteGame/Config/NoRedist/Windows/WindowsGame.ini";
+
     public const string MountPoint = "../../../";
 
     private const uint PakMagic = 0x5A6F12E1;
@@ -44,6 +54,11 @@ public static class ConfigPak
     /// files (6.01 to 6.10 are not checked; there the pak only repeats the loose files). Older builds keep only the loose files.
     /// </summary>
     public static bool Applies(int changelist) => changelist > KnownBuilds.Fortnite600Earlier;
+
+    /// <summary>The pak's files: the NoRedist DefaultGame.ini and DefaultEngine.ini, and the purchase flow's section again
+    /// as the platform layer's NoRedist WindowsGame.ini (<see cref="PlatformGameIni"/>).</summary>
+    public static List<(string Name, byte[] Data)> Files(byte[] gameIni, byte[] engineIni, byte[] purchaseFlowSection) =>
+        [(GameIni, gameIni), (EngineIni, engineIni), (PlatformGameIni, purchaseFlowSection)];
 
     /// <summary>The pak's path in <paramref name="paksFolder"/>, named for the build's platform (<see cref="ServerAssets.Platform"/>).</summary>
     public static string PakPath(string paksFolder) => Path.Combine(paksFolder, $"{Prefix}{ServerAssets.Platform(paksFolder)}_P.pak");

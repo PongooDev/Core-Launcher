@@ -856,11 +856,9 @@ public sealed class LauncherHost : IAsyncDisposable
 
         try
         {
-            var files = new List<(string Name, byte[] Data)>
-            {
-                (ConfigPak.GameIni, IniBytes(path, PurchaseFlowConfig.Merge("", url))),
-                (ConfigPak.EngineIni, IniBytes(engineIni, PurchaseFlowConfig.Merge("", PurchaseFlowConfig.IdentitySection, identity, removals))),
-            };
+            var files = ConfigPak.Files(IniBytes(path, PurchaseFlowConfig.Merge("", url)),
+                IniBytes(engineIni, PurchaseFlowConfig.Merge("", PurchaseFlowConfig.IdentitySection, identity, removals)),
+                System.Text.Encoding.UTF8.GetBytes(PurchaseFlowConfig.Merge("", url)));
             if (ConfigPak.Write(paks, files, ServerAssets.SignsPaks(paks)))
             {
                 Log.Write($"Wrote {ConfigPak.PakPath(paks)}: this build reads no loose .ini, so the pak carries the purchase page {url}");

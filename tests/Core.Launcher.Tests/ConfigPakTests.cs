@@ -41,6 +41,20 @@ public sealed class ConfigPakTests
         Assert.Equal("pakchunkCoreServerAssets-WindowsNoEditor_P.pak", ServerAssets.PakFileName(paks));
     }
 
+    // Core-Backend #505: 12.00 ships Windows/WindowsGame.ini with its own [EpicPurchaseFlow] Prod, read after
+    // NoRedist/DefaultGame.ini, so the purchase flow's section also goes in the platform layer's NoRedist file.
+    [Fact]
+    public void Carries_the_purchase_flow_in_the_platform_layer_too()
+    {
+        var section = Encoding.UTF8.GetBytes("[EpicPurchaseFlow]\r\nProd=\"http:///127.0.0.1:5595/purchase\"\r\n");
+        var files = ConfigPak.Files(GameIni, EngineIni, section);
+
+        Assert.Equal([ConfigPak.GameIni, ConfigPak.EngineIni, "FortniteGame/Config/NoRedist/Windows/WindowsGame.ini"], files.Select(f => f.Name));
+        Assert.Same(GameIni, files[0].Data);
+        Assert.Same(EngineIni, files[1].Data);
+        Assert.Same(section, files[2].Data);
+    }
+
     [Fact]
     public void Holds_the_files_under_the_mount_point_as_a_version_3_pak()
     {
