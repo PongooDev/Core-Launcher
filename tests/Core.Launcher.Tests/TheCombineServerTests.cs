@@ -47,9 +47,10 @@ public sealed class TheCombineServerTests
         Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1140));
         Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1150));
         Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1200));
+        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1210));
         Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1031));
         // An unsupported build past 10.40 isn't offered it.
-        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1200 + 1));
+        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1210 + 1));
         Assert.False(new ServerSettings().HostTheCombine);
     }
 
