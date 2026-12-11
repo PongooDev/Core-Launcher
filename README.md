@@ -166,8 +166,8 @@ backend instead of running their own.
 **The host:**
 
 1. Open the **Admin panel** (sidebar) → **Friends** and press **Turn on remote access**. Core-Backend only accepts
-   connections from your own PC until you do. Allow Node.js through Windows Firewall if it asks, and Fortnite when your
-   servers start.
+   connections from your own PC until you do. Once your backend says remote access is on, the launcher offers to open
+   Windows Firewall for it (see below); allow Node.js through Windows Firewall too if Windows asks.
 2. For friends on the internet, forward these ports on your router to your PC (same numbers on both sides):
    TCP `5595` (the backend), UDP `7777` and up (one game port per server) and UDP `15000` and up (one beacon port per
    server). The Friends page and the Servers page list the exact ports your running servers use. Friends on your network or on a VPN
@@ -208,6 +208,26 @@ launcher on a friend's backend hosts its servers for that backend (Core-Launcher
    admin panel (Matchmaking), or NA when none is. To host another region, name it in the build's server arguments
    (Settings → Builds, e.g. `-McpRegion=EU`) and have the host tick it among the Server Regions.
 3. Players are sent to your PC's IP: for players on the internet, forward UDP 7777 and 15000 and up to your PC.
+
+**Windows Firewall** (Core-Backend #538): a friend who reaches the host's backend but whose game traffic the host's
+firewall blocks hangs on the loading screen and is sent back to the lobby. So when other PCs connect (your backend's
+remote access is on, or your servers host for a friend's backend) and Windows Firewall lacks the rules, the launcher
+says which ports it would open and why, and opens them only if you press **Open these ports**, in one Windows
+administrator prompt (**Skip** changes nothing; **Don't ask again** stops asking). It adds inbound allow rules for
+exactly these ports, in the group `Core-Launcher`, and never turns the firewall off:
+
+| Rule | Ports | When |
+| --- | --- | --- |
+| Core game servers (UDP) | UDP `7777-7800`, `15000-15100` (longer with more servers) | Host servers on, and remote access on or a friend's backend |
+| Core-Backend (TCP) | TCP your backend's port (`5595`) | Remote access on |
+| Core region ping (UDP) | UDP the backend's `qosPingPort` (`22222`) | Remote access on |
+| Core voice chat (UDP) / SIP (TCP) | UDP `5060`, `5062-5199`; TCP `5060` (the backend's `vivoxSipPort`, `vivoxRtpPorts`) | Remote access on and voice chat on in the admin panel |
+
+The rules cover Private and Domain networks, plus Public ones only while your PC is on a network Windows calls Public
+(Windows makes a new network Public until you set it to Private): a rule applies by the kind of network your own PC is
+on, also for connections forwarded from the internet. Settings → Servers → **Windows Firewall** opens them by hand,
+checks them again, or removes them (**Remove Core's rules**). If Windows Firewall has a rule blocking `node.exe` or the
+game (left by a declined "Allow access" prompt), the launcher says so: a block rule wins over these.
 
 This needs a Core-Backend with Trusted Hosting IPs and `CoreServer-<PC>-{n}` logins (Core-Backend #125 and later;
 the launcher's managed backend updates itself).
@@ -278,6 +298,7 @@ Settings are saved in `%LOCALAPPDATA%\Core-Launcher\settings.json`.
 | Trust the local backend's certificate (Backend, Local https) | Off | Needed to buy V-Bucks on 7.00 and later ([Buying V-Bucks on 7.00 and later](#buying-v-bucks-on-700-and-later)); your own backend only |
 | Ask me at launch when Windows doesn't trust it (Backend, Local https) | On | One prompt after startup with **Enable local HTTPS** and **Don't ask again**; never for a friend's backend (Core-Launcher #22) |
 | Host servers | On | Autohost on or off |
+| Offer to open them when hosting for other PCs needs it (Servers, Windows Firewall) | On | When remote access is on or you host for a friend's backend and the rules are missing, one prompt saying which ports and why, with **Open these ports**, **Skip** and **Don't ask again** ([Windows Firewall](#play-with-friends)) |
 | Servers to keep running | `2` | Save the World's on a build with Battle Royale |
 | Battle Royale servers | `2` | On a build with Battle Royale (1.7.2 on), on top of the servers above; each match takes a server of its own; on a build with Creative (7.00 on) they also host Creative islands, as the backend gives each Creative party a free one |
 | Extra servers (per build, Builds) | `0` | Servers for that build on top of the selected build's, whichever build is selected, so others can play it while you play another: Battle Royale on builds that have it, otherwise Save the World |

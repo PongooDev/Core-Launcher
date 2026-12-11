@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 using Core.Launcher.Hosting.Backend;
+using Core.Launcher.Hosting.Servers;
 using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher;
@@ -72,6 +73,24 @@ public partial class MainWindow : Window
     {
         _model.PromptLocalHttps = ShowLocalHttpsPromptAsync;
         _model.TryPromptLocalHttps();
+        _model.PromptFirewall = ShowFirewallPromptAsync;
+        _model.TryPromptFirewall();
+    }
+
+    /// <summary>
+    /// Offers the Windows Firewall rules hosting for other PCs needs (Core-Backend #538). "Don't ask again" saves the
+    /// setting off; the same setting is in Settings → Servers → Windows Firewall.
+    /// </summary>
+    private Task ShowFirewallPromptAsync(HostingFirewallStatus status)
+    {
+        if (FirewallPrompt.Ask(this, _model.Host, status))
+        {
+            var updated = SettingsStore.Clone(_model.Host.Settings);
+            updated.AskToOpenFirewall = false;
+            _model.Host.SaveSettings(updated);
+        }
+
+        return Task.CompletedTask;
     }
 
     /// <summary>

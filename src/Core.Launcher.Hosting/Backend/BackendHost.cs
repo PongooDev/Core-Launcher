@@ -94,6 +94,13 @@ public sealed partial class BackendHost : IAsyncDisposable
 
     public string? Error { get; private set; }
 
+    /// <summary>
+    /// Whether this PC's backend lets other PCs connect, as it last said: "Remote access is on/off" at start (main.js) and
+    /// "Remote access on/off" when the admin panel changes it (network.js). Null until it says, and for a backend whose
+    /// output the launcher doesn't read (already running, a friend's).
+    /// </summary>
+    public bool? RemoteAccess { get; private set; }
+
     public int? ProcessId { get; private set; }
 
     /// <summary>Core-Backend's admin panel (loopback only), served by the backend itself.</summary>
@@ -261,6 +268,7 @@ public sealed partial class BackendHost : IAsyncDisposable
 
         Port = null;
         Host = "127.0.0.1";
+        RemoteAccess = null;
         Set(BackendState.Starting, null);
         _log.Write($"Backend: starting {target.Node} {string.Join(' ', info.ArgumentList.Select(Processes.CommandLine.Quote))} in {target.Folder}");
 
@@ -280,6 +288,12 @@ public sealed partial class BackendHost : IAsyncDisposable
                 Port = int.Parse(match.Groups[1].Value);
                 _log.Write($"Backend: listening on port {Port}");
                 Set(BackendState.Ready, null);
+            }
+
+            if (RemoteAccessIn(line.Data) is { } remote && remote != RemoteAccess)
+            {
+                RemoteAccess = remote;
+                Changed?.Invoke();
             }
         };
         process.ErrorDataReceived += (_, line) =>
@@ -538,4 +552,11 @@ public sealed partial class BackendHost : IAsyncDisposable
 
     [GeneratedRegex(@"Listening on port (\d+)")]
     private static partial Regex ListeningLine();
+
+    /// <summary>On or off from a backend line saying its remote access ("Remote access is on: ..." at start, "Remote access off" from the admin panel); null for any other line.</summary>
+    internal static bool? RemoteAccessIn(string line) =>
+        RemoteAccessLine().Match(line) is { Success: true } match ? match.Groups[1].Value == "on" : null;
+
+    [GeneratedRegex(@"\bRemote access (?:is )?(on|off)\b")]
+    private static partial Regex RemoteAccessLine();
 }

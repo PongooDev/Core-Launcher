@@ -7,6 +7,7 @@ using Core.Launcher.Hosting;
 using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Builds;
 using Core.Launcher.Hosting.Dlls;
+using Core.Launcher.Hosting.Servers;
 using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher;
@@ -34,6 +35,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         _ = RefreshCertificateTrustAsync();
+        _ = RefreshFirewallAsync();
     }
 
     /// <summary>The OS and .NET the launcher runs on, for a bug report.</summary>
@@ -228,6 +230,99 @@ public sealed partial class SettingsViewModel : ObservableObject
         var removed = _host.CertificateTrust.RemoveAll();
         _host.Log.Write($"Removed {removed} Core local root certificate(s) from the current user's trusted roots");
         await RefreshCertificateTrustAsync();
+    }
+
+    // Windows Firewall rules for hosting for other PCs (Core-Backend #538, HostingFirewall): opened only by the player,
+    // in one administrator prompt, and removable here.
+    [ObservableProperty]
+    public partial string FirewallMessage { get; set; } = "Checking…";
+
+    [ObservableProperty]
+    public partial bool FirewallOpen { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenFirewallCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveFirewallRulesCommand))]
+    public partial bool FirewallBusy { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RemoveFirewallRulesCommand))]
+    public partial bool HasFirewallRules { get; set; }
+
+    private bool CanOpenFirewall => !FirewallBusy;
+
+    private bool CanRemoveFirewall => !FirewallBusy && HasFirewallRules;
+
+    private async Task RefreshFirewallAsync()
+    {
+        try
+        {
+            var status = await _host.CheckFirewallAsync();
+            FirewallMessage = status.Message;
+            FirewallOpen = status.Covered && !status.Plan.IsEmpty;
+            HasFirewallRules = status.HasRules;
+        }
+        catch (Exception exception)
+        {
+            FirewallMessage = $"Couldn't check Windows Firewall ({exception.Message}).";
+        }
+    }
+
+    [RelayCommand]
+    private Task CheckFirewallAsync() => RefreshFirewallAsync();
+
+    /// <summary>
+    /// Opens the ports hosting for other PCs needs now; when nothing does yet (remote access off, or a backend the launcher
+    /// doesn't run and so can't ask), the ones it would need with remote access on.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanOpenFirewall))]
+    private async Task OpenFirewallAsync()
+    {
+        FirewallBusy = true;
+        try
+        {
+            var status = await _host.CheckFirewallAsync();
+            if (status.Plan.IsEmpty)
+            {
+                status = await _host.CheckFirewallAsync(assumeRemoteAccess: true);
+            }
+
+            if (status.Plan.IsEmpty)
+            {
+                FirewallMessage = "Nothing to open: turn on Host servers (saved), or remote access in your backend's admin panel, first.";
+                return;
+            }
+
+            var opened = await _host.OpenFirewallAsync(status.Plan);
+            await RefreshFirewallAsync();
+            if (!opened)
+            {
+                FirewallMessage = "Not opened: Windows didn't add the rules (the administrator prompt was declined, or the change failed).";
+            }
+        }
+        finally
+        {
+            FirewallBusy = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRemoveFirewall))]
+    private async Task RemoveFirewallRulesAsync()
+    {
+        FirewallBusy = true;
+        try
+        {
+            var removed = await _host.RemoveFirewallRulesAsync();
+            await RefreshFirewallAsync();
+            if (!removed)
+            {
+                FirewallMessage = "Not removed: the administrator prompt was declined, or the change failed.";
+            }
+        }
+        finally
+        {
+            FirewallBusy = false;
+        }
     }
 
     public LauncherSettings Settings { get; }

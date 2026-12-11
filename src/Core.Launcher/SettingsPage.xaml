@@ -369,6 +369,38 @@
                                 <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="To host for a friend's backend (Settings → Backend), your friend turns on remote access (admin panel → Friends) and adds this PC's public IP under Settings → Trusted Hosting IPs in their admin panel; until then it refuses these servers (403), which the Servers page shows. Players are sent to this PC's IP, so forward UDP 7777 and 15000 and up for players on the internet." />
                             </StackPanel>
                         </Border>
+                        <Border Style="{StaticResource Section}">
+                            <StackPanel>
+                                <TextBlock Text="WINDOWS FIREWALL" Style="{StaticResource Heading}" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                           Text="When players on other PCs connect (remote access on in your backend's admin panel, or hosting for a friend's backend), Windows Firewall blocks the game's ports until they are allowed, and those players hang on the loading screen. The launcher can add inbound rules for exactly the ports Core uses: the game servers' UDP, and with remote access your backend's TCP port, its region ping and, while voice chat is on, voice chat's ports." />
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="The rules cover Private and Domain networks, and Public ones only while this PC is on a network Windows calls Public. Windows asks you to confirm as administrator; the firewall itself stays on." />
+                                <CheckBox Style="{StaticResource Switch}" Content="Offer to open them when hosting for other PCs needs it" IsChecked="{Binding Settings.AskToOpenFirewall}" Margin="0,12,0,0" FontSize="14" />
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button Margin="0,0,8,8" Command="{Binding OpenFirewallCommand}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                                            <TextBlock Text="Open the ports for hosting" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Margin="0,0,8,8" Content="Remove Core's rules" Command="{Binding RemoveFirewallRulesCommand}"
+                                            ToolTip="Removes the launcher's rules (group Core-Launcher) from Windows Firewall" />
+                                    <Button Margin="0,0,8,8" Content="Check again" Command="{Binding CheckFirewallCommand}" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding FirewallMessage}" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Muted}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding FirewallOpen}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

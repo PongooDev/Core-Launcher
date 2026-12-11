@@ -45,6 +45,8 @@ public sealed partial class MainViewModel : ObservableObject
     private BackendState? _lastBackend;
     private string? _localHttpsChecked;
     private bool _localHttpsPrompted;
+    private string? _firewallChecked;
+    private string? _firewallOffered;
     private string? _announcedUpdate;
     private Action? _statusAction;
     private bool _refreshQueued;
@@ -117,6 +119,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// own a dialog. <see cref="TryPromptLocalHttps"/> calls it once per launch when the backend's current root isn't trusted.
     /// </summary>
     public Func<LocalTrustStatus, Task>? PromptLocalHttps { get; set; }
+
+    /// <summary>
+    /// The prompt offering the Windows Firewall rules hosting for other PCs needs (Core-Backend #538), set by MainWindow.
+    /// <see cref="TryPromptFirewall"/> calls it when they are missing, once per launch for each set of rules.
+    /// </summary>
+    public Func<HostingFirewallStatus, Task>? PromptFirewall { get; set; }
 
     public ObservableCollection<ClientRowViewModel> Clients { get; } = [];
 
@@ -464,10 +472,12 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshDlls(settings);
             RefreshUpdate();
             RefreshLocalHttps(settings);
+            RefreshFirewall(settings);
             RefreshStatus(settings);
             RefreshHomeTiles();
             HasActivity = Activity.Count > 0;
             TryPromptLocalHttps();
+            TryPromptFirewall();
         }
         finally
         {
@@ -666,6 +676,69 @@ public sealed partial class MainViewModel : ObservableObject
 
         _localHttpsPrompted = true;
         _ = AskLocalHttpsAsync(prompt, _host.LocalHttps!);
+    }
+
+    /// <summary>
+    /// Checks again which firewall rules hosting needs and whether Windows has them (<see cref="LauncherHost.CheckFirewallAsync"/>)
+    /// when something that decides them changes: hosting on or off, whose backend, the number of servers, the backend
+    /// becoming ready or saying its remote access changed. Not before this PC's backend is ready, as only then has it
+    /// said whether remote access is on.
+    /// </summary>
+    private void RefreshFirewall(LauncherSettings settings)
+    {
+        var backend = _host.Backend;
+        if (!settings.Backend.UseRemote && backend.State != BackendState.Ready)
+        {
+            return;
+        }
+
+        var key = $"{settings.Servers.Enabled}|{settings.Backend.UseRemote}|{settings.Backend.Source}|{backend.Port}|{backend.RemoteAccess}|{ServerPlan.For(settings).Count}";
+        if (key != _firewallChecked)
+        {
+            _firewallChecked = key;
+            _ = CheckFirewallAsync();
+        }
+    }
+
+    private async Task CheckFirewallAsync()
+    {
+        try
+        {
+            await _host.CheckFirewallAsync();
+        }
+        catch (Exception exception)
+        {
+            _host.Log.Write($"Firewall check failed: {exception}");
+        }
+    }
+
+    /// <summary>
+    /// Offers the firewall rules hosting for other PCs needs when Windows lacks them (<see cref="HostingFirewall.ShouldOffer"/>):
+    /// the prompt says which ports and why and opens them only if the player agrees. Never while the setting is off.
+    /// </summary>
+    public void TryPromptFirewall()
+    {
+        var status = _host.Firewall;
+        if (PromptFirewall is not { } prompt || !HostingFirewall.ShouldOffer(_host.Settings.AskToOpenFirewall, status, _firewallOffered))
+        {
+            return;
+        }
+
+        _firewallOffered = status!.Plan.Key;
+        _ = AskFirewallAsync(prompt, status);
+    }
+
+    private async Task AskFirewallAsync(Func<HostingFirewallStatus, Task> prompt, HostingFirewallStatus status)
+    {
+        try
+        {
+            await Task.Yield();
+            await prompt(status);
+        }
+        catch (Exception exception)
+        {
+            _host.Log.Write($"Firewall prompt failed: {exception}");
+        }
     }
 
     private async Task AskLocalHttpsAsync(Func<LocalTrustStatus, Task> prompt, LocalTrustStatus status)

@@ -68,6 +68,15 @@ public sealed class LauncherSettings
     /// </summary>
     public bool AskToTrustLocalHttps { get; set; } = true;
 
+    /// <summary>
+    /// Offers to open Windows Firewall for hosting when other PCs connect (Core-Backend #538): this PC's backend with
+    /// remote access on, or servers hosting for a friend's backend, and the rules aren't there yet
+    /// (<see cref="Servers.HostingFirewall"/>). Each time it says which ports and why, and only opens them, in one Windows
+    /// administrator prompt, if the player agrees. On by default; the prompt's "Don't ask again", and the same setting in
+    /// Settings → Servers → Windows Firewall, turn it off.
+    /// </summary>
+    public bool AskToOpenFirewall { get; set; } = true;
+
     public DllSettings Dlls { get; set; } = new();
 
     public BackendSettings Backend { get; set; } = new();

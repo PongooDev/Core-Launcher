@@ -1,0 +1,32 @@
+<Window x:Class="Core.Launcher.FirewallPrompt"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Windows Firewall" Width="580" SizeToContent="Height" ResizeMode="NoResize"
+        Style="{StaticResource WindowStyle}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Icon="Assets/Core.ico">
+    <StackPanel Margin="24,22,24,20">
+        <TextBlock Text="Let players on other PCs reach your servers?" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock x:Name="Message" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+        <ItemsControl x:Name="Rules" Margin="0,10,0,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2,0,2" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock x:Name="Profiles" Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,10,0,0" />
+        <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,6,0,0"
+                   Text="Only these ports are opened, for incoming connections, in rules named Core… (group Core-Launcher). The firewall stays on. Windows asks you to confirm as administrator. Settings → Servers → Windows Firewall removes them again." />
+        <TextBlock x:Name="Blocked" Foreground="{StaticResource BadBrush}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
+        <CheckBox x:Name="DontAsk" Content="Don't ask again" Margin="0,16,0,0" />
+        <TextBlock x:Name="Error" Foreground="{StaticResource BadBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Content="Skip" IsCancel="True" IsDefault="True" />
+            <Button x:Name="Open" Margin="8,0,0,0" MinWidth="170" Style="{StaticResource PrimaryButton}" Click="OnOpen">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" Foreground="White" FontSize="12" Margin="0,0,8,0" />
+                    <TextBlock Text="Open these ports" Foreground="White" FontWeight="SemiBold" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</Window>

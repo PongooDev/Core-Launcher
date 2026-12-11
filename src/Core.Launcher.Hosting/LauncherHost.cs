@@ -116,6 +116,12 @@ public sealed class LauncherHost : IAsyncDisposable
     /// </summary>
     public LocalTrustStatus? LocalHttps { get; private set; }
 
+    /// <summary>
+    /// The Windows Firewall rules hosting for other PCs needs and whether Windows has them, from the last
+    /// <see cref="CheckFirewallAsync"/> (Core-Backend #538); null before the first check.
+    /// </summary>
+    public HostingFirewallStatus? Firewall { get; private set; }
+
     public ServerPool Servers { get; }
 
     /// <summary>The player's Discord activity (CoreV2 #467); the app starts it with its window.</summary>
@@ -763,6 +769,90 @@ public sealed class LauncherHost : IAsyncDisposable
             : "The local backend's root certificate wasn't trusted (Windows' prompt was declined)");
         await CheckLocalHttpsAsync(cancellation: cancellation);
         return added;
+    }
+
+    /// <summary>
+    /// What decides the firewall rules hosting needs (<see cref="HostingFirewall.Plan"/>): the servers this PC hosts and
+    /// for whom, and this PC's backend's network settings, its remote access as the running backend last said it
+    /// (<see cref="BackendHost.RemoteAccess"/>), else as its files say. <paramref name="assumeRemoteAccess"/> plans as if
+    /// remote access were on, for Settings' button when the launcher can't tell (a backend it doesn't run).
+    /// </summary>
+    public FirewallInputs FirewallInputsFor(LauncherSettings settings, bool assumeRemoteAccess = false)
+    {
+        BackendNetwork? own = null;
+        var port = settings.Backend.Port;
+        if (!settings.Backend.UseRemote)
+        {
+            var target = TargetFor(settings.Backend);
+            own = target.Start ? BackendNetwork.Read(target.DataFolder, target.Folder) : BackendNetwork.Read(settings.Backend.DataFolder, null);
+            if (Backend.RemoteAccess is { } said && Backend.Target.Start)
+            {
+                own = own with { RemoteAccess = said };
+            }
+
+            if (assumeRemoteAccess)
+            {
+                own = own with { RemoteAccess = true };
+            }
+
+            if (!Backend.Target.Remote && Backend.Port is { } live && live > 0)
+            {
+                port = live;
+            }
+        }
+
+        return new FirewallInputs(settings.Servers.Enabled, ServerPlan.For(settings).Count, settings.Backend.UseRemote, own, port, WindowsFirewall.ConnectedProfiles());
+    }
+
+    /// <summary>
+    /// Works out the rules hosting needs right now and reads whether Windows Firewall has them (reading needs no
+    /// elevation). Sets <see cref="Firewall"/> unless <paramref name="assumeRemoteAccess"/>.
+    /// </summary>
+    public async Task<HostingFirewallStatus> CheckFirewallAsync(bool assumeRemoteAccess = false)
+    {
+        var settings = Settings;
+        var status = await Task.Run(() =>
+        {
+            var plan = HostingFirewall.Plan(FirewallInputsFor(settings, assumeRemoteAccess));
+            var state = WindowsFirewall.Read();
+            return new HostingFirewallStatus(plan, state, plan.IsEmpty || (state is not null && HostingFirewall.Covers(state.Rules, plan)));
+        });
+
+        if (!assumeRemoteAccess)
+        {
+            Firewall = status;
+            OnChanged();
+        }
+
+        return status;
+    }
+
+    /// <summary>
+    /// Adds <paramref name="plan"/>'s rules in one elevated step (one UAC prompt), replacing the group's earlier ones.
+    /// Only ever called after the player chose it (the prompt or Settings). False when the prompt was declined or it failed.
+    /// </summary>
+    public async Task<bool> OpenFirewallAsync(FirewallPlan plan, CancellationToken cancellation = default)
+    {
+        if (plan.IsEmpty)
+        {
+            return false;
+        }
+
+        cancellation.ThrowIfCancellationRequested();
+        Log.Write($"Firewall: adding inbound rules ({HostingFirewall.ProfileArgument(plan.Profiles)}): {string.Join("; ", plan.Rules.Select(rule => rule.Describe()))}");
+        var done = await WindowsFirewall.RunElevatedAsync(HostingFirewall.AddScript(plan), cancellation);
+        Log.Write(done ? "Firewall: rules added" : "Firewall: rules not added (the Windows prompt was declined or the change failed)");
+        await CheckFirewallAsync();
+        return done;
+    }
+
+    /// <summary>Removes every rule of <see cref="HostingFirewall.Group"/> in one elevated step. False when declined or it failed.</summary>
+    public async Task<bool> RemoveFirewallRulesAsync(CancellationToken cancellation = default)
+    {
+        var done = await WindowsFirewall.RunElevatedAsync(HostingFirewall.RemoveScript(), cancellation);
+        Log.Write(done ? $"Firewall: removed the {HostingFirewall.Group} rules" : "Firewall: rules not removed (the Windows prompt was declined or the change failed)");
+        await CheckFirewallAsync();
+        return done;
     }
 
     /// <summary>
