@@ -18,6 +18,7 @@ public sealed class GameLauncher
     private readonly LogChannel _log;
     private readonly BuildDecryptor _decryptor;
     private readonly HashSet<string> _checkedExecutables = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _sweptDirectories = new(StringComparer.OrdinalIgnoreCase);
 
     public GameLauncher(JobObject job, DllStore dlls, LauncherPaths paths, LogChannel log, BuildDecryptor decryptor)
     {
@@ -48,6 +49,7 @@ public sealed class GameLauncher
             PatchWhitelist(executable);
         }
 
+        CollectOrphanedLogs(Path.GetDirectoryName(executable)!);
         var dlls = start.Dlls.Select(role => (Role: role, Path: _dlls.Resolve(role))).ToList();
         _log.Write($"{start.Label}: starting {executable} {System.Text.RegularExpressions.Regex.Replace(start.Arguments, @"-AUTH_PASSWORD=(?:""[^""]*""|\S+)", "-AUTH_PASSWORD=***")}");
         foreach (var dll in dlls)
@@ -64,6 +66,22 @@ public sealed class GameLauncher
         }
 
         return new RunningGame(start, process, dlls, _paths, _log);
+    }
+
+    /// <summary>Once per build folder a session, before its first game starts: <see cref="CoreLogFiles.CollectOrphans"/>.</summary>
+    private void CollectOrphanedLogs(string directory)
+    {
+        if (!_sweptDirectories.Add(directory))
+        {
+            return;
+        }
+
+        var moved = CoreLogFiles.CollectOrphans(directory, _paths.CoreLogs, DateTime.UtcNow);
+        if (moved > 0)
+        {
+            _log.Write($"Moved {moved} Core log(s) left in {directory} by games that ran without the launcher following them into {_paths.CoreLogs}");
+            CoreLogFiles.Prune(_paths.CoreLogs, DateTime.UtcNow);
+        }
     }
 
     /// <summary>Once per exe a session: lets -nullrhi through its command line whitelist (<see cref="ExePatcher"/>).</summary>
@@ -102,7 +120,6 @@ public sealed class RunningGame : IServerInstance
     private static readonly TimeSpan ReadyPollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ModuleTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan ConsoleTimeout = TimeSpan.FromMinutes(3);
-    private const int KeptCoreLogs = 100;
 
     private readonly GameStart _start;
     private readonly List<(DllRole Role, string Path)> _dlls;
@@ -111,6 +128,7 @@ public sealed class RunningGame : IServerInstance
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stop = new();
     private readonly PowerRequest? _awake;
+    private IReadOnlyList<LogSource> _sources = [];
 
     internal RunningGame(GameStart start, GameProcess process, List<(DllRole Role, string Path)> dlls, LauncherPaths paths, LogChannel log)
     {
@@ -164,6 +182,8 @@ public sealed class RunningGame : IServerInstance
             var role = dll.Role;
             return new LogTail(Path.Combine(directory, CoreDlls.LogFileName(role, Id)), line => OnLine(role, prefix + line));
         }).ToList();
+        _sources = Sources(tails.Select(tail => tail.FilePath));
+        _start.Output.Sources = _sources;
 
         var lockedReported = new HashSet<LogTail>();
         var exited = Process.Exited;
@@ -247,25 +267,36 @@ public sealed class RunningGame : IServerInstance
         }
     }
 
+    /// <summary>The tab's <see cref="LogChannel.Sources"/>: the DLL logs at <paramref name="paths"/>, in <see cref="_dlls"/>' order.</summary>
+    private IReadOnlyList<LogSource> Sources(IEnumerable<string> paths) =>
+        [.. _dlls.Zip(paths, (dll, path) => new LogSource(_dlls.Count > 1 ? $"[{dll.Role}] " : "", path))];
+
     private void MoveLogs(List<LogTail> tails)
     {
-        try
+        // Each log on its own: one that can't be moved (a crash reporter still holding it) used to leave the others
+        // behind next to the exe too, and skip the clean-up.
+        var paths = new List<string>();
+        foreach (var tail in tails)
         {
-            Directory.CreateDirectory(_paths.CoreLogs);
-            foreach (var tail in tails.Where(tail => tail.Exists))
+            var path = tail.FilePath;
+            if (tail.Exists)
             {
-                File.Move(tail.FilePath, Path.Combine(_paths.CoreLogs, Path.GetFileName(tail.FilePath)), true);
+                try
+                {
+                    path = CoreLogFiles.Collect(tail.FilePath, _paths.CoreLogs);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    _log.Write($"{_start.Label}: couldn't move {Path.GetFileName(tail.FilePath)} into {_paths.CoreLogs}: {exception.Message}; it stays in {Path.GetDirectoryName(tail.FilePath)}");
+                }
             }
 
-            foreach (var old in new DirectoryInfo(_paths.CoreLogs).GetFiles().OrderByDescending(file => file.LastWriteTimeUtc).Skip(KeptCoreLogs))
-            {
-                old.Delete();
-            }
+            paths.Add(path);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _log.Write($"{_start.Label}: couldn't move the Core logs: {exception.Message}");
-        }
+
+        // The slot's next server may already have taken the tab over.
+        _start.Output.ReplaceSources(_sources, Sources(paths));
+        CoreLogFiles.Prune(_paths.CoreLogs, DateTime.UtcNow);
     }
 
     public void Dispose()

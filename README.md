@@ -350,6 +350,10 @@ Everything is under `%LOCALAPPDATA%\Core-Launcher\Logs` (**Open logs folder** in
 | `Backend.log` | Core-Backend's output |
 | `Core\<Name>_log_<pid>.txt` | Each Core DLL's own log, moved here from the game folder when its process exits |
 
+A running game's Core logs stay next to its exe until it exits. Logs a game left there (the launcher was closed by Windows, killed or crashed while it ran) are moved here before the next game of that build starts. The newest 100 logs are always kept, and older ones for 7 days within 2 GB; a log whose process id was already used is kept with the time it was last written added to its name.
+
+**Copy** on the Logs page copies the complete log, though the page shows only the last 5,000 lines: for a server or client tab, the whole log of the process it follows (or followed last), for Launcher and Backend everything since the launcher started.
+
 The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`. Include these files in issue reports, and paste **Settings → About → Copy diagnostics** too: it copies the launcher version, OS and .NET, data folder, selected build, backend and server state, and this folder's path (never your password). A log with nothing in it (or hidden by the filter) says so instead of showing a blank pane.
 
 **Wrap lines** breaks long lines instead of scrolling sideways, and the choice is kept for the next launch. When you scroll up from the end, **Jump to newest** appears at the bottom of the pane to go back to the newest lines.

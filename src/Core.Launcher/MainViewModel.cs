@@ -1496,19 +1496,21 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>Copies the complete log (<see cref="LogChannel.ReadAll"/>), not only the lines the tab still holds.</summary>
     [RelayCommand]
-    private void CopyLog()
+    private async Task CopyLogAsync()
     {
         if (SelectedLog is { } log)
         {
-            var lines = log.Channel.Snapshot();
-            if (LogFilter is { Length: > 0 } filter)
+            var filter = LogFilter;
+            var lines = await Task.Run<IReadOnlyList<string>>(() =>
             {
-                lines = [.. lines.Where(line => LogView.Matches(line, filter))];
-            }
+                var all = log.Channel.ReadAll();
+                return filter is { Length: > 0 } ? [.. all.Where(line => LogView.Matches(line, filter))] : all;
+            });
 
             Clipboard.SetText(string.Join(Environment.NewLine, lines));
-            Toast(LogFilter is { Length: > 0 } ? $"{log.Name} log copied: {lines.Count} matching {(lines.Count == 1 ? "line" : "lines")}" : $"{log.Name} log copied", "GoodBrush");
+            Toast($"{log.Name} log copied: {lines.Count:N0}{(filter is { Length: > 0 } ? " matching" : "")} {(lines.Count == 1 ? "line" : "lines")}", "GoodBrush");
         }
     }
 
