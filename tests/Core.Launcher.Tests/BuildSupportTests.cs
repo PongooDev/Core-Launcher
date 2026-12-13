@@ -174,7 +174,7 @@ public sealed class BuildSupportTests
         var settings = store.Load();
         var build = settings.Builds[1];
 
-        Assert.Equal(3, JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("Version").GetInt32());
+        Assert.Equal(SettingsStore.CurrentVersion, JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("Version").GetInt32());
         Assert.Equal("Fortnite 1.1 (Cert CL-3532353)", settings.Builds[0].Name);
         Assert.Equal("Fortnite 1.2 (CL-3541083)", build.Name);
         Assert.Equal("Fortnite 1.2 (CL-3541083)", settings.SelectedBuild);

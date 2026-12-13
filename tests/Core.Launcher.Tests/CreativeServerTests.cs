@@ -42,7 +42,33 @@ public sealed class CreativeServerTests
         Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite700));
         Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1230 + 1));
         Assert.Equal("Playlist_PlaygroundV2", KnownBuilds.Creative.Playlist);
-        Assert.False(new ServerSettings().HostCreative);
+        Assert.True(new ServerSettings().HostCreative);
+    }
+
+    [Fact]
+    public void CreativesServerIsTurnedOnOnceForOlderSettings()
+    {
+        // v1.8.3 saved HostCreative false for everyone, so version 3 files get it on once; a later off stays off.
+        using var folder = new TempFolder();
+        var store = new SettingsStore(folder.Combine("settings.json"));
+        File.WriteAllText(store.FilePath, """{"Version": 3, "Servers": {"Instances": 1, "HostCreative": false, "HostTheCombine": false}}""");
+        var migrated = store.Load();
+        Assert.True(migrated.Servers.HostCreative);
+        Assert.False(migrated.Servers.HostTheCombine);
+        Assert.Equal(1, migrated.Servers.Instances);
+        Assert.Equal(SettingsStore.CurrentVersion, migrated.Version);
+
+        migrated.Servers.HostCreative = false;
+        store.Save(migrated);
+        Assert.False(store.Load().Servers.HostCreative);
+
+        // Files from before v1.8.3 never had the key.
+        File.WriteAllText(store.FilePath, """{"Version": 2, "Servers": {"Instances": 1}}""");
+        Assert.True(store.Load().Servers.HostCreative);
+
+        // A fresh install has no file.
+        File.Delete(store.FilePath);
+        Assert.True(store.Load().Servers.HostCreative);
     }
 
     [Fact]

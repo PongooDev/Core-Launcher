@@ -245,10 +245,11 @@ public sealed class ServerSettings
     /// <summary>
     /// On 12.00 and later, one more Battle Royale server, started on Creative's own map without the Battle Royale island,
     /// that hosts only Creative (<see cref="Builds.KnownBuilds.Creative"/>). Creative parties go to it first; while it is
-    /// busy or off, the Battle Royale servers take them, where the hub loads on top of the island. Off by default, as it is
-    /// one more game process.
+    /// busy or off, the Battle Royale servers take them, where the hub loads on top of the island. On by default since
+    /// v1.8.4, once it was confirmed working (CoreV2 #1109, #1123); settings saved before that are turned on once
+    /// (<see cref="SettingsStore.CurrentVersion"/> 4).
     /// </summary>
-    public bool HostCreative { get; set; }
+    public bool HostCreative { get; set; } = true;
 
     /// <summary>
     /// Before a build's servers start, install its server assets pak (server-only content the PC paks lack) from

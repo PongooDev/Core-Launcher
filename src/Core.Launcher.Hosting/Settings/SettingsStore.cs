@@ -19,8 +19,11 @@ public sealed class SettingsStore
     /// CoreDefaultsAdded). Builds still named what an earlier launcher made up ("Cert CL-3532353",
     /// "Fortnite Cert CL-3541083") take the known build's name (<see cref="KnownBuilds.CurrentName"/>); names set by
     /// hand stay.
+    /// 4: Host a Creative server too (<see cref="ServerSettings.HostCreative"/>) is turned on once. v1.8.3 added it off and
+    /// saved false whether or not the player chose it, so an explicit off can't be told apart; a player who wants it off
+    /// turns it off again and it stays off.
     /// </summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -92,6 +95,12 @@ public sealed class SettingsStore
         if (from < 3 && settings.Builds is { } builds)
         {
             RenameGeneratedNames(settings, builds);
+        }
+
+        if (from < 4)
+        {
+            settings.Servers ??= new ServerSettings();
+            settings.Servers.HostCreative = true;
         }
     }
 
