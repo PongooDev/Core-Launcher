@@ -255,6 +255,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HostTheCombine { get; set; }
 
+    /// <summary>The selected build can run Creative on servers of its own (12.00 and later, CoreV2 #1109): the page offers to host one.</summary>
+    [ObservableProperty]
+    public partial bool HasCreativeServer { get; set; }
+
+    /// <summary>Host Creative's own server too (<see cref="ServerSettings.HostCreative"/>).</summary>
+    [ObservableProperty]
+    public partial bool HostCreative { get; set; }
+
     /// <summary>Some server hosts Battle Royale, the selected build's or another build's extra ones (Core-Launcher #18): the page shows them apart.</summary>
     [ObservableProperty]
     public partial bool ShowsBattleRoyale { get; set; }
@@ -446,8 +454,11 @@ public sealed partial class MainViewModel : ObservableObject
             HasBattleRoyale = _host.BuildHasBattleRoyale;
             HasCreative = _host.BuildHasCreative;
             ShowsBattleRoyale = _host.AnyBattleRoyale;
-            HasTheCombine = _host.BuildPlaylistServer is not null;
+            var playlistServers = _host.BuildPlaylistServers;
+            HasTheCombine = playlistServers.Contains(KnownBuilds.TheCombine);
             HostTheCombine = settings.Servers.HostTheCombine;
+            HasCreativeServer = playlistServers.Contains(KnownBuilds.Creative);
+            HostCreative = settings.Servers.HostCreative;
             UsingRemote = settings.Backend.UseRemote;
             HostingOffText = UsingRemote
                 ? $"You're playing on {_host.BackendDescription}. Turn on hosting to run matches for it from this PC: your friend adds this PC's public IP under Settings → Trusted Hosting IPs in their admin panel first."
@@ -1031,6 +1042,18 @@ public sealed partial class MainViewModel : ObservableObject
         _host.SaveSettings(updated);
     }
 
+    partial void OnHostCreativeChanged(bool value)
+    {
+        if (_syncing || value == _host.Settings.Servers.HostCreative)
+        {
+            return;
+        }
+
+        var updated = SettingsStore.Clone(_host.Settings);
+        updated.Servers.HostCreative = value;
+        _host.SaveSettings(updated);
+    }
+
     partial void OnDecryptPackedBuildsChanged(bool value)
     {
         if (_syncing || value == _host.Settings.DecryptPackedBuilds)
@@ -1120,6 +1143,7 @@ public sealed partial class MainViewModel : ObservableObject
             HasBattleRoyale = true;
             HasCreative = true;
             HasTheCombine = true;
+            HasCreativeServer = true;
             Instances = 2;
             BattleRoyaleInstances = 2;
             ServersSummary = "3 / 4 ready";
@@ -1223,7 +1247,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// The name of the build <paramref name="slot"/>'s server hosts when it isn't the selected build, and the playlist
-    /// it hosts alone (The Combine); otherwise null.
+    /// it hosts alone (The Combine, Creative); otherwise null.
     /// </summary>
     private string? OtherBuild(ServerSlotView slot)
     {

@@ -243,6 +243,14 @@ public sealed class ServerSettings
     public bool HostTheCombine { get; set; }
 
     /// <summary>
+    /// On 12.00 and later, one more Battle Royale server, started on Creative's own map without the Battle Royale island,
+    /// that hosts only Creative (<see cref="Builds.KnownBuilds.Creative"/>). Creative parties go to it first; while it is
+    /// busy or off, the Battle Royale servers take them, where the hub loads on top of the island. Off by default, as it is
+    /// one more game process.
+    /// </summary>
+    public bool HostCreative { get; set; }
+
+    /// <summary>
     /// Before a build's servers start, install its server assets pak (server-only content the PC paks lack) from
     /// Core-ServerAssets into its Paks folder, verified by SHA-256 (<see cref="Components.ServerAssets"/>). Off removes Core's pak.
     /// </summary>

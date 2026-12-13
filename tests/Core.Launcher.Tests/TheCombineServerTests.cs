@@ -33,26 +33,26 @@ public sealed class TheCombineServerTests
     [Fact]
     public void TenFortyAndLaterHaveTheCombine()
     {
-        Assert.Equal("Playlist_Crucible_Solo", KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1040)?.Playlist);
+        Assert.Equal("Playlist_Crucible_Solo", Assert.Single(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1040)).Playlist);
         // Its map and playlist stay in the paks after 10.40 (Core-Launcher #26).
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100Earlier));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1100));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1101));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1110));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1111));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1120));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1121));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1130));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1131));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1140));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1150));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1200));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1210));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1221));
-        Assert.Equal(KnownBuilds.TheCombine, KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1230));
-        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1031));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1100Earlier));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1100));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1101));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1110));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1111));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1120));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1121));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1130));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1131));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1140));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1150));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1200));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1210));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1221));
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1230));
+        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1031));
         // An unsupported build past 10.40 isn't offered it.
-        Assert.Null(KnownBuilds.PlaylistServerOf(KnownBuilds.Fortnite1230 + 1));
+        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1230 + 1));
         Assert.False(new ServerSettings().HostTheCombine);
     }
 

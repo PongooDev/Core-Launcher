@@ -558,18 +558,19 @@ public static partial class KnownBuilds
     public static bool HasBattleRoyale(int changelist) => Find(changelist)?.BattleRoyale ?? false;
 
     /// <summary>
-    /// Whether the build has Creative (7.00 on, where it came in). It has no servers of its own: Battle Royale's host its
-    /// parties (<see cref="BattleRoyaleServerArguments"/>), and the Servers page says so (Core-Launcher #20).
+    /// Whether the build has Creative (7.00 on, where it came in). Battle Royale's servers host its parties
+    /// (<see cref="BattleRoyaleServerArguments"/>), and the Servers page says so (Core-Launcher #20); from 12.00 it can
+    /// have servers of its own too (<see cref="Creative"/>).
     /// </summary>
     public static bool HasCreative(int changelist) => Find(changelist)?.Creative ?? false;
 
     /// <summary>
-    /// How many servers the launcher keeps running for this build: Battle Royale's come on top of the others, and The
-    /// Combine's after them (<see cref="HostsPlaylistServer"/>).
+    /// How many servers the launcher keeps running for this build: Battle Royale's come on top of the others, and the
+    /// playlist servers (The Combine's, Creative's) after them (<see cref="HostedPlaylistServers"/>).
     /// </summary>
     public static int ServerCount(ServerSettings servers, BuildSettings? build) =>
         servers.Instances + (build is not null && HasBattleRoyale(build.Changelist) ? servers.BattleRoyaleInstances : 0)
-        + (HostsPlaylistServer(servers, build) ? 1 : 0);
+        + HostedPlaylistServers(servers, build).Count;
 
     /// <summary>
     /// The Combine (Playlist_Crucible_Solo, from 10.40) plays on a map of its own, Athena_Crucible, which Epic ran on servers
@@ -580,12 +581,33 @@ public static partial class KnownBuilds
     /// </summary>
     public static readonly PlaylistServer TheCombine = new("The Combine", "Playlist_Crucible_Solo", "/Game/Athena/Maps/Crucible/Athena_Crucible?playlistId=997");
 
-    /// <summary>The playlist this build plays on a server of its own (<see cref="TheCombine"/> on 10.40 and later), or null.</summary>
-    public static PlaylistServer? PlaylistServerOf(int changelist) => IsKnown(changelist) && changelist >= Fortnite1040 ? TheCombine : null;
+    /// <summary>
+    /// Creative (Playlist_PlaygroundV2) from 12.00 (CL-11556442): Epic ran it on servers of its own started on
+    /// Creative_NoApollo_Terrain, Creative's persistent map without the Battle Royale island, which the paks have from
+    /// 12.00 (11.31's don't). A Battle Royale server streams the hub in on top of Apollo_Terrain's island (CoreV2 #1109).
+    /// CoreV2 (74bb135a) makes a server started there serve only Creative; other servers keep taking Creative parties, and
+    /// Core-Backend sends Creative's tickets to a server serving it first. Before 12.00, Creative stays on the Battle
+    /// Royale servers (<see cref="HasCreative"/>).
+    /// </summary>
+    public static readonly PlaylistServer Creative = new("Creative", "Playlist_PlaygroundV2", "/Game/Creative/Maps/Creative_NoApollo_Terrain?playlist=Playlist_PlaygroundV2");
 
-    /// <summary>Whether the launcher runs <paramref name="build"/>'s <see cref="PlaylistServerOf"/> server (<see cref="ServerSettings.HostTheCombine"/>).</summary>
-    public static bool HostsPlaylistServer(ServerSettings servers, BuildSettings? build) =>
-        servers.HostTheCombine && build is not null && HasBattleRoyale(build.Changelist) && PlaylistServerOf(build.Changelist) is not null;
+    /// <summary>
+    /// The playlists this build plays on servers of their own: <see cref="TheCombine"/> on 10.40 and later, <see cref="Creative"/>
+    /// on 12.00 and later. Empty for an unsupported build.
+    /// </summary>
+    public static IReadOnlyList<PlaylistServer> PlaylistServersOf(int changelist) =>
+        Find(changelist) is not { BattleRoyale: true } build ? []
+        : [.. changelist >= Fortnite1040 ? [TheCombine] : Array.Empty<PlaylistServer>(),
+           .. build.Creative && changelist >= Fortnite1200 ? [Creative] : Array.Empty<PlaylistServer>()];
+
+    /// <summary>
+    /// The <see cref="PlaylistServersOf"/> servers the launcher runs for <paramref name="build"/>: each one whose switch is on
+    /// (<see cref="ServerSettings.HostTheCombine"/>, <see cref="ServerSettings.HostCreative"/>).
+    /// </summary>
+    public static IReadOnlyList<PlaylistServer> HostedPlaylistServers(ServerSettings servers, BuildSettings? build) =>
+        build is null ? []
+        : [.. PlaylistServersOf(build.Changelist).Where(playlist =>
+            (playlist == TheCombine && servers.HostTheCombine) || (playlist == Creative && servers.HostCreative))];
 
     /// <summary>The known build's name ("Fortnite 1.2 (CL-3541083)"), or null for an unsupported changelist.</summary>
     public static string? NameOf(int changelist) => Find(changelist)?.Name;

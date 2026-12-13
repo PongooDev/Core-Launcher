@@ -32,8 +32,8 @@ public static class LaunchArguments
     /// <param name="battleRoyale">A Battle Royale server (<see cref="KnownBuilds.BattleRoyaleServerArguments"/>).</param>
     /// <param name="region">The region it advertises (<see cref="ServerSettings.Region"/>); null keeps the build's arguments' own.</param>
     /// <param name="playlist">
-    /// The playlist a Battle Royale server alone serves on its own map (<see cref="KnownBuilds.PlaylistServerOf"/>): CoreV2
-    /// starts it on -CoreMap's URL and registers it for that playlist only (CoreV2 #809).
+    /// The playlist a Battle Royale server alone serves on its own map (<see cref="KnownBuilds.PlaylistServersOf"/>): CoreV2
+    /// starts it on -CoreMap's URL and registers it for that playlist only (CoreV2 #809, #1109).
     /// </param>
     public static string Server(BuildSettings build, int backendPort, string login, bool battleRoyale = false, string? region = null, PlaylistServer? playlist = null) =>
         Server(build, BackendEndpoint.Local(backendPort), login, battleRoyale, region, playlist);
