@@ -344,6 +344,9 @@ public static partial class KnownBuilds
     /// <summary>Fortnite 12.21, ++Fortnite+Release-12.21 CL-12353830 on UE 4.25, Chapter 2 Season 2 (https://fortnite.fandom.com/wiki/Update_v12.21). 12.20 is skipped: nobody has a copy of it.</summary>
     public const int Fortnite1221 = 12353830;
 
+    /// <summary>Fortnite 12.30, ++Fortnite+Release-12.30 CL-12493283 on UE 4.25, Chapter 2 Season 2: the earlier of the two builds called v12.30 (https://fortnite.fandom.com/wiki/Update_v12.30). Supported on the owner's approval (Core-Launcher #32) with CL-12624643's game data and server assets.</summary>
+    public const int Fortnite1230Earlier = 12493283;
+
     /// <summary>Fortnite 12.30, ++Fortnite+Release-12.30 CL-12624643 on UE 4.25, Chapter 2 Season 2 (https://fortnite.fandom.com/wiki/Update_v12.30).</summary>
     public const int Fortnite1230 = 12624643;
 
@@ -525,6 +528,7 @@ public static partial class KnownBuilds
         new(Fortnite1200, "12.00", "Fortnite 12.00 (CL-11556442)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1210, "12.10", "Fortnite 12.10 (CL-11883027)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1221, "12.21", "Fortnite 12.21 (CL-12353830)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1230Earlier, "12.30", "Fortnite 12.30 (CL-12493283)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1230, "12.30", "Fortnite 12.30 (CL-12624643)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1240, "12.40", "Fortnite 12.40 (CL-12837456)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
     ];

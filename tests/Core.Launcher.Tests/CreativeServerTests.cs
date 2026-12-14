@@ -33,6 +33,7 @@ public sealed class CreativeServerTests
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1200));
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1210));
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1221));
+        Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1230Earlier));
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1230));
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1240));
         Assert.Equal([KnownBuilds.TheCombine, KnownBuilds.Creative], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1240));
