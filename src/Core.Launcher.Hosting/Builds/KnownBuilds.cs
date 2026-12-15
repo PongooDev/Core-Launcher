@@ -582,7 +582,7 @@ public static partial class KnownBuilds
 
     /// <summary>
     /// How many servers the launcher keeps running for this build: Battle Royale's come on top of the others, and the
-    /// playlist servers (The Combine's, Creative's) after them (<see cref="HostedPlaylistServers"/>).
+    /// playlist servers (The Combine's, Creative's, Party Royale's) after them (<see cref="HostedPlaylistServers"/>).
     /// </summary>
     public static int ServerCount(ServerSettings servers, BuildSettings? build) =>
         servers.Instances + (build is not null && HasBattleRoyale(build.Changelist) ? servers.BattleRoyaleInstances : 0)
@@ -608,22 +608,33 @@ public static partial class KnownBuilds
     public static readonly PlaylistServer Creative = new("Creative", "Playlist_PlaygroundV2", "/Game/Creative/Maps/Creative_NoApollo_Terrain?playlist=Playlist_PlaygroundV2");
 
     /// <summary>
+    /// Party Royale (Playlist_Papaya, PlaylistId 288, one team of 48) from 12.50 (CL-13137020): the playlist names no map of
+    /// its own, and Epic ran it on servers started on Apollo_Papaya, the Party Royale island. CoreV2 (46d08eca) makes a
+    /// server started there serve Playlist_Papaya, Playlist_PapayaSmall and Playlist_PapayaBig and every other server
+    /// exclude them, and Core-Backend (db62b719) sends their tickets only to a server serving them, so without it their
+    /// queue waits.
+    /// </summary>
+    public static readonly PlaylistServer PartyRoyale = new("Party Royale", "Playlist_Papaya", "/Game/Athena/Apollo/Maps/Special/Papaya/Apollo_Papaya?playlist=Playlist_Papaya");
+
+    /// <summary>
     /// The playlists this build plays on servers of their own: <see cref="TheCombine"/> on 10.40 and later, <see cref="Creative"/>
-    /// on 12.00 and later. Empty for an unsupported build.
+    /// on 12.00 and later, <see cref="PartyRoyale"/> on 12.50 and later. Empty for an unsupported build.
     /// </summary>
     public static IReadOnlyList<PlaylistServer> PlaylistServersOf(int changelist) =>
         Find(changelist) is not { BattleRoyale: true } build ? []
         : [.. changelist >= Fortnite1040 ? [TheCombine] : Array.Empty<PlaylistServer>(),
-           .. build.Creative && changelist >= Fortnite1200 ? [Creative] : Array.Empty<PlaylistServer>()];
+           .. build.Creative && changelist >= Fortnite1200 ? [Creative] : Array.Empty<PlaylistServer>(),
+           .. changelist >= Fortnite1250 ? [PartyRoyale] : Array.Empty<PlaylistServer>()];
 
     /// <summary>
     /// The <see cref="PlaylistServersOf"/> servers the launcher runs for <paramref name="build"/>: each one whose switch is on
-    /// (<see cref="ServerSettings.HostTheCombine"/>, <see cref="ServerSettings.HostCreative"/>).
+    /// (<see cref="ServerSettings.HostTheCombine"/>, <see cref="ServerSettings.HostCreative"/>, <see cref="ServerSettings.HostPartyRoyale"/>).
     /// </summary>
     public static IReadOnlyList<PlaylistServer> HostedPlaylistServers(ServerSettings servers, BuildSettings? build) =>
         build is null ? []
         : [.. PlaylistServersOf(build.Changelist).Where(playlist =>
-            (playlist == TheCombine && servers.HostTheCombine) || (playlist == Creative && servers.HostCreative))];
+            (playlist == TheCombine && servers.HostTheCombine) || (playlist == Creative && servers.HostCreative)
+            || (playlist == PartyRoyale && servers.HostPartyRoyale))];
 
     /// <summary>The known build's name ("Fortnite 1.2 (CL-3541083)"), or null for an unsupported changelist.</summary>
     public static string? NameOf(int changelist) => Find(changelist)?.Name;

@@ -252,6 +252,13 @@ public sealed class ServerSettings
     public bool HostCreative { get; set; } = true;
 
     /// <summary>
+    /// On 12.50 and later, one more Battle Royale server, started on Party Royale's own island (Apollo_Papaya), that hosts
+    /// only Party Royale (<see cref="Builds.KnownBuilds.PartyRoyale"/>): the other servers never take its matches, so without
+    /// it its queue waits. Off by default, as it is one more game process.
+    /// </summary>
+    public bool HostPartyRoyale { get; set; }
+
+    /// <summary>
     /// Before a build's servers start, install its server assets pak (server-only content the PC paks lack) from
     /// Core-ServerAssets into its Paks folder, verified by SHA-256 (<see cref="Components.ServerAssets"/>). Off removes Core's pak.
     /// </summary>

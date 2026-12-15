@@ -27,7 +27,7 @@ public sealed record ServerSwitch(int Instance, ServerAssignment From, ServerAss
 /// <summary>
 /// Which build each server slot hosts (Core-Launcher #18). The selected build keeps today's servers: Servers to keep
 /// running (Save the World) and, on a build with Battle Royale, the Battle Royale servers after them, then on 10.40 and later The
-/// Combine's server and on 12.00 and later Creative's, each when it is on (<see cref="KnownBuilds.HostedPlaylistServers"/>). Every build with
+/// Combine's server, on 12.00 and later Creative's and on 12.50 and later Party Royale's, each when it is on (<see cref="KnownBuilds.HostedPlaylistServers"/>). Every build with
 /// Extra servers (Settings → Builds) gets that many more after those, whichever build is selected: Battle Royale on a
 /// build that has it, otherwise Save the World. So with no extra servers anywhere nothing changes. Which server takes
 /// each entry is <see cref="ServerSwitcher.Assign"/>'s.
@@ -208,7 +208,7 @@ public sealed class ServerSwitcher(TimeProvider time)
 
             var candidate = slots
                 .Where(slot => slot.State == ServerState.Ready && _idleSince.TryGetValue(slot.Instance, out var since) && now - since >= IdleFor)
-                // A playlist's own server (The Combine's, Creative's) stays on it: the backend's demand doesn't name playlists.
+                // A playlist's own server (The Combine's, Creative's, Party Royale's) stays on it: the backend's demand doesn't name playlists.
                 .Where(slot => Hosting(slot) is { Playlist: null } current && !wanted.Any(current.Same))
                 // A server moved off the build first goes back to it; otherwise the one of the plan's last entry, the least needed.
                 .OrderByDescending(slot => target.Same(Planned(slot.Instance)))

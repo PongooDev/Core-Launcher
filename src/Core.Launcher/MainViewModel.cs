@@ -263,6 +263,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HostCreative { get; set; }
 
+    /// <summary>The selected build plays Party Royale on servers of its own (12.50 and later): the page offers to host one.</summary>
+    [ObservableProperty]
+    public partial bool HasPartyRoyaleServer { get; set; }
+
+    /// <summary>Host Party Royale's own server too (<see cref="ServerSettings.HostPartyRoyale"/>).</summary>
+    [ObservableProperty]
+    public partial bool HostPartyRoyale { get; set; }
+
     /// <summary>Some server hosts Battle Royale, the selected build's or another build's extra ones (Core-Launcher #18): the page shows them apart.</summary>
     [ObservableProperty]
     public partial bool ShowsBattleRoyale { get; set; }
@@ -459,6 +467,8 @@ public sealed partial class MainViewModel : ObservableObject
             HostTheCombine = settings.Servers.HostTheCombine;
             HasCreativeServer = playlistServers.Contains(KnownBuilds.Creative);
             HostCreative = settings.Servers.HostCreative;
+            HasPartyRoyaleServer = playlistServers.Contains(KnownBuilds.PartyRoyale);
+            HostPartyRoyale = settings.Servers.HostPartyRoyale;
             UsingRemote = settings.Backend.UseRemote;
             HostingOffText = UsingRemote
                 ? $"You're playing on {_host.BackendDescription}. Turn on hosting to run matches for it from this PC: your friend adds this PC's public IP under Settings → Trusted Hosting IPs in their admin panel first."
@@ -1054,6 +1064,18 @@ public sealed partial class MainViewModel : ObservableObject
         _host.SaveSettings(updated);
     }
 
+    partial void OnHostPartyRoyaleChanged(bool value)
+    {
+        if (_syncing || value == _host.Settings.Servers.HostPartyRoyale)
+        {
+            return;
+        }
+
+        var updated = SettingsStore.Clone(_host.Settings);
+        updated.Servers.HostPartyRoyale = value;
+        _host.SaveSettings(updated);
+    }
+
     partial void OnDecryptPackedBuildsChanged(bool value)
     {
         if (_syncing || value == _host.Settings.DecryptPackedBuilds)
@@ -1144,6 +1166,7 @@ public sealed partial class MainViewModel : ObservableObject
             HasCreative = true;
             HasTheCombine = true;
             HasCreativeServer = true;
+            HasPartyRoyaleServer = true;
             Instances = 2;
             BattleRoyaleInstances = 2;
             ServersSummary = "3 / 4 ready";
@@ -1247,7 +1270,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// The name of the build <paramref name="slot"/>'s server hosts when it isn't the selected build, and the playlist
-    /// it hosts alone (The Combine, Creative); otherwise null.
+    /// it hosts alone (The Combine, Creative, Party Royale); otherwise null.
     /// </summary>
     private string? OtherBuild(ServerSlotView slot)
     {
