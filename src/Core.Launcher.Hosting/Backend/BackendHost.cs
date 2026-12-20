@@ -35,6 +35,14 @@ public sealed record BackendTarget(bool Start, string Node, string Folder, strin
     public static BackendTarget FriendProblem(string problem, string name) => new(false, "", "", "", 0, problem) { Remote = true, RemoteName = name };
 }
 
+/// <summary>Why a backend that exited with code 1 before it was listening stopped.</summary>
+public enum BackendStartFailure
+{
+    PortInUse,
+    PortReserved,
+    Crashed,
+}
+
 public enum BackendState
 {
     Stopped,
@@ -55,6 +63,8 @@ public sealed partial class BackendHost : IAsyncDisposable
     private static readonly TimeSpan ProbeInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan StableAfter = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan RemoteProbeInterval = TimeSpan.FromSeconds(5);
+    private const int LastLinesKept = 30;
+    private const string CouldNotStart = "Couldn't start: ";
 
     private readonly JobObject _job;
     private readonly LogChannel _output;
@@ -102,6 +112,9 @@ public sealed partial class BackendHost : IAsyncDisposable
     public bool? RemoteAccess { get; private set; }
 
     public int? ProcessId { get; private set; }
+
+    /// <summary>The program that held the port when the backend last couldn't listen on it ("node.exe (pid 1234)"), if Windows said.</summary>
+    public string? PortHolder { get; private set; }
 
     /// <summary>Core-Backend's admin panel (loopback only), served by the backend itself.</summary>
     public const string AdminPath = "/admin";
@@ -218,11 +231,20 @@ public sealed partial class BackendHost : IAsyncDisposable
                 return;
             }
 
-            var (code, readyFor) = exit.Value;
+            var (code, readyFor, lastLines) = exit.Value;
             switch (code)
             {
-                case 1:
-                    Fail($"Port {target.Port} is already in use. If Core-Backend is already running, choose \"Already running\" in Settings → Backend.");
+                // main.js exits 1 when it can't listen, but Node also exits 1 for anything thrown while the backend loads
+                // its data (Core-Launcher #34: a data file left empty by a bluescreen read as "port in use" on every
+                // port). Its output says which. Once it was listening, a 1 is a crash like any other and is restarted.
+                case 1 when readyFor == TimeSpan.Zero:
+                    PortHolder = null;
+                    if (StartFailureKind(lastLines) == BackendStartFailure.PortInUse)
+                    {
+                        PortHolder = DescribeListener(target.Port);
+                    }
+
+                    Fail(StartFailure(target.Port, lastLines, PortHolder));
                     return;
                 case 2:
                     Fail("Core-Backend refused its options (exit code 2); see the Backend log");
@@ -246,8 +268,8 @@ public sealed partial class BackendHost : IAsyncDisposable
         Set(BackendState.Stopped, null);
     }
 
-    /// <summary>Runs the backend until it exits (its exit code and how long it was ready) or until stopped (null).</summary>
-    private async Task<(int Code, TimeSpan ReadyFor)?> RunOnceAsync(BackendTarget target, CancellationToken stop)
+    /// <summary>Runs the backend until it exits (its exit code, how long it was ready and its last output lines) or until stopped (null).</summary>
+    private async Task<(int Code, TimeSpan ReadyFor, IReadOnlyList<string> LastLines)?> RunOnceAsync(BackendTarget target, CancellationToken stop)
     {
         var info = new ProcessStartInfo(target.Node)
         {
@@ -274,6 +296,24 @@ public sealed partial class BackendHost : IAsyncDisposable
 
         using var process = new Process { StartInfo = info };
         DateTime? readyAt = null;
+        var lastLines = new Queue<string>();
+        void Remember(string line)
+        {
+            if (line.Trim().Length == 0)
+            {
+                return;
+            }
+
+            lock (lastLines)
+            {
+                lastLines.Enqueue(line);
+                if (lastLines.Count > LastLinesKept)
+                {
+                    lastLines.Dequeue();
+                }
+            }
+        }
+
         process.OutputDataReceived += (_, line) =>
         {
             if (line.Data is null)
@@ -282,6 +322,7 @@ public sealed partial class BackendHost : IAsyncDisposable
             }
 
             _output.Write(line.Data);
+            Remember(line.Data);
             if (readyAt is null && ListeningLine().Match(line.Data) is { Success: true } match)
             {
                 readyAt = DateTime.UtcNow;
@@ -301,6 +342,7 @@ public sealed partial class BackendHost : IAsyncDisposable
             if (line.Data is not null)
             {
                 _output.Write(line.Data);
+                Remember(line.Data);
             }
         };
 
@@ -340,10 +382,17 @@ public sealed partial class BackendHost : IAsyncDisposable
             return null;
         }
 
+        // The parameterless wait also waits for the output pipes to drain, so the last lines are all in.
         process.WaitForExit();
         ProcessId = null;
         Port = null;
-        return (process.ExitCode, readyAt is { } ready ? DateTime.UtcNow - ready : TimeSpan.Zero);
+        string[] last;
+        lock (lastLines)
+        {
+            last = [.. lastLines];
+        }
+
+        return (process.ExitCode, readyAt is { } ready ? DateTime.UtcNow - ready : TimeSpan.Zero, last);
     }
 
     private async Task StopProcessAsync(Process process)
@@ -544,11 +593,82 @@ public sealed partial class BackendHost : IAsyncDisposable
         }
     }
 
+    /// <summary>Why a backend that exited with code 1 before it was listening stopped, from its last output lines.</summary>
+    internal static BackendStartFailure StartFailureKind(IReadOnlyList<string> lines)
+    {
+        // main.js: "Port <n> is already in use" for EADDRINUSE, error.message ("listen EACCES: permission denied ...") otherwise.
+        if (lines.Any(line => line.Contains("is already in use", StringComparison.Ordinal) || line.Contains("EADDRINUSE", StringComparison.Ordinal)))
+        {
+            return BackendStartFailure.PortInUse;
+        }
+
+        // "listen EACCES", not a data file's "EACCES: permission denied, open ...".
+        return lines.Any(line => line.Contains("listen EACCES", StringComparison.Ordinal)) ? BackendStartFailure.PortReserved : BackendStartFailure.Crashed;
+    }
+
+    /// <summary>The message for a backend that exited with code 1 before it was listening.</summary>
+    /// <param name="holder">The program listening on the port, when it is taken and Windows said which.</param>
+    internal static string StartFailure(int port, IReadOnlyList<string> lines, string? holder = null) => StartFailureKind(lines) switch
+    {
+        BackendStartFailure.PortInUse => $"Port {port} is already in use{(holder is null ? "" : $" by {holder}")}. If Core-Backend is already running, choose \"Already running\" in Settings → Backend.",
+        // Windows keeps port ranges for Hyper-V, WSL and Docker (netsh interface ipv4 show excludedportrange protocol=tcp),
+        // picked again at each start, so a port that worked yesterday can be refused after a restart.
+        BackendStartFailure.PortReserved => $"Windows won't let Core-Backend use port {port}: it is reserved for Hyper-V, WSL or Docker since Windows started. Choose another port in Settings → Backend.",
+        _ => ErrorLine(lines) is { } error
+            ? $"Core-Backend stopped while starting: {error}. Logs → Backend has the rest."
+            : "Core-Backend stopped while starting (exit code 1). Logs → Backend has the rest.",
+    };
+
+    /// <summary>The error a crashed backend printed: Node's "SyntaxError: ..." line after its stack, else its last line.</summary>
+    private static string? ErrorLine(IReadOnlyList<string> lines)
+    {
+        var error = lines.LastOrDefault(line => ErrorNameLine().IsMatch(line))
+            ?? lines.LastOrDefault(line => !char.IsWhiteSpace(line[0]) && !line.StartsWith("Node.js v", StringComparison.Ordinal));
+        if (error is null)
+        {
+            return null;
+        }
+
+        // main.js (Core-Backend after Core-Launcher #34) logs "Couldn't start: <why>" before it exits.
+        error = BackendLogPrefix().Replace(error, "").Trim().TrimEnd('.');
+        if (error.StartsWith(CouldNotStart, StringComparison.Ordinal))
+        {
+            error = error[CouldNotStart.Length..];
+        }
+
+        return error.Length > 300 ? error[..300] + "…" : error;
+    }
+
+    private static string? DescribeListener(int port)
+    {
+        if (port <= 0 || TcpTable.ListenerOf(port) is not { } processId)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var process = Process.GetProcessById(processId);
+            return $"{process.ProcessName}.exe (pid {processId})";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or Win32Exception)
+        {
+            return $"pid {processId}";
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
         _http.Dispose();
     }
+
+    /// <summary>log.js's "[12:34:56.789] [Core] " before each of the backend's own lines.</summary>
+    [GeneratedRegex(@"^\[\d\d:\d\d:\d\d\.\d+\] \[[^\]]+\] ")]
+    private static partial Regex BackendLogPrefix();
+
+    [GeneratedRegex(@"^\s*(?:Uncaught\s+)?[A-Z]\w*(?:Error|Exception)\b")]
+    private static partial Regex ErrorNameLine();
 
     [GeneratedRegex(@"Listening on port (\d+)")]
     private static partial Regex ListeningLine();

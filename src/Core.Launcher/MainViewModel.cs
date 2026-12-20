@@ -823,8 +823,14 @@ public sealed partial class MainViewModel : ObservableObject
             (text, brush) = (error, "BadBrush");
             if (error.Contains("already in use", StringComparison.Ordinal))
             {
-                text = $"Another program is using port {_host.Backend.Target.Port}, maybe a Core-Backend you started yourself";
+                text = _host.Backend.PortHolder is { } holder
+                    ? $"{holder} is using port {_host.Backend.Target.Port}, maybe a Core-Backend you started yourself"
+                    : $"Another program is using port {_host.Backend.Target.Port}, maybe a Core-Backend you started yourself";
                 (actionText, action) = ("Use the running backend", UseRunningBackend);
+            }
+            else if (error.Contains("Choose another port", StringComparison.Ordinal))
+            {
+                (actionText, action) = ("Change port", () => OpenSettingsTab("2"));
             }
             else if (error.Contains("isn't installed", StringComparison.Ordinal))
             {

@@ -77,6 +77,177 @@ public sealed class BackendHostTests
         Assert.Null(host.PortalUrl);
     }
 
+    /// <summary>What Node 26 prints when Core-Backend's start reads a data file a bluescreen left empty (Core-Launcher #34).</summary>
+    private static readonly string[] EmptyDataFileCrash =
+    [
+        "file:///C:/Core-Launcher/Backend/versions/main-d302ace/src/json-file.js:7",
+        "  return JSON.parse(fs.readFileSync(file, \"utf8\"));",
+        "              ^",
+        "SyntaxError: Unexpected end of JSON input",
+        "    at JSON.parse (<anonymous>)",
+        "    at readJson (file:///C:/Core-Launcher/Backend/versions/main-d302ace/src/json-file.js:7:15)",
+        "    at createTokenStore (file:///C:/Core-Launcher/Backend/versions/main-d302ace/src/accounts/tokens.js:21:19)",
+        "Node.js v26.15.0",
+    ];
+
+    [Fact]
+    public void ExitCodeOneIsOnlyAPortProblemWhenTheBackendSaysSo()
+    {
+        var taken = BackendHost.StartFailure(5595, ["[18:25:12.250] [Core] Port 5595 is already in use"], "node.exe (pid 4242)");
+        Assert.Equal("Port 5595 is already in use by node.exe (pid 4242). If Core-Backend is already running, choose \"Already running\" in Settings → Backend.", taken);
+        Assert.Equal(BackendStartFailure.PortInUse, BackendHost.StartFailureKind(["listen EADDRINUSE: address already in use 127.0.0.1:5595"]));
+
+        var reserved = BackendHost.StartFailure(5595, ["[18:25:12.250] [Core] listen EACCES: permission denied 127.0.0.1:5595"]);
+        Assert.Contains("reserved", reserved);
+        Assert.Contains("Choose another port", reserved);
+        Assert.DoesNotContain("already in use", reserved);
+
+        Assert.Equal(BackendStartFailure.Crashed, BackendHost.StartFailureKind(["[18:25:12.250] [Core] Couldn't start: EACCES: permission denied, open 'C:/Backend/data/bans.json'"]));
+
+        var crashed = BackendHost.StartFailure(5595, EmptyDataFileCrash);
+        Assert.Equal("Core-Backend stopped while starting: SyntaxError: Unexpected end of JSON input. Logs → Backend has the rest.", crashed);
+        Assert.DoesNotContain("already in use", crashed);
+
+        Assert.Equal("Core-Backend stopped while starting: Couldn't read data\\tokens.json. Logs → Backend has the rest.",
+            BackendHost.StartFailure(5595, ["[18:25:12.250] [Core] Couldn't read data\\tokens.json."]));
+        Assert.Contains("exit code 1", BackendHost.StartFailure(5595, []));
+
+        // Core-Backend's own line for it, with the stack frames it prints after it.
+        Assert.Equal(@"Core-Backend stopped while starting: C:\Backend\data\accounts\a\account.json is damaged and can't be read (it is empty). Logs → Backend has the rest.",
+            BackendHost.StartFailure(5595, [@"[18:25:12.250] [Core] Couldn't start: C:\Backend\data\accounts\a\account.json is damaged and can't be read (it is empty).", "    at readJson (file:///C:/Backend/src/json-file.js:19:11)"]));
+    }
+
+    private static string? NodeOnPath() => (Environment.GetEnvironmentVariable("PATH") ?? "")
+        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+        .Select(folder => Path.Combine(folder.Trim('"'), "node.exe"))
+        .FirstOrDefault(File.Exists);
+
+    /// <summary>A stand-in Core-Backend folder whose src\main.js is <paramref name="script"/>.</summary>
+    private static TempFolder FakeBackend(string script)
+    {
+        var folder = new TempFolder();
+        Directory.CreateDirectory(folder.Combine("src"));
+        Directory.CreateDirectory(folder.Combine("node_modules"));
+        File.WriteAllText(folder.Combine("src", "main.js"), script);
+        return folder;
+    }
+
+    private static async Task<bool> WaitForAsync(Func<bool> condition, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (!condition())
+        {
+            if (DateTime.UtcNow >= deadline)
+            {
+                return false;
+            }
+
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+
+        return true;
+    }
+
+    [Fact]
+    public async Task ABackendThatCrashesWhileStartingIsNotReportedAsAPortInUse()
+    {
+        var node = NodeOnPath() ?? "";
+        if (node.Length == 0)
+        {
+            Assert.Skip("node.exe isn't on PATH");
+        }
+
+        // What main.js does when a data file is empty: the JSON.parse throws during start and Node exits with code 1.
+        using var backend = FakeBackend("JSON.parse(\"\");\n");
+        using var job = new JobObject();
+        using var output = new LogChannel("Backend");
+        using var log = new LogChannel("Launcher");
+        var host = new BackendHost(job, output, log);
+        host.Configure(new BackendTarget(true, node, backend.Path, backend.Combine("data"), 5711));
+        host.Start();
+        Assert.True(await WaitForAsync(() => !host.Running, TimeSpan.FromSeconds(30)), string.Join('\n', log.Snapshot()));
+
+        Assert.Equal(BackendState.Failed, host.State);
+        Assert.DoesNotContain("already in use", host.Error);
+        Assert.StartsWith("Core-Backend stopped while starting: SyntaxError: Unexpected end of JSON input", host.Error);
+        Assert.Null(host.PortHolder);
+    }
+
+    [Fact]
+    public async Task APortInUseNamesTheProgramListeningOnIt()
+    {
+        var node = NodeOnPath() ?? "";
+        if (node.Length == 0)
+        {
+            Assert.Skip("node.exe isn't on PATH");
+        }
+
+        TcpListener? listener = null;
+        for (var port = 5711; port <= 5799 && listener is null; ++port)
+        {
+            try
+            {
+                listener = new TcpListener(System.Net.IPAddress.Loopback, port);
+                listener.Start();
+            }
+            catch (SocketException)
+            {
+                listener = null;
+            }
+        }
+
+        Assert.NotNull(listener);
+        try
+        {
+            var taken = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            using var backend = FakeBackend($"console.log(\"[18:25:12.250] [Core] Port {taken} is already in use\");\nprocess.exit(1);\n");
+            using var job = new JobObject();
+            using var output = new LogChannel("Backend");
+            using var log = new LogChannel("Launcher");
+            var host = new BackendHost(job, output, log);
+            host.Configure(new BackendTarget(true, node, backend.Path, backend.Combine("data"), taken));
+            host.Start();
+            Assert.True(await WaitForAsync(() => !host.Running, TimeSpan.FromSeconds(30)), string.Join('\n', log.Snapshot()));
+
+            Assert.Equal(BackendState.Failed, host.State);
+            Assert.Contains($"(pid {Environment.ProcessId})", host.PortHolder);
+            Assert.Contains($"Port {taken} is already in use by {host.PortHolder}.", host.Error);
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
+    [Fact]
+    public async Task ABackendThatExitsWithCodeOneAfterListeningIsRestarted()
+    {
+        var node = NodeOnPath() ?? "";
+        if (node.Length == 0)
+        {
+            Assert.Skip("node.exe isn't on PATH");
+        }
+
+        // An uncaught error in a running backend also exits with code 1; it was listening, so the port was fine.
+        using var backend = FakeBackend("console.log(\"[18:25:12.250] [Core] Listening on port 5711\");\nsetTimeout(() => { throw new Error(\"boom\"); }, 200);\n");
+        using var job = new JobObject();
+        using var output = new LogChannel("Backend");
+        using var log = new LogChannel("Launcher");
+        var host = new BackendHost(job, output, log);
+        host.Configure(new BackendTarget(true, node, backend.Path, backend.Combine("data"), 5711));
+        host.Start();
+        try
+        {
+            Assert.True(await WaitForAsync(() => log.Snapshot().Any(line => line.Contains("Backend exited with code 1; restarting", StringComparison.Ordinal)), TimeSpan.FromSeconds(30)),
+                string.Join('\n', log.Snapshot()));
+            Assert.NotEqual(BackendState.Failed, host.State);
+        }
+        finally
+        {
+            await host.StopAsync();
+        }
+    }
+
     /// <summary>Runs the real Core-Backend from CORE_BACKEND_DIR on a free port with a throwaway data folder.</summary>
     [Fact]
     public async Task StartsTheRealBackendAndStopsIt()
