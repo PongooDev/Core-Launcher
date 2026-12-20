@@ -214,7 +214,17 @@ public sealed class GameProcess : IDisposable
 
     public void Dispose()
     {
-        _exitWait.Unregister(null);
+        // The exit callback reads the exit code through _process on a pool thread. Unregister(null) doesn't wait for a
+        // callback that has already started, so a process that exits as it is disposed (Terminate, then Dispose) had the
+        // callback read a closed handle: an unhandled ObjectDisposedException that ends the launcher.
+        using (var unregistered = new ManualResetEvent(false))
+        {
+            if (_exitWait.Unregister(unregistered))
+            {
+                unregistered.WaitOne();
+            }
+        }
+
         _exitHandle.Dispose();
         _process.Dispose();
     }

@@ -114,6 +114,21 @@ public sealed class GameProcessTests
     }
 
     [Fact]
+    public void DisposingAProcessAsItExitsWaitsForItsExitCallback()
+    {
+        // The exit callback runs on a pool thread just as Dispose closes the handle it reads; unguarded, that was an
+        // unhandled exception that ended the whole test run (release run of v1.8.10).
+        using var job = new JobObject();
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            var process = GameProcess.Start(Waiting(), job);
+            process.Terminate();
+            process.Dispose();
+            process.Dispose();
+        }
+    }
+
+    [Fact]
     public async Task ClosingTheJobKillsItsProcesses()
     {
         var job = new JobObject();
