@@ -20,12 +20,13 @@ changelist (CL), with its support level and launch settings. The launcher detect
 
 ## Promoting a build (new-build routine)
 
-Only one build is in development at a time. When the owner starts build X (the full routine is CoreV2's
+Usually one build is in development at a time, but the previous one stays `InProgress` while it still has open bugs
+(13.00 when 13.20 started): the messages then name both ("Fortnite 13.00 and 13.20"). When the owner starts build X (the full routine is CoreV2's
 `docs/agents/new-build-bringup.md`):
 
 1. Add `FortniteXY = <CL>` with its summary (from the build's version string and the patch notes).
 2. Add its `Builds` entry with `BuildSupport.InProgress` at the end; change the previous in-development entry to
-   `BuildSupport.Full`.
+   `BuildSupport.Full`, unless the owner or coordinator says it stays in progress.
 3. Tests (the last promotion, bf25360, touched these):
    - `BuildSupportTests`: `InProgressNames` and `SupportSummary` strings, and the unsupported-build message;
    - `CommandLineTests`: the in-development build's `SupportOf`, `HasBattleRoyale`, `HasCreative`;
