@@ -78,6 +78,10 @@ public sealed class LogTail
         {
             Locked = true;
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Tried again at the next poll. Thrown, it ended the game's follow task, which the server pool takes for an exit.
+        }
 
         if (final && _partial.Length > 0)
         {

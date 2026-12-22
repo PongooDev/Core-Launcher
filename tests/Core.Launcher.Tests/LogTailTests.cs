@@ -6,6 +6,61 @@ namespace Core.Launcher.Tests;
 public sealed class LogTailTests
 {
     [Fact]
+    public void ALogThatCannotBeOpenedYetIsTriedAgain()
+    {
+        using var folder = new TempFolder();
+        var path = folder.Combine("Server_log_1.txt");
+        var lines = new List<string>();
+        var tail = new LogTail(path, lines.Add);
+        // Opening a folder is refused like a file Windows is still deleting (access denied, not a sharing violation).
+        Directory.CreateDirectory(path);
+        tail.Poll();
+
+        Directory.Delete(path);
+        File.WriteAllText(path, "hello\n");
+        tail.Poll();
+        tail.Close();
+
+        Assert.Equal(["hello"], lines);
+    }
+
+    [Fact]
+    public void AFullDiskDoesNotStopWhoeverWritesTheLog()
+    {
+        var disk = new FullDisk();
+        var log = new LogChannel("Launcher", disk);
+        log.Write("one");
+        disk.Full = true;
+
+        // The server pool's timer and the backend's output write here: an exception there ends the launcher.
+        log.Write("two");
+        log.Write("three");
+        log.Dispose();
+        log.Write("four");
+
+        var lines = log.Snapshot();
+        Assert.Equal(["one", "two", "three", "four"], lines.Where(line => !line.StartsWith("(launcher)", StringComparison.Ordinal)));
+        Assert.Contains("There is not enough space on the disk", Assert.Single(lines, line => line.StartsWith("(launcher)", StringComparison.Ordinal)));
+    }
+
+    private sealed class FullDisk : MemoryStream
+    {
+        public bool Full { get; set; }
+
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            if (Full)
+            {
+                throw new IOException("There is not enough space on the disk.");
+            }
+
+            base.Write(buffer.ToArray(), 0, buffer.Length); // the span overload would come back here
+        }
+    }
+
+    [Fact]
     public void ReadsLinesAsTheyAreAppendedAndSkipsTheBom()
     {
         using var folder = new TempFolder();

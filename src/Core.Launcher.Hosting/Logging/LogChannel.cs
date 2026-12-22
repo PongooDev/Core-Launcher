@@ -14,6 +14,7 @@ public sealed class LogChannel : IDisposable
     private readonly string? _filePath;
     private IReadOnlyList<LogSource> _sources = [];
     private readonly bool _timestamp;
+    private bool _fileFailed;
 
     public LogChannel(string name, string? filePath = null, bool timestamp = false)
     {
@@ -28,6 +29,13 @@ public sealed class LogChannel : IDisposable
         }
     }
 
+    /// <summary>A log mirrored to <paramref name="mirror"/> (tests).</summary>
+    internal LogChannel(string name, Stream mirror)
+    {
+        Name = name;
+        _file = new StreamWriter(mirror) { AutoFlush = true };
+    }
+
     public string Name { get; }
 
     public event Action<LogChannel, string>? LineWritten;
@@ -37,18 +45,55 @@ public sealed class LogChannel : IDisposable
         foreach (var part in message.Replace("\r\n", "\n").Split('\n'))
         {
             var line = _timestamp ? $"[{DateTime.Now:HH:mm:ss.fff}] {part}" : part;
+            string? failure;
             lock (_gate)
             {
-                _lines.Enqueue(line);
-                if (_lines.Count > MaxLines)
+                Keep(line);
+                failure = WriteToFile(line);
+                if (failure is not null)
                 {
-                    _lines.Dequeue();
+                    Keep(failure);
                 }
-
-                _file?.WriteLine(line);
             }
 
             LineWritten?.Invoke(this, line);
+            if (failure is not null)
+            {
+                LineWritten?.Invoke(this, failure);
+            }
+        }
+    }
+
+    private void Keep(string line)
+    {
+        _lines.Enqueue(line);
+        if (_lines.Count > MaxLines)
+        {
+            _lines.Dequeue();
+        }
+    }
+
+    /// <summary>
+    /// Mirrors the line to the file. Never throws: the server pool's timer and the backend's output write here from
+    /// background threads, where an exception (a full disk) ended the launcher and every server with it. Returns the
+    /// line that says so, the first time.
+    /// </summary>
+    private string? WriteToFile(string line)
+    {
+        try
+        {
+            _file?.WriteLine(line);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            if (_fileFailed || exception is ObjectDisposedException)
+            {
+                return null;
+            }
+
+            _fileFailed = true;
+            return $"(launcher) This log's file can't be written ({exception.Message.TrimEnd('.')}): lines may be missing from it";
         }
     }
 
@@ -135,7 +180,14 @@ public sealed class LogChannel : IDisposable
     {
         lock (_gate)
         {
-            _file?.Dispose();
+            try
+            {
+                _file?.Dispose();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Its last lines don't fit on a full disk.
+            }
         }
     }
 }
