@@ -23,6 +23,11 @@ public enum DiscordOpcode
 /// <param name="LargeText">Shown on hovering the image.</param>
 public sealed record DiscordActivity(string? Details, string State, DateTimeOffset? Started, string? LargeImage, string? LargeText);
 
+/// <summary>A link button under the activity. Discord shows it to everyone but the player themselves.</summary>
+/// <param name="Label">1 to 32 characters.</param>
+/// <param name="Url">1 to 512 characters.</param>
+public sealed record DiscordButton(string Label, string Url);
+
 /// <summary>
 /// Discord's local RPC, as its desktop client serves it on <c>\\.\pipe\discord-ipc-0</c> to <c>-9</c> (one per running
 /// Discord: stable, PTB, Canary). Each frame is a little-endian int32 opcode, a little-endian int32 length and that many
@@ -104,18 +109,18 @@ public static class DiscordIpc
     /// SET_ACTIVITY for the process <paramref name="processId"/> (Discord drops the activity once that process exits).
     /// A null <paramref name="activity"/> clears it: the command then has no activity, as discord-rpc's ClearPresence sends it.
     /// </summary>
-    public static string SetActivity(int processId, DiscordActivity? activity, string nonce)
+    public static string SetActivity(int processId, DiscordActivity? activity, string nonce, DiscordButton? button = null)
     {
         var arguments = new JsonObject { ["pid"] = processId };
         if (activity is not null)
         {
-            arguments["activity"] = ActivityJson(activity);
+            arguments["activity"] = ActivityJson(activity, button);
         }
 
         return new JsonObject { ["cmd"] = "SET_ACTIVITY", ["args"] = arguments, ["nonce"] = nonce }.ToJsonString();
     }
 
-    private static JsonObject ActivityJson(DiscordActivity activity)
+    private static JsonObject ActivityJson(DiscordActivity activity, DiscordButton? button)
     {
         var json = new JsonObject();
         if (Text(activity.Details) is { } details)
@@ -146,6 +151,12 @@ public static class DiscordIpc
             json["assets"] = assets;
         }
 
+        // Discord refuses buttons beside join or spectate secrets (error 5005); this activity has neither, nor a party.
+        if (button is not null)
+        {
+            json["buttons"] = new JsonArray(new JsonObject { ["label"] = button.Label, ["url"] = button.Url });
+        }
+
         json["instance"] = false;
         return json;
     }
@@ -164,6 +175,9 @@ public static class DiscordIpc
 
     /// <summary>Discord's answer to the handshake: true for the READY dispatch.</summary>
     public static bool IsReady(string json) => Field(json, "evt") == "READY";
+
+    /// <summary>The nonce of the command a frame answers; null when it has none.</summary>
+    public static string? Nonce(string json) => Field(json, "nonce");
 
     /// <summary>A command's error ("evt":"ERROR"), as Discord's message; null when the frame isn't one.</summary>
     public static string? Error(string json)

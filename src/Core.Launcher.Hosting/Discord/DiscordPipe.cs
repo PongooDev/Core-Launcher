@@ -8,6 +8,9 @@ public interface IDiscordConnection : IAsyncDisposable
     /// <summary>False once Discord closed it or a write failed; the presence then opens a new one when it next has something to show.</summary>
     bool Connected { get; }
 
+    /// <summary>Discord answered a command with an error: the command's nonce (null when Discord names none). Raised on the reader.</summary>
+    event Action<string?>? Refused;
+
     /// <summary>Throws <see cref="IOException"/> (or <see cref="ObjectDisposedException"/>) when the pipe is gone.</summary>
     Task SendAsync(DiscordOpcode opcode, string json, CancellationToken cancellation);
 }
@@ -35,6 +38,8 @@ public sealed class DiscordPipe : IDiscordConnection
     }
 
     public bool Connected => _connected;
+
+    public event Action<string?>? Refused;
 
     /// <summary>
     /// Connects to the first Discord pipe that answers the handshake for <paramref name="applicationId"/>. Null when Discord
@@ -128,6 +133,7 @@ public sealed class DiscordPipe : IDiscordConnection
                         return;
                     case DiscordOpcode.Frame when DiscordIpc.Error(json) is { } error:
                         _log($"Discord Rich Presence: Discord refused the activity ({error})");
+                        Refused?.Invoke(DiscordIpc.Nonce(json));
                         break;
                 }
             }

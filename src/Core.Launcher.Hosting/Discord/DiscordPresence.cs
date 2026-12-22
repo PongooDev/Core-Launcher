@@ -17,6 +17,9 @@ public sealed class DiscordPresence : IAsyncDisposable
     /// <summary>The art asset the activity shows as its large image; Discord shows none while the application has no asset of that name.</summary>
     public const string LargeImageKey = "core";
 
+    /// <summary>The button under every activity.</summary>
+    public static readonly DiscordButton Button = new("Join Core", "https://discord.gg/coreuni");
+
     private static readonly TimeSpan ClearTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(5);
 
@@ -30,6 +33,11 @@ public sealed class DiscordPresence : IAsyncDisposable
     private Task _pump = Task.CompletedTask;
     private IDiscordConnection? _connection;
     private DiscordActivity? _shown;
+
+    // The activity last sent with the button and its command's nonce, and the one Discord refused with it.
+    private (DiscordActivity Activity, string Nonce)? _withButton;
+    private DiscordActivity? _refusedWithButton;
+    private bool _pumping;
     private bool _announced;
 
     public DiscordPresence(string applicationId, Action<string> log)
@@ -80,10 +88,37 @@ public sealed class DiscordPresence : IAsyncDisposable
             }
 
             _wanted = activity;
-            if (_pump.IsCompleted)
+            StartPump();
+        }
+    }
+
+    /// <summary>The caller holds the lock.</summary>
+    private void StartPump()
+    {
+        if (!_pumping)
+        {
+            _pumping = true;
+            _pump = Task.Run(PumpAsync);
+        }
+    }
+
+    /// <summary>
+    /// Discord refused a command. If it was the activity last sent, with its button, it is sent once more without: the
+    /// button may be what Discord doesn't take, and the player keeps their status. The next activity has it again.
+    /// </summary>
+    private void OnRefused(string? nonce)
+    {
+        lock (_gate)
+        {
+            if (_withButton is not { } sent || (nonce is not null && nonce != sent.Nonce) || !Equals(sent.Activity, _wanted) || _stop.IsCancellationRequested)
             {
-                _pump = Task.Run(PumpAsync);
+                return;
             }
+
+            _withButton = null;
+            _refusedWithButton = sent.Activity;
+            _shown = null;
+            StartPump();
         }
     }
 
@@ -98,6 +133,7 @@ public sealed class DiscordPresence : IAsyncDisposable
                 next = _wanted;
                 if (_connection is { Connected: true } ? Equals(next, _shown) : next is null)
                 {
+                    _pumping = false;
                     return;
                 }
             }
@@ -106,9 +142,19 @@ public sealed class DiscordPresence : IAsyncDisposable
             {
                 await ApplyAsync(next, _stop.Token);
             }
-            catch (OperationCanceledException)
+            catch (Exception exception)
             {
-                return;
+                lock (_gate)
+                {
+                    _pumping = false;
+                }
+
+                if (exception is OperationCanceledException)
+                {
+                    return;
+                }
+
+                throw;
             }
 
             lock (_gate)
@@ -116,6 +162,7 @@ public sealed class DiscordPresence : IAsyncDisposable
                 // Couldn't send it: wait for the next change before trying Discord again.
                 if (_connection is not { Connected: true } && Equals(next, _wanted) && next is not null)
                 {
+                    _pumping = false;
                     return;
                 }
             }
@@ -153,6 +200,8 @@ public sealed class DiscordPresence : IAsyncDisposable
             {
                 _connection = opened;
                 _shown = null;
+                _withButton = null;
+                opened.Refused += OnRefused;
             }
 
             if (!_announced)
@@ -162,27 +211,33 @@ public sealed class DiscordPresence : IAsyncDisposable
             }
         }
 
-        if (await TrySendAsync(_connection, activity, cancellation))
+        // Before it is sent: Discord's refusal can arrive before the send returns.
+        var nonce = Guid.NewGuid().ToString();
+        bool button;
+        lock (_gate)
         {
-            lock (_gate)
-            {
-                _shown = activity;
-            }
+            button = !Equals(activity, _refusedWithButton);
+            _refusedWithButton = null;
+            _withButton = button ? (activity, nonce) : null;
+            _shown = activity;
         }
-        else
+
+        if (await TrySendAsync(_connection, activity, cancellation, nonce, button ? Button : null))
         {
-            await DropAsync(_connection, null);
+            return;
         }
+
+        await DropAsync(_connection, null);
     }
 
-    private async Task<bool> TrySendAsync(IDiscordConnection connection, DiscordActivity? activity, CancellationToken cancellation)
+    private async Task<bool> TrySendAsync(IDiscordConnection connection, DiscordActivity? activity, CancellationToken cancellation, string? nonce = null, DiscordButton? button = null)
     {
         // A Discord that stopped reading its pipe would hold the write: it is dropped like a closed one.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(SendTimeout);
         try
         {
-            await connection.SendAsync(DiscordOpcode.Frame, DiscordIpc.SetActivity(_processId, activity, Guid.NewGuid().ToString()), timeout.Token);
+            await connection.SendAsync(DiscordOpcode.Frame, DiscordIpc.SetActivity(_processId, activity, nonce ?? Guid.NewGuid().ToString(), button), timeout.Token);
             return true;
         }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException)
@@ -197,6 +252,7 @@ public sealed class DiscordPresence : IAsyncDisposable
 
     private async Task DropAsync(IDiscordConnection connection, string? message)
     {
+        connection.Refused -= OnRefused;
         lock (_gate)
         {
             if (_connection == connection)

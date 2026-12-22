@@ -42,8 +42,11 @@ public sealed class DiscordPipeTests
         await discord.WriteAsync(DiscordIpc.Encode(DiscordOpcode.Ping, """{"n":7}"""), cancellation);
         Assert.Equal((DiscordOpcode.Pong, """{"n":7}"""), await DiscordIpc.ReadAsync(discord, cancellation));
 
+        var refused = new TaskCompletionSource<string?>();
+        pipe.Refused += refused.SetResult;
         await discord.WriteAsync(DiscordIpc.Encode(DiscordOpcode.Frame, """{"cmd":"SET_ACTIVITY","data":{"code":4000,"message":"child \"state\" fails"},"evt":"ERROR","nonce":"nonce-1"}"""), cancellation);
         await WaitUntilAsync(() => _log.Any(line => line.Contains("refused the activity", StringComparison.Ordinal)));
+        Assert.Equal("nonce-1", await refused.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation));
         Assert.True(pipe.Connected, "a refused command leaves the connection up");
 
         discord.Disconnect();

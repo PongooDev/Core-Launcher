@@ -271,6 +271,68 @@ public sealed class DiscordPresenceTests
     }
 
     [Fact]
+    public async Task EveryActivityHasTheButton()
+    {
+        Assert.InRange(DiscordPresence.Button.Label.Length, 1, 32);
+        var discord = new FakeDiscord();
+        await using var presence = discord.Presence();
+
+        foreach (var state in new[] { PresenceText.InLauncher, "In Lobby", PresenceText.InMatch })
+        {
+            presence.Show(InLobby with { State = state });
+            await presence.Idle;
+        }
+
+        var sent = Assert.Single(discord.Connections).Sent;
+        Assert.Equal(3, sent.Count);
+        Assert.All(sent, json =>
+        {
+            var button = Assert.Single(Activity(json)!.Value.GetProperty("buttons").EnumerateArray());
+            Assert.Equal("Join Core", button.GetProperty("label").GetString());
+            Assert.Equal("https://discord.gg/coreuni", button.GetProperty("url").GetString());
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnActivityRefusedWithTheButtonIsSentOnceMoreWithoutIt(bool duringTheSend)
+    {
+        var discord = new FakeDiscord { RefuseDuringTheSend = duringTheSend };
+        await using var presence = discord.Presence();
+
+        presence.Show(InLobby);
+        await presence.Idle;
+        var connection = Assert.Single(discord.Connections);
+        if (!duringTheSend)
+        {
+            connection.Refuse(connection.Sent[0]);
+            await presence.Idle;
+        }
+
+        Assert.Equal(["In Lobby", "In Lobby"], discord.States);
+        Assert.True(HasButton(connection.Sent[0]));
+        Assert.False(HasButton(connection.Sent[1]));
+
+        // Refused without it too: it isn't the button, and there is nothing else to try.
+        connection.Refuse(connection.Sent[1]);
+        await presence.Idle;
+        Assert.Equal(2, connection.Sent.Count);
+
+        connection.RefuseDuringTheSend = false;
+        presence.Show(InLobby with { State = PresenceText.InMatch });
+        await presence.Idle;
+        Assert.True(HasButton(connection.Sent[2]));
+
+        // A late answer to an earlier activity changes nothing.
+        connection.Refuse(connection.Sent[0]);
+        await presence.Idle;
+        Assert.Equal(3, connection.Sent.Count);
+    }
+
+    private static bool HasButton(string json) => Activity(json)!.Value.TryGetProperty("buttons", out _);
+
+    [Fact]
     public async Task WhileDiscordIsntRunningItTriesAgainOnlyWithTheNextChange()
     {
         var discord = new FakeDiscord { Running = false };
@@ -386,6 +448,9 @@ public sealed class DiscordPresenceTests
     {
         public bool Running { get; set; } = true;
 
+        /// <summary>Refuses each activity with a button before its send returns.</summary>
+        public bool RefuseDuringTheSend { get; init; }
+
         public int Opens { get; private set; }
 
         public List<FakeConnection> Connections { get; } = [];
@@ -401,7 +466,7 @@ public sealed class DiscordPresenceTests
                 return Task.FromResult<IDiscordConnection?>(null);
             }
 
-            var connection = new FakeConnection();
+            var connection = new FakeConnection { RefuseDuringTheSend = RefuseDuringTheSend };
             Connections.Add(connection);
             return Task.FromResult<IDiscordConnection?>(connection);
         });
@@ -410,6 +475,12 @@ public sealed class DiscordPresenceTests
     private sealed class FakeConnection : IDiscordConnection
     {
         public bool Connected { get; set; } = true;
+
+        public event Action<string?>? Refused;
+
+        public bool RefuseDuringTheSend { get; set; }
+
+        public void Refuse(string json) => Refused?.Invoke(DiscordIpc.Nonce(json));
 
         public bool Fail { get; set; }
 
@@ -427,6 +498,11 @@ public sealed class DiscordPresenceTests
             }
 
             Sent.Add(json);
+            if (RefuseDuringTheSend && Activity(json) is not null && HasButton(json))
+            {
+                Refuse(json);
+            }
+
             return Task.CompletedTask;
         }
 
