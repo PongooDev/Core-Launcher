@@ -118,7 +118,13 @@ public sealed class RunningGame : IServerInstance
     /// only feed the Logs page, and the launcher takes less of the PC the match runs on.
     /// </summary>
     private static readonly TimeSpan ReadyPollInterval = TimeSpan.FromSeconds(1);
-    private static readonly TimeSpan ModuleTimeout = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// How long the queued DLLs may take to load before the log calls them missing. A packed exe's own start-up runs
+    /// before the queued LoadLibrary calls: about 40 s of CPU on 13.20, more on a PC already running a game. It is as
+    /// long as the default ready timeout.
+    /// </summary>
+    internal static readonly TimeSpan ModuleTimeout = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan ConsoleTimeout = TimeSpan.FromMinutes(3);
 
     private readonly GameStart _start;
@@ -231,18 +237,29 @@ public sealed class RunningGame : IServerInstance
 
     private async Task CheckModulesAsync()
     {
-        try
+        // Not cancelled by _stop: the wait ends by itself when the process exits, and then still says what it hadn't seen.
+        var missing = await Process.WaitForModulesAsync([.. _dlls.Select(dll => dll.Path)], ModuleTimeout,
+            seen: dll => _log.Write($"{_start.Label}: {Path.GetFileName(dll)} is loaded"));
+        // Only Core.dll logs "Server ready": if even that one isn't listed, the list is wrong, not the DLLs.
+        var listWrong = _ready.Task.IsCompleted && _dlls.Any(dll => dll.Role == DllRole.Server && missing.Contains(dll.Path));
+        foreach (var dll in missing)
         {
-            var missing = await Process.WaitForModulesAsync([.. _dlls.Select(dll => dll.Path)], ModuleTimeout, _stop.Token);
-            foreach (var dll in _dlls)
-            {
-                var loaded = !missing.Contains(dll.Path);
-                _log.Write($"{_start.Label}: {Path.GetFileName(dll.Path)} {(loaded ? "is loaded" : Process.Exited.IsCompleted ? "was not seen loaded before the process exited" : "is NOT loaded")}");
-            }
+            _log.Write($"{_start.Label}: {MissingModule(dll, Process.Exited.IsCompleted, listWrong)}");
         }
-        catch (OperationCanceledException)
+    }
+
+    /// <summary>What the log says of a DLL not seen in the process by its exit, or after <see cref="ModuleTimeout"/>.</summary>
+    internal static string MissingModule(string dll, bool exited, bool listWrong)
+    {
+        var name = Path.GetFileName(dll);
+        if (exited)
         {
+            return $"{name} was not seen loaded before the process exited";
         }
+
+        return listWrong
+            ? $"{name} isn't in the list of DLLs Windows gives for the process, but the server is ready, so Core runs in it"
+            : $"{name} is NOT loaded after {ModuleTimeout.TotalSeconds:0} s, so the game runs without it. An antivirus may be blocking it: allow {Path.GetDirectoryName(dll)}, then start the game or server again";
     }
 
     private async Task TuneConsoleAsync()

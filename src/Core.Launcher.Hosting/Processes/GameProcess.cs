@@ -163,18 +163,33 @@ public sealed class GameProcess : IDisposable
         }
     }
 
-    /// <summary>Waits until every DLL shows up in the process's module list; returns the ones that didn't.</summary>
-    public async Task<IReadOnlyList<string>> WaitForModulesAsync(IReadOnlyList<string> dlls, TimeSpan timeout, CancellationToken cancellation = default)
+    /// <summary>
+    /// Waits until every DLL shows up in the process's module list, the process exits or the timeout; returns the ones
+    /// that didn't. <paramref name="seen"/> is called for each as it shows up.
+    /// </summary>
+    public Task<IReadOnlyList<string>> WaitForModulesAsync(IReadOnlyList<string> dlls, TimeSpan timeout, CancellationToken cancellation = default, Action<string>? seen = null) =>
+        WaitForModulesAsync(LoadedModules, dlls, Exited, timeout, ModulePollInterval, seen, cancellation);
+
+    private static readonly TimeSpan ModulePollInterval = TimeSpan.FromMilliseconds(500);
+
+    internal static async Task<IReadOnlyList<string>> WaitForModulesAsync(Func<IReadOnlySet<string>> modules, IReadOnlyList<string> dlls, Task exited,
+        TimeSpan timeout, TimeSpan interval, Action<string>? seen, CancellationToken cancellation = default)
     {
         var missing = dlls.ToList();
         var deadline = DateTime.UtcNow + timeout;
-        while (missing.Count > 0 && DateTime.UtcNow < deadline && !Exited.IsCompleted)
+        while (missing.Count > 0 && DateTime.UtcNow < deadline && !exited.IsCompleted)
         {
-            var loaded = LoadedModules();
-            missing.RemoveAll(dll => loaded.Contains(Path.GetFullPath(dll)));
+            var loaded = modules();
+            foreach (var dll in missing.Where(dll => loaded.Contains(Path.GetFullPath(dll))).ToList())
+            {
+                missing.Remove(dll);
+                seen?.Invoke(dll);
+            }
+
             if (missing.Count > 0)
             {
-                await Task.Delay(500, cancellation);
+                await Task.WhenAny(exited, Task.Delay(interval, cancellation));
+                cancellation.ThrowIfCancellationRequested();
             }
         }
 

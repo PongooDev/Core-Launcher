@@ -32,6 +32,54 @@ public sealed class GameProcessTests
     }
 
     [Fact]
+    public async Task DllsThatLoadLateAreReportedLoadedAndNotMissing()
+    {
+        // A second server beside a running game: nothing is listed at first, then CoreRedirect, then Core (a 12.41 server's
+        // log said NOT loaded after 15 s, and "Server ready" 27 s later).
+        const string redirect = @"C:\Dlls\CoreRedirect.dll";
+        const string core = @"C:\Dlls\Core.dll";
+        var reads = 0;
+        var seen = new List<string>();
+        IReadOnlySet<string> Modules() => ++reads switch
+        {
+            < 5 => new HashSet<string>(),
+            < 8 => new HashSet<string> { redirect },
+            _ => new HashSet<string> { redirect, core },
+        };
+
+        var missing = await GameProcess.WaitForModulesAsync(Modules, [redirect, core], new TaskCompletionSource().Task,
+            RunningGame.ModuleTimeout, TimeSpan.FromMilliseconds(1), seen.Add, TestContext.Current.CancellationToken);
+
+        Assert.Empty(missing);
+        Assert.Equal([redirect, core], seen);
+        // 13.20's exe takes about 40 s of CPU before it runs the queued loads.
+        Assert.True(RunningGame.ModuleTimeout >= TimeSpan.FromMinutes(2));
+    }
+
+    [Fact]
+    public async Task TheWaitForDllsEndsWithTheProcess()
+    {
+        var exited = new TaskCompletionSource();
+        var waiting = GameProcess.WaitForModulesAsync(() => new HashSet<string>(), [Probe], exited.Task, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5), null, TestContext.Current.CancellationToken);
+        Assert.False(waiting.IsCompleted);
+
+        exited.SetResult();
+
+        Assert.Equal([Probe], await waiting.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void AMissingDllSaysWhatTheHostCanDo()
+    {
+        const string core = @"C:\Dlls\Core.dll";
+        Assert.Equal("Core.dll was not seen loaded before the process exited", RunningGame.MissingModule(core, exited: true, listWrong: false));
+        var missing = RunningGame.MissingModule(core, exited: false, listWrong: false);
+        Assert.Contains("Core.dll is NOT loaded after 180 s", missing);
+        Assert.Contains(@"allow C:\Dlls,", missing);
+        Assert.DoesNotContain("NOT loaded", RunningGame.MissingModule(core, exited: false, listWrong: true));
+    }
+
+    [Fact]
     public void AServerLaunchIsOptedOutOfPowerThrottling()
     {
         using var job = new JobObject();
