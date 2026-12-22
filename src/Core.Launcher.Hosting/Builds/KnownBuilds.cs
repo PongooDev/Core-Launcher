@@ -371,6 +371,9 @@ public static partial class KnownBuilds
     /// <summary>Fortnite 13.20, ++Fortnite+Release-13.20 CL-13777676 on UE 4.26, Chapter 2 Season 3, released 30 June 2020 (https://fortnite.fandom.com/wiki/Update_v13.20).</summary>
     public const int Fortnite1320 = 13777676;
 
+    /// <summary>Fortnite 13.30, ++Fortnite+Release-13.30 CL-13884634 on UE 4.26, Chapter 2 Season 3, released 21 July 2020 (https://fortnite.fandom.com/wiki/Update_v13.30).</summary>
+    public const int Fortnite1330 = 13884634;
+
     /// <summary>
     /// What a Battle Royale server gets. Core takes the map and playlist from the build's own data (on 1.7.2 the Battle
     /// Royale zone theme's Athena_Terrain and solo playlist; the match's playlist comes with its assignment) and
@@ -555,6 +558,7 @@ public static partial class KnownBuilds
         new(Fortnite1261, "12.61", "Fortnite 12.61 (CL-13498980)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1300, "13.00", "Fortnite 13.00 (CL-13649278)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
         new(Fortnite1320, "13.20", "Fortnite 13.20 (CL-13777676)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1330, "13.30", "Fortnite 13.30 (CL-13884634)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
     ];
 
     private static KnownBuild? Find(int changelist) => Array.Find(Builds, build => build.Changelist == changelist);
@@ -661,7 +665,7 @@ public static partial class KnownBuilds
     /// <summary>"Fortnite 1.1 to 1.7.2" (the fully supported builds, for messages).</summary>
     public static string SupportedNames => Versions(BuildSupport.Full);
 
-    /// <summary>"Fortnite 1.8" or "Fortnite 13.00 and 13.20" (the builds whose support is in progress, for messages), or "" when none is.</summary>
+    /// <summary>"Fortnite 1.8", "Fortnite 13.00 and 13.20" or "Fortnite 13.00 to 13.30" (the builds whose support is in progress, for messages), or "" when none is.</summary>
     public static string InProgressNames => Versions(BuildSupport.InProgress);
 
     /// <summary>"Fortnite 1.1 to 1.7.2, and support for Fortnite 1.8 is in progress".</summary>

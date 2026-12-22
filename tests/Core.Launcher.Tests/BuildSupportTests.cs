@@ -75,15 +75,15 @@ public sealed class BuildSupportTests
     public void MessagesGiveTheSupportedBuildsAsOneRangeOfVersions()
     {
         Assert.Equal("Fortnite 1.1 to 12.61", KnownBuilds.SupportedNames);
-        Assert.Equal("Fortnite 13.00 and 13.20", KnownBuilds.InProgressNames);
-        Assert.Equal("Fortnite 1.1 to 12.61, and support for Fortnite 13.00 and 13.20 is in progress", KnownBuilds.SupportSummary);
+        Assert.Equal("Fortnite 13.00 to 13.30", KnownBuilds.InProgressNames);
+        Assert.Equal("Fortnite 1.1 to 12.61, and support for Fortnite 13.00 to 13.30 is in progress", KnownBuilds.SupportSummary);
 
         var other = KnownBuilds.Create(@"F:\Builds\Other", Unsupported, allowUnsupported: false);
         Assert.Equal(
-            "Core doesn't support Fortnite 3.4 CL-3968866 yet. It supports Fortnite 1.1 to 12.61, and support for Fortnite 13.00 and 13.20 is in progress. Turn on Allow unsupported builds in Settings → Builds to try it.",
+            "Core doesn't support Fortnite 3.4 CL-3968866 yet. It supports Fortnite 1.1 to 12.61, and support for Fortnite 13.00 to 13.30 is in progress. Turn on Allow unsupported builds in Settings → Builds to try it.",
             KnownBuilds.NotSupported(other, allowUnsupported: false));
         Assert.Equal(
-            "Fortnite 3.4 CL-3968866 isn't supported and may not work: Core is only tested on Fortnite 1.1 to 12.61, and support for Fortnite 13.00 and 13.20 is in progress.",
+            "Fortnite 3.4 CL-3968866 isn't supported and may not work: Core is only tested on Fortnite 1.1 to 12.61, and support for Fortnite 13.00 to 13.30 is in progress.",
             KnownBuilds.UnsupportedWarning(other.Name));
     }
 
