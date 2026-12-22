@@ -221,6 +221,109 @@ public sealed class ComponentsTests
     }
 
     [Fact]
+    public async Task AFailedInstallLeavesNothingAndTheNextOneKeepsTheRunningVersion()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        // A Node.js whose npm fails at once: where.exe finds none of the arguments and exits with an error.
+        var runtime = Path.Combine(paths.Runtime, "node");
+        Directory.CreateDirectory(runtime);
+        File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), Path.Combine(runtime, "node.exe"));
+        File.WriteAllText(Path.Combine(paths.Runtime, "node.json"), """{"Version":"v24.22.0","Folder":"node"}""");
+        byte[] Backend(string name, bool dependencies) => File.ReadAllBytes(Zip(folder.Combine(name + ".zip"),
+            [("core/src/main.js", name), ("core/package.json", "{}"), .. dependencies ? new[] { ("core/node_modules/a.js", "a") } : []]));
+        var github = Github(new Routes
+        {
+            ["https://api.github.com/repos/o/r/zipball/v1"] = Bytes(Backend("v1", true)),
+            ["https://api.github.com/repos/o/r/zipball/v2"] = Bytes(Backend("v2", false)),
+            ["https://api.github.com/repos/o/r/zipball/v3"] = Bytes(Backend("v3", true)),
+        });
+        var package = new BackendPackage(paths, github, new NodeRuntime(paths, github.Http, _ => { }), _ => { });
+        BackendVersion Version(string tag) => new(tag, GitHubClient.SourceArchiveUrl("o/r", tag), tag);
+
+        var running = await package.InstallAsync(Version("v1"), null, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => package.InstallAsync(Version("v2"), null, TestContext.Current.CancellationToken));
+        var left = Directory.GetFileSystemEntries(paths.BackendVersions).Select(Path.GetFileName).ToList();
+        await package.InstallAsync(Version("v3"), null, TestContext.Current.CancellationToken);
+
+        // The failed v2 used to count as the previous version, so v3 removed v1 under the running backend.
+        Assert.True(File.Exists(Path.Combine(running.Folder, "src", "main.js")));
+        Assert.Equal(["v1"], left);
+        Assert.Equal("v3", package.Installed!.Id);
+    }
+
+    [Fact]
+    public async Task TheRunningBackendsVersionOutlivesSeveralUpdates()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var runtime = Path.Combine(paths.Runtime, "node");
+        Directory.CreateDirectory(runtime);
+        File.WriteAllText(Path.Combine(runtime, "node.exe"), "node");
+        File.WriteAllText(Path.Combine(paths.Runtime, "node.json"), """{"Version":"v24.22.0","Folder":"node"}""");
+        var zip = File.ReadAllBytes(Zip(folder.Combine("backend.zip"), ("core/src/main.js", "main"), ("core/package.json", "{}"), ("core/node_modules/a.js", "a")));
+        var routes = new Routes();
+        string? inUse = null;
+        var github = Github(routes);
+        var package = new BackendPackage(paths, github, new NodeRuntime(paths, github.Http, _ => { }), _ => { }, () => inUse);
+        async Task<InstalledBackend> Install(string tag)
+        {
+            routes[GitHubClient.SourceArchiveUrl("o/r", tag)] = Bytes(zip);
+            var installed = await package.InstallAsync(new BackendVersion(tag, GitHubClient.SourceArchiveUrl("o/r", tag), tag), null, TestContext.Current.CancellationToken);
+            await Task.Delay(20, TestContext.Current.CancellationToken); // the versions are ordered by when they were made
+            return installed;
+        }
+
+        inUse = (await Install("v1")).Folder;
+        await Install("v2");
+        await Install("v3");
+        await Install("v4");
+        Assert.Equal(["v1", "v3", "v4"], Directory.GetDirectories(paths.BackendVersions).Select(Path.GetFileName).Order());
+
+        inUse = null;
+        await Install("v5");
+        Assert.Equal(["v4", "v5"], Directory.GetDirectories(paths.BackendVersions).Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    public async Task AnInstallThatFailsAtItsLastStepsLeavesTheWorkingVersionWhole()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var runtime = Path.Combine(paths.Runtime, "node");
+        Directory.CreateDirectory(runtime);
+        File.WriteAllText(Path.Combine(runtime, "node.exe"), "node");
+        File.WriteAllText(Path.Combine(paths.Runtime, "node.json"), """{"Version":"v24.22.0","Folder":"node"}""");
+        var zip = File.ReadAllBytes(Zip(folder.Combine("backend.zip"), ("core/src/main.js", "main"), ("core/package.json", "{}"), ("core/node_modules/a.js", "a")));
+        var github = Github(new Routes
+        {
+            [GitHubClient.SourceArchiveUrl("o/r", "v1")] = Bytes(zip),
+            [GitHubClient.SourceArchiveUrl("o/r", "v2")] = Bytes(zip),
+        });
+        var package = new BackendPackage(paths, github, new NodeRuntime(paths, github.Http, _ => { }), _ => { });
+        Task<InstalledBackend> Install(string tag) => package.InstallAsync(new BackendVersion(tag, GitHubClient.SourceArchiveUrl("o/r", tag), tag), null, TestContext.Current.CancellationToken);
+        var first = await Install("v1");
+
+        // The marker can't be written, as on a full disk: v1 is still the installed one.
+        var blocked = Path.Combine(paths.Backend, "installed.json.tmp");
+        Directory.CreateDirectory(blocked);
+        await Assert.ThrowsAnyAsync<Exception>(() => Install("v2"));
+        Assert.Equal(first, package.Installed);
+        Directory.Delete(blocked);
+
+        // The release goes back to v1 while the backend still runs in it: it isn't touched, and v2 stays installed.
+        var second = await Install("v2");
+        using (File.OpenRead(Path.Combine(first.Folder, "package.json")))
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() => Install("v1"));
+        }
+
+        Assert.True(File.Exists(Path.Combine(first.Folder, "src", "main.js")));
+        Assert.True(File.Exists(Path.Combine(first.Folder, "node_modules", "a.js")));
+        Assert.Equal(second, package.Installed);
+    }
+
+    [Fact]
     public async Task ATamperedNodeDownloadIsRefused()
     {
         using var folder = new TempFolder();

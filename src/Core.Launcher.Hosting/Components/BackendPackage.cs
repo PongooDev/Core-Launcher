@@ -16,14 +16,18 @@ public sealed record InstalledBackend(string Id, string Folder);
 public sealed class BackendPackage
 {
     private const int KeptVersions = 2;
+    private const string StagingSuffix = ".staging";
 
     private readonly LauncherPaths _paths;
     private readonly GitHubClient _github;
     private readonly NodeRuntime _node;
     private readonly Action<string> _log;
+    private readonly Func<string?> _inUse;
 
-    public BackendPackage(LauncherPaths paths, GitHubClient github, NodeRuntime node, Action<string> log)
+    /// <param name="inUse">The folder the running backend was started from, if any: its version is never removed.</param>
+    public BackendPackage(LauncherPaths paths, GitHubClient github, NodeRuntime node, Action<string> log, Func<string?>? inUse = null)
     {
+        _inUse = inUse ?? (() => null);
         _paths = paths;
         _github = github;
         _node = node;
@@ -85,16 +89,29 @@ public sealed class BackendPackage
     {
         var node = await _node.EnsureAsync(progress, cancellation);
         var folder = Path.Combine(_paths.BackendVersions, SafeName(version.Id));
-        var staging = folder + ".staging";
+        var staging = folder + StagingSuffix;
         var archive = folder + ".zip";
         DeleteFolder(staging);
+        try
+        {
+            return await InstallAsync(version, node, folder, staging, archive, progress, cancellation);
+        }
+        finally
+        {
+            // What a failed install (npm, a full disk, cancelled) leaves behind.
+            DeleteFolder(staging);
+            DeleteFile(archive);
+        }
+    }
 
+    private async Task<InstalledBackend> InstallAsync(BackendVersion version, string node, string folder, string staging, string archive, IProgress<string>? progress, CancellationToken cancellation)
+    {
         _log($"Installing Core-Backend {version.Description} from {version.ArchiveUrl}");
         await Downloads.FileAsync(_github.Http, version.ArchiveUrl, archive, null, null,
             progress is null ? null : new Progress<string>(text => progress.Report($"Downloading Core-Backend {version.Id}: {text}")), cancellation);
         progress?.Report($"Unpacking Core-Backend {version.Id}");
         await Task.Run(() => Downloads.ExtractWithoutTopFolder(archive, staging), cancellation);
-        File.Delete(archive);
+        DeleteFile(archive);
 
         if (!File.Exists(Path.Combine(staging, "src", "main.js")) || !File.Exists(Path.Combine(staging, "package.json")))
         {
@@ -107,12 +124,18 @@ public sealed class BackendPackage
             await InstallDependenciesAsync(node, staging, cancellation);
         }
 
-        DeleteFolder(folder);
+        // The installed version stays until the marker names the new one, so a full disk or a kill up to there changes nothing.
+        SetAside(folder);
         Directory.Move(staging, folder);
 
         var installed = new InstalledBackend(version.Id, folder);
         var marker = MarkerPath + ".tmp";
-        await File.WriteAllTextAsync(marker, JsonSerializer.Serialize(new Marker(version.Id, Path.GetFileName(folder))), cancellation);
+        await using (var file = new FileStream(marker, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            await file.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(new Marker(version.Id, Path.GetFileName(folder))), cancellation);
+            file.Flush(flushToDisk: true);
+        }
+
         File.Move(marker, MarkerPath, true);
         _log($"Core-Backend {version.Id} installed");
         RemoveOldVersions(folder);
@@ -183,16 +206,63 @@ public sealed class BackendPackage
     private static bool IsComplete(string folder) =>
         File.Exists(Path.Combine(folder, "src", "main.js")) && Directory.Exists(Path.Combine(folder, "node_modules"));
 
-    // The previous version stays too, in case the running backend still uses it.
+    // The previous version stays too, and the one the running backend uses, however many updates ago it was installed.
     private void RemoveOldVersions(string current)
     {
-        var old = new DirectoryInfo(_paths.BackendVersions).GetDirectories()
-            .Where(folder => !folder.FullName.Equals(current, StringComparison.OrdinalIgnoreCase))
+        var inUse = _inUse();
+        var folders = new DirectoryInfo(_paths.BackendVersions).GetDirectories();
+        foreach (var unfinished in folders.Where(IsStaging))
+        {
+            DeleteFolder(unfinished.FullName);
+        }
+
+        var old = folders
+            .Where(folder => !IsStaging(folder)
+                && !folder.FullName.Equals(current, StringComparison.OrdinalIgnoreCase)
+                && !folder.FullName.Equals(inUse, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(folder => folder.CreationTimeUtc)
             .Skip(KeptVersions - 1);
         foreach (var folder in old)
         {
-            DeleteFolder(folder.FullName);
+            try
+            {
+                SetAside(folder.FullName);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // In use: it stays, whole.
+            }
+        }
+    }
+
+    /// <summary>
+    /// Removes a version's folder, all of it or nothing: it is renamed first, which Windows refuses while a backend runs in
+    /// it or a file of it is open (this then throws), and a delete cut short leaves an unfinished folder under a name
+    /// that is never used, not half a version.
+    /// </summary>
+    private static void SetAside(string folder)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return;
+        }
+
+        var aside = $"{folder}.{Guid.NewGuid():N}{StagingSuffix}";
+        Directory.Move(folder, aside);
+        DeleteFolder(aside);
+    }
+
+    // An install the launcher was closed or killed in the middle of.
+    private static bool IsStaging(DirectoryInfo folder) => folder.Name.EndsWith(StagingSuffix, StringComparison.OrdinalIgnoreCase);
+
+    private static void DeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
         }
     }
 
