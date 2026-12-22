@@ -34,16 +34,21 @@ public sealed class DownloadStalledException(TimeSpan timeout)
 
 public static class Downloads
 {
+    /// <summary>How long <see cref="FileAsync"/> waits for the next byte. HttpClient.Timeout only covers the headers, so a
+    /// connection that went dead in the middle of a file otherwise waits forever, and with it every server and Play.</summary>
+    public static readonly TimeSpan StallTimeout = TimeSpan.FromMinutes(2);
+
     /// <summary>
     /// Downloads <paramref name="url"/> to <paramref name="destination"/> through a temporary file, refusing it when the
     /// size or SHA-256 given doesn't match. Progress reports "12.3 / 30.1 MB".
     /// </summary>
-    public static async Task FileAsync(HttpClient http, string url, string destination, long? size, string? sha256, IProgress<string>? progress, CancellationToken cancellation)
+    public static async Task FileAsync(HttpClient http, string url, string destination, long? size, string? sha256, IProgress<string>? progress, CancellationToken cancellation, TimeSpan? stallTimeout = null)
     {
         var temporary = destination + ".download";
         try
         {
-            await VerifiedAsync(http, url, temporary, Path.GetFileName(destination), size, sha256, progress, cancellation);
+            await VerifiedAsync(http, url, temporary, Path.GetFileName(destination), size, sha256, progress, cancellation,
+                new DownloadOptions { StallTimeout = stallTimeout ?? StallTimeout });
             File.Move(temporary, destination, true);
         }
         finally

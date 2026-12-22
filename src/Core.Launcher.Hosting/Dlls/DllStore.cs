@@ -75,7 +75,7 @@ public sealed class DllStore
                 progress?.Report($"Core DLLs {release.Tag}");
             }
         }
-        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or IOException or TaskCanceledException or JsonException)
+        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or TaskCanceledException or JsonException)
         {
             _log($"Couldn't check {settings.Repository} for a release: {exception.Message}");
             progress?.Report($"Couldn't check {settings.Repository}: {exception.Message}");
@@ -91,7 +91,8 @@ public sealed class DllStore
     private async Task DownloadAsync(Release release, IProgress<string>? progress, CancellationToken cancellation)
     {
         var folder = Path.Combine(_paths.ReleaseDlls, SafeName(release.Tag));
-        if (File.Exists(Path.Combine(folder, MarkerName)))
+        var marker = ReadMarker(folder);
+        if (marker is not null && Gone(folder, marker).Count == 0)
         {
             UseRelease(folder, release.Tag);
             return;
@@ -104,8 +105,17 @@ public sealed class DllStore
             return;
         }
 
+        // Once downloaded (the marker is there, readable or not), a DLL is only fetched when it is gone: one that is there
+        // may be loaded by a running server, or be a build the host put in its place.
+        var downloaded = File.Exists(Path.Combine(folder, MarkerName));
+        var gone = downloaded ? assets.Where(asset => !File.Exists(Path.Combine(folder, asset.Name))).Select(asset => asset.Name).ToList() : null;
+        if (gone is { Count: > 0 })
+        {
+            _log($"{string.Join(", ", gone)} of release {release.Tag} is gone from {folder}, probably removed by an antivirus; downloading it again");
+        }
+
         Directory.CreateDirectory(folder);
-        foreach (var asset in assets)
+        foreach (var asset in assets.Where(asset => gone is null || gone.Contains(asset.Name)))
         {
             _log($"Downloading {asset.Name} ({asset.Size:N0} bytes) from release {release.Tag}");
             // GitHub's download host sometimes answers a 5xx or times out (Core-Launcher #19): try again a couple of times
@@ -162,10 +172,15 @@ public sealed class DllStore
         return Directory.EnumerateDirectories(_paths.ReleaseDlls)
             .Select(folder => (Folder: folder, Marker: ReadMarker(folder)))
             .Where(entry => entry.Marker is not null)
-            .OrderByDescending(entry => entry.Marker!.PublishedAt)
+            .OrderBy(entry => Gone(entry.Folder, entry.Marker!).Count > 0)
+            .ThenByDescending(entry => entry.Marker!.PublishedAt)
             .Select(entry => ((string Folder, string Tag)?)(entry.Folder, entry.Marker!.Tag))
             .FirstOrDefault();
     }
+
+    /// <summary>The DLLs that were downloaded into <paramref name="folder"/> and aren't there any more.</summary>
+    private static List<string> Gone(string folder, ReleaseMarker marker) =>
+        [.. (marker.Assets ?? []).Where(name => !File.Exists(Path.Combine(folder, name)))];
 
     private static ReleaseMarker? ReadMarker(string folder)
     {
@@ -203,7 +218,14 @@ public sealed class DllStore
         }
 
         var path = Path.Combine(_releaseFolder, name);
-        return File.Exists(path) ? path : throw new DllException($"Release {ReleaseTag} has no {name}");
+        if (File.Exists(path))
+        {
+            return path;
+        }
+
+        throw new DllException(ReadMarker(_releaseFolder) is { } marker && Gone(_releaseFolder, marker).Contains(name, StringComparer.OrdinalIgnoreCase)
+            ? $"{name} is gone from {_releaseFolder}, probably removed by an antivirus: allow that folder there, then Check for updates downloads it again"
+            : $"Release {ReleaseTag} has no {name}");
     }
 
     // The game loads a copy, so the build output isn't locked while servers run and every restart picks up a new build.

@@ -102,6 +102,94 @@ public sealed class DllStoreTests
     }
 
     [Fact]
+    public async Task ADllAnAntivirusRemovedIsDownloadedAgain()
+    {
+        using var folder = new TempFolder();
+        var release = folder.Combine("Launcher", "Dlls", "Release", "v0.1.0");
+        Directory.CreateDirectory(release);
+        File.WriteAllText(Path.Combine(release, "CoreClient.dll"), "in use");
+        File.WriteAllText(Path.Combine(release, "release.json"), """{"Tag":"v0.1.0","PublishedAt":"2026-10-20T10:00:00Z","Assets":["Core.dll","CoreClient.dll"]}""");
+        var log = new List<string>();
+        var store = Store(folder, new Files(new() { ["/releases/latest"] = ReleaseJson, ["/Core.dll"] = "test" }), log);
+        store.Configure(new DllSettings());
+
+        // A running client has CoreClient.dll loaded, so only the one that is gone may be written.
+        using (File.Open(Path.Combine(release, "CoreClient.dll"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            await store.RefreshAsync(null, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal("test", File.ReadAllText(Path.Combine(release, "Core.dll")));
+        Assert.Equal("in use", File.ReadAllText(Path.Combine(release, "CoreClient.dll")));
+        Assert.Equal("v0.1.0", store.ReleaseTag);
+        Assert.Contains(log, line => line.StartsWith("Core.dll of release v0.1.0 is gone", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("""{"Tag":"v0.1.0","PublishedAt":"2026-10-20T10:00:00Z","Assets":["Core.dll","CoreClient.dll"]}""")]
+    [InlineData("")]
+    public async Task ADllTheHostPutInAReleasesPlaceIsKept(string marker)
+    {
+        using var folder = new TempFolder();
+        var release = folder.Combine("Launcher", "Dlls", "Release", "v0.1.0");
+        Directory.CreateDirectory(release);
+        File.WriteAllText(Path.Combine(release, "Core.dll"), "the host's own build");
+        File.WriteAllText(Path.Combine(release, "CoreClient.dll"), "client");
+        File.WriteAllText(Path.Combine(release, "release.json"), marker);
+        var store = Store(folder, new Files(new() { ["/releases/latest"] = ReleaseJson, ["/Core.dll"] = "test", ["/CoreClient.dll"] = "0123456789" }));
+        store.Configure(new DllSettings());
+
+        await store.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Equal("the host's own build", File.ReadAllText(Path.Combine(release, "Core.dll")));
+        Assert.Equal("v0.1.0", store.ReleaseTag);
+    }
+
+    [Fact]
+    public async Task WithALocalFolderNothingIsDownloadedEvenWhenItsDllIsMissing()
+    {
+        using var folder = new TempFolder();
+        var local = folder.Combine("local");
+        Directory.CreateDirectory(local);
+        var store = Store(folder, new Files(new() { ["/releases/latest"] = ReleaseJson, ["/Core.dll"] = "test", ["/CoreClient.dll"] = "0123456789" }));
+        store.Configure(new DllSettings { Source = DllSource.Local, LocalFolder = local });
+
+        await store.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Empty(Directory.GetFiles(local));
+        Assert.Null(store.ReleaseTag);
+        Assert.False(Directory.Exists(folder.Combine("Launcher", "Dlls", "Release")));
+    }
+
+    [Fact]
+    public async Task ARemovedDllThatCannotBeDownloadedNamesTheFolderToAllow()
+    {
+        using var folder = new TempFolder();
+        var release = folder.Combine("Launcher", "Dlls", "Release", "v1");
+        Directory.CreateDirectory(release);
+        File.WriteAllText(Path.Combine(release, "release.json"), """{"Tag":"v1","PublishedAt":"2026-10-20T10:00:00Z","Assets":["Core.dll"]}""");
+        var store = Store(folder, new Respond(HttpStatusCode.ServiceUnavailable));
+        store.Configure(new DllSettings());
+        await store.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        var message = Assert.Throws<DllException>(() => store.Resolve(DllRole.Server)).Message;
+        Assert.Contains($"Core.dll is gone from {release}", message);
+        Assert.Contains("Release v1 has no CoreClient.dll", Assert.Throws<DllException>(() => store.Resolve(DllRole.Client)).Message);
+    }
+
+    [Fact]
+    public async Task ADownloadThatGoesDeadFails()
+    {
+        using var folder = new TempFolder();
+        using var http = new HttpClient(new Dead());
+
+        await Assert.ThrowsAsync<DownloadStalledException>(() => Downloads.FileAsync(http, "https://example.test/Core.dll", folder.Combine("Core.dll"),
+            100, null, null, TestContext.Current.CancellationToken, TimeSpan.FromMilliseconds(200)).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+
+        Assert.Empty(Directory.GetFiles(folder.Path));
+    }
+
+    [Fact]
     public void ReleaseJsonParses()
     {
         var release = GitHubClient.ParseRelease(ReleaseJson);
@@ -130,6 +218,26 @@ public sealed class DllStoreTests
         var truncated = new GitHubClient(new HttpClient(new Respond(HttpStatusCode.OK, "tes")));
         await Assert.ThrowsAsync<InvalidDataException>(() => truncated.DownloadAssetAsync(asset, folder.Combine("Short.dll"), null, TestContext.Current.CancellationToken));
         Assert.False(File.Exists(folder.Combine("Short.dll.download")));
+    }
+
+    /// <summary>Answers a URL by its path's end; 404 for any other.</summary>
+    private sealed class Files(Dictionary<string, string> bodies) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(bodies.FirstOrDefault(body => request.RequestUri!.AbsolutePath.EndsWith(body.Key, StringComparison.Ordinal)) is { Key: not null } found
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Encoding.UTF8.GetBytes(found.Value)) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    /// <summary>Sends the headers and a few bytes, then nothing more.</summary>
+    private sealed class Dead : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var pipe = new System.IO.Pipelines.Pipe();
+            pipe.Writer.WriteAsync(new byte[10], cancellationToken).AsTask().Wait(cancellationToken);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(pipe.Reader.AsStream()) });
+        }
     }
 
     private sealed class Respond(HttpStatusCode status, string body = "") : HttpMessageHandler
