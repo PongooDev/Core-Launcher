@@ -74,7 +74,7 @@ public sealed class DiscordPresenceTests
         Assert.Equal("Logged in as MrPodge6", activity.GetProperty("details").GetString());
         Assert.Equal("In Lobby", activity.GetProperty("state").GetString());
         Assert.Equal(GameStarted.ToUnixTimeMilliseconds(), activity.GetProperty("timestamps").GetProperty("start").GetInt64());
-        Assert.Equal("core", activity.GetProperty("assets").GetProperty("large_image").GetString());
+        Assert.Equal("core_logo", activity.GetProperty("assets").GetProperty("large_image").GetString());
         Assert.Equal("Fortnite 6.30", activity.GetProperty("assets").GetProperty("large_text").GetString());
         Assert.False(activity.GetProperty("instance").GetBoolean());
     }

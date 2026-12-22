@@ -14,8 +14,8 @@ public sealed class DiscordPresence : IAsyncDisposable
     /// </summary>
     public const string ApplicationId = "1571859629510631545";
 
-    /// <summary>The art asset the activity shows as its large image; Discord shows none while the application has no asset of that name.</summary>
-    public const string LargeImageKey = "core";
+    /// <summary>The name of the application's art asset (oauth2/applications/{id}/assets) shown as the large image; Discord shows none for a name it lacks.</summary>
+    public const string LargeImageKey = "core_logo";
 
     /// <summary>The button under every activity.</summary>
     public static readonly DiscordButton Button = new("Join Core", "https://discord.gg/coreuni");
