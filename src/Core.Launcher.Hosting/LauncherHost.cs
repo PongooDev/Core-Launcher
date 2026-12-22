@@ -60,8 +60,12 @@ public sealed class LauncherHost : IAsyncDisposable
         try
         {
             Settings = _store.Load();
+            if (_store.Recovered is { } recovered)
+            {
+                Log.Write(recovered);
+            }
         }
-        catch (Exception exception) when (exception is IOException or JsonException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
             Log.Write($"Couldn't read {paths.Settings} ({exception.Message}); starting from the defaults");
             Settings = new LauncherSettings();
@@ -440,8 +444,16 @@ public sealed class LauncherHost : IAsyncDisposable
     {
         var updated = SettingsStore.Clone(Settings);
         change(updated);
-        _store.Save(updated);
         Settings = updated;
+        try
+        {
+            _store.Save(updated);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Not worth stopping for: the window saves its size as it closes, and a full disk kept it from ever closing.
+            Log.Write($"Couldn't save {Paths.Settings}: {exception.Message}");
+        }
     }
 
     /// <summary>Saves the settings; once the launcher has started they also take effect (setup only saves them).</summary>

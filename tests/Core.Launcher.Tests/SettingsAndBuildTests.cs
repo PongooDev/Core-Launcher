@@ -55,6 +55,61 @@ public sealed class SettingsAndBuildTests
         Assert.False(new SettingsStore(paths.Settings).Load().WrapLogLines);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("\0\0\0\0")]
+    public void SettingsLeftUnreadableByABluescreenComeBackFromTheirBackup(string damage)
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Path);
+        new SettingsStore(paths.Settings).Save(new LauncherSettings { PlayerName = "Jonesy", SetupComplete = true });
+        // Settings saved by an earlier launcher have no backup until they are first read.
+        File.Delete(new SettingsStore(paths.Settings).BackupPath);
+        new SettingsStore(paths.Settings).Load();
+        File.WriteAllText(paths.Settings, damage);
+
+        var store = new SettingsStore(paths.Settings);
+        var settings = store.Load();
+
+        Assert.Equal("Jonesy", settings.PlayerName);
+        Assert.True(settings.SetupComplete);
+        Assert.NotNull(store.Recovered);
+        Assert.Equal(damage, File.ReadAllText(store.DamagedPath));
+
+        store.Save(settings);
+        Assert.Equal("Jonesy", store.Load().PlayerName);
+        Assert.Null(store.Recovered);
+    }
+
+    [Fact]
+    public void UnreadableSettingsWithoutABackupAreKeptBesideTheNewOnes()
+    {
+        using var folder = new TempFolder();
+        var store = new SettingsStore(folder.Combine("settings.json"));
+        File.WriteAllText(store.FilePath, "{ \"PlayerName\": \"Jonesy\",");
+
+        Assert.ThrowsAny<IOException>(() => store.Load());
+        store.Save(new LauncherSettings());
+
+        Assert.Contains("Jonesy", File.ReadAllText(store.DamagedPath));
+    }
+
+    [Fact]
+    public async Task AWindowSizeThatCannotBeSavedDoesNotStopTheLauncherFromClosing()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Path);
+        // A folder in the settings' place: every save fails, as on a full disk.
+        Directory.CreateDirectory(paths.Settings);
+        var host = new LauncherHost(paths);
+
+        host.SaveWindowSize(1200, 800);
+
+        Assert.Equal(1200, host.Settings.WindowWidth);
+        await host.DisposeAsync();
+        Assert.Contains("Couldn't save", File.ReadAllText(Path.Combine(paths.Logs, "Launcher.log")));
+    }
+
     [Fact]
     public void SettingsRoundTripAndClamp()
     {

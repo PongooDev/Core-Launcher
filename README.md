@@ -293,7 +293,7 @@ A launcher update shows a banner; **Update** replaces `CoreLauncher.exe` and res
 
 ## Settings
 
-Settings are saved in `%LOCALAPPDATA%\Core-Launcher\settings.json`.
+Settings are saved in `%LOCALAPPDATA%\Core-Launcher\settings.json`, with a copy beside it (`settings.json.bak`) that is used when Windows left the file unreadable, after a power cut for example.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |

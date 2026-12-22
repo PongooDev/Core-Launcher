@@ -40,18 +40,62 @@ public sealed class SettingsStore
 
     public string FilePath => _path;
 
+    /// <summary>The copy of the settings <see cref="Save"/> keeps, for when the file itself can't be read.</summary>
+    public string BackupPath => _path + ".bak";
+
+    /// <summary>Where <see cref="Load"/> puts a settings file that isn't one, so the next save doesn't destroy it.</summary>
+    public string DamagedPath => _path + ".damaged";
+
+    /// <summary>What <see cref="Load"/> had to do about unreadable settings, for the log; null when they were fine.</summary>
+    public string? Recovered { get; private set; }
+
+    /// <summary>
+    /// The saved settings, or the defaults when there are none. A file that can't be read (left empty or full of zeroes by
+    /// a bluescreen or power cut) is set aside and the backup is used; without one this throws, as it did.
+    /// </summary>
     public LauncherSettings Load()
     {
+        Recovered = null;
         if (!File.Exists(_path))
         {
             return new LauncherSettings();
         }
 
-        var settings = JsonSerializer.Deserialize<LauncherSettings>(File.ReadAllText(_path), Options) ?? new LauncherSettings();
+        LauncherSettings settings;
+        try
+        {
+            settings = Read(_path);
+            if (!File.Exists(BackupPath))
+            {
+                TryCopy(_path, BackupPath);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            var kept = exception is JsonException && TryCopy(_path, DamagedPath) ? $"; it is kept as {DamagedPath}" : "";
+            try
+            {
+                settings = Read(BackupPath);
+            }
+            catch (Exception backup) when (backup is IOException or UnauthorizedAccessException or JsonException)
+            {
+                throw new IOException(exception.Message + kept, exception);
+            }
+
+            Recovered = $"Couldn't read {_path} ({exception.Message}){kept}. Using its backup, {BackupPath}";
+        }
+
         if (settings.Version < CurrentVersion)
         {
             Migrate(settings, settings.Version);
-            Save(settings);
+            try
+            {
+                Save(settings);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // They were read: a full disk is no reason to start from the defaults. The next start migrates them again.
+            }
         }
 
         Normalize(settings);
@@ -137,8 +181,32 @@ public sealed class SettingsStore
         Normalize(settings);
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         var temporary = _path + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(settings, Options));
+        using (var file = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            file.Write(JsonSerializer.SerializeToUtf8Bytes(settings, Options));
+            // To the disk before it takes the settings' name: Windows can write the rename first, and a power cut in
+            // between leaves an empty file.
+            file.Flush(flushToDisk: true);
+        }
+
         File.Move(temporary, _path, true);
+        TryCopy(_path, BackupPath);
+    }
+
+    private static LauncherSettings Read(string path) =>
+        JsonSerializer.Deserialize<LauncherSettings>(File.ReadAllText(path), Options) ?? new LauncherSettings();
+
+    private static bool TryCopy(string from, string to)
+    {
+        try
+        {
+            File.Copy(from, to, true);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     public static LauncherSettings Clone(LauncherSettings settings) =>
