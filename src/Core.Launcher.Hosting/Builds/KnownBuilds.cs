@@ -556,7 +556,7 @@ public static partial class KnownBuilds
         new(Fortnite1250, "12.50", "Fortnite 12.50 (CL-13137020)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1260, "12.60", "Fortnite 12.60 (CL-13315662)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1261, "12.61", "Fortnite 12.61 (CL-13498980)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
-        new(Fortnite1300, "13.00", "Fortnite 13.00 (CL-13649278)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1300, "13.00", "Fortnite 13.00 (CL-13649278)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1320, "13.20", "Fortnite 13.20 (CL-13777676)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
         new(Fortnite1330, "13.30", "Fortnite 13.30 (CL-13884634)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
     ];

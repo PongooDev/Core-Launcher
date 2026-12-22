@@ -21,7 +21,7 @@ changelist (CL), with its support level and launch settings. The launcher detect
 ## Promoting a build (new-build routine)
 
 Usually one build is in development at a time, but the previous one stays `InProgress` while it still has open bugs
-(13.00 when 13.20 started, both when 13.30 did): the messages then name two ("Fortnite 13.00 and 13.20"), or the range of three
+(13.00 when 13.20 started, both when 13.30 did): the messages then name two ("Fortnite 13.20 and 13.30"), or the range of three
 or more ("Fortnite 13.00 to 13.30"). When the owner starts build X (the full routine is CoreV2's
 `docs/agents/new-build-bringup.md`):
 
