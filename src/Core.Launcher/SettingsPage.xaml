@@ -415,7 +415,7 @@
                         <Border Style="{StaticResource Section}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
-                                    <Image Source="{StaticResource LogoImage}" Width="48" Height="48" />
+                                    <Image Source="{StaticResource LogoImage}" Width="48" Height="48" RenderOptions.BitmapScalingMode="HighQuality" />
                                     <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="Core Launcher" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
                                         <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}" />

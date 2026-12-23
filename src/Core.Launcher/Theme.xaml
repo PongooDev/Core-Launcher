@@ -38,34 +38,18 @@
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
 
-    <!-- The Core mark: an open ring around a core. -->
-    <DrawingImage x:Key="LogoImage">
+    <!-- The Core logo, its corners rounded in the file. -->
+    <BitmapImage x:Key="LogoImage" UriSource="pack://application:,,,/Assets/Logo.png" />
+
+    <!-- The logo's letter alone, for the watermark. -->
+    <DrawingImage x:Key="LogoLetter">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Brush="Transparent" Geometry="M 0,0 H 256 V 256 H 0 Z" />
-                <GeometryDrawing Geometry="M 195.9,60.1 A 96,96 0 1 0 195.9,195.9">
+                <GeometryDrawing Brush="Transparent" Geometry="M 0,0 H 512 V 512 H 0 Z" />
+                <GeometryDrawing Geometry="M 325,192 A 74,74 0 0 0 177,192 V 307 A 74,74 0 0 0 325,307">
                     <GeometryDrawing.Pen>
-                        <Pen Thickness="30" StartLineCap="Round" EndLineCap="Round">
-                            <Pen.Brush>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#7DB0FF" Offset="0" />
-                                    <GradientStop Color="#4C8DFF" Offset="0.55" />
-                                    <GradientStop Color="#2F63D6" Offset="1" />
-                                </LinearGradientBrush>
-                            </Pen.Brush>
-                        </Pen>
+                        <Pen Brush="#00E3A5" Thickness="54" />
                     </GeometryDrawing.Pen>
-                </GeometryDrawing>
-                <GeometryDrawing>
-                    <GeometryDrawing.Brush>
-                        <RadialGradientBrush GradientOrigin="0.35,0.35">
-                            <GradientStop Color="#A9CBFF" Offset="0" />
-                            <GradientStop Color="#4C8DFF" Offset="1" />
-                        </RadialGradientBrush>
-                    </GeometryDrawing.Brush>
-                    <GeometryDrawing.Geometry>
-                        <EllipseGeometry Center="128,128" RadiusX="34" RadiusY="34" />
-                    </GeometryDrawing.Geometry>
                 </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>

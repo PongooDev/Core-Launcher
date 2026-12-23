@@ -18,7 +18,7 @@
         <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="14,22,14,16">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,30">
-                    <Image Source="{StaticResource LogoImage}" Width="32" Height="32" />
+                    <Image Source="{StaticResource LogoImage}" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="CORE" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="Bold" />
                         <TextBlock Text="Launcher" Style="{StaticResource Subtle}" Margin="0,-3,0,0" />

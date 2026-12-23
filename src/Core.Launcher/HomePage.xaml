@@ -33,9 +33,9 @@
                  the rounded border (ClipToBounds clips the rectangle, not the radius). -->
             <Border Background="{StaticResource HeroBackground}" CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
                 <Grid>
-                    <!-- The Core ring, half off the edge: a watermark that takes no room of its own. -->
-                    <Image Source="{StaticResource LogoImage}" Width="300" Height="300" Opacity="0.07" Stretch="Uniform"
-                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-80,0" IsHitTestVisible="False" />
+                    <!-- The letter alone: a watermark that takes no room of its own. -->
+                    <Image Source="{StaticResource LogoLetter}" Width="300" Height="300" Opacity="0.07" Stretch="Uniform"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-50,0" IsHitTestVisible="False" />
 
                     <Grid Margin="28,24,28,26">
                         <Grid.ColumnDefinitions>

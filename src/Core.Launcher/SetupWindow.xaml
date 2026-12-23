@@ -27,7 +27,7 @@
 
         <StackPanel>
             <StackPanel Orientation="Horizontal">
-                <Image Source="{StaticResource LogoImage}" Width="44" Height="44" />
+                <Image Source="{StaticResource LogoImage}" Width="44" Height="44" RenderOptions.BitmapScalingMode="HighQuality" />
                 <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="Welcome to Core" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" />
                     <TextBlock Text="Three things to set, then the launcher downloads everything else." Style="{StaticResource Muted}" />
