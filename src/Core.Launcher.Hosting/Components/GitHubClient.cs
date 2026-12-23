@@ -15,10 +15,13 @@ public sealed record Release(string Tag, DateTimeOffset PublishedAt, IReadOnlyLi
 public sealed class GitHubClient
 {
     private readonly HttpClient _http;
+    private readonly TimeSpan _answerTimeout;
 
-    public GitHubClient(HttpClient http)
+    /// <param name="answerTimeout">Overrides <see cref="Downloads.AnswerTimeout"/> (tests).</param>
+    public GitHubClient(HttpClient http, TimeSpan? answerTimeout = null)
     {
         _http = http;
+        _answerTimeout = answerTimeout ?? Downloads.AnswerTimeout;
     }
 
     public HttpClient Http => _http;
@@ -34,7 +37,7 @@ public sealed class GitHubClient
     public async Task<Release?> LatestReleaseAsync(string repository, CancellationToken cancellation)
     {
         using var request = Api($"repos/{repository}/releases/latest", "application/vnd.github+json");
-        using var response = await _http.SendAsync(request, cancellation);
+        using var response = await Downloads.AnswerAsync(_http, request, cancellation, _answerTimeout);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return null;
@@ -48,13 +51,13 @@ public sealed class GitHubClient
     public async Task<(string Branch, string Commit)> DefaultBranchHeadAsync(string repository, CancellationToken cancellation)
     {
         using var repositoryRequest = Api($"repos/{repository}", "application/vnd.github+json");
-        using var repositoryResponse = await _http.SendAsync(repositoryRequest, cancellation);
+        using var repositoryResponse = await Downloads.AnswerAsync(_http, repositoryRequest, cancellation, _answerTimeout);
         repositoryResponse.EnsureSuccessStatusCode();
         using var document = JsonDocument.Parse(await repositoryResponse.Content.ReadAsStringAsync(cancellation));
         var branch = document.RootElement.GetProperty("default_branch").GetString()!;
 
         using var commitRequest = Api($"repos/{repository}/commits/{Uri.EscapeDataString(branch)}", "application/vnd.github.sha");
-        using var commitResponse = await _http.SendAsync(commitRequest, cancellation);
+        using var commitResponse = await Downloads.AnswerAsync(_http, commitRequest, cancellation, _answerTimeout);
         commitResponse.EnsureSuccessStatusCode();
         return (branch, (await commitResponse.Content.ReadAsStringAsync(cancellation)).Trim());
     }

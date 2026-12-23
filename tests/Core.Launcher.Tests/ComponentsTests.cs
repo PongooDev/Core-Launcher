@@ -169,6 +169,27 @@ public sealed class ComponentsTests
     }
 
     [Fact]
+    public async Task AGitHubThatNeverAnswersFailsTheCheckInsteadOfHoldingItForTenMinutes()
+    {
+        var github = new GitHubClient(new HttpClient(new Silent()) { Timeout = TimeSpan.FromMinutes(10) }, TimeSpan.FromMilliseconds(100));
+
+        // The type every caller of a check already handles by going on with what is installed.
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => github.LatestReleaseAsync("o/r", TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+
+        Assert.Contains("api.github.com didn't answer", exception.Message);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => github.LatestReleaseAsync("o/r", new CancellationToken(true)));
+    }
+
+    private sealed class Silent : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException();
+        }
+    }
+
+    [Fact]
     public async Task BackendComesFromTheLatestReleaseOrTheDefaultBranch()
     {
         var released = new BackendPackage(new LauncherPaths("unused"), Github(new Routes

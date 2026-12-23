@@ -38,6 +38,27 @@ public static class Downloads
     /// connection that went dead in the middle of a file otherwise waits forever, and with it every server and Play.</summary>
     public static readonly TimeSpan StallTimeout = TimeSpan.FromMinutes(2);
 
+    /// <summary>How long GitHub and nodejs.org get to answer a question (which release is newest). The client's own timeout,
+    /// ten minutes, is for downloads: with a line that takes the request and never answers, each check kept Play and every
+    /// server waiting that long.</summary>
+    public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>Sends <paramref name="request"/> and reads the whole answer, or throws <see cref="HttpRequestException"/> after <paramref name="timeout"/>.</summary>
+    public static async Task<HttpResponseMessage> AnswerAsync(HttpClient http, HttpRequestMessage request, CancellationToken cancellation, TimeSpan? timeout = null)
+    {
+        var limit = timeout ?? AnswerTimeout;
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        waiting.CancelAfter(limit);
+        try
+        {
+            return await http.SendAsync(request, waiting.Token);
+        }
+        catch (OperationCanceledException) when (waiting.IsCancellationRequested && !cancellation.IsCancellationRequested)
+        {
+            throw new HttpRequestException($"{request.RequestUri?.Host} didn't answer within {limit.TotalSeconds:0} s");
+        }
+    }
+
     /// <summary>
     /// Downloads <paramref name="url"/> to <paramref name="destination"/> through a temporary file, refusing it when the
     /// size or SHA-256 given doesn't match. Progress reports "12.3 / 30.1 MB".

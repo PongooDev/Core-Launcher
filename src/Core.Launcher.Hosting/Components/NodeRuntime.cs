@@ -53,9 +53,9 @@ public sealed class NodeRuntime
         }
 
         progress?.Report("Finding the newest Node.js LTS");
-        var release = PickRelease(await _http.GetStringAsync(Dist + "index.json", cancellation), MinimumMajor)
+        var release = PickRelease(await TextAsync(Dist + "index.json", cancellation), MinimumMajor)
             ?? throw new InvalidDataException($"nodejs.org lists no LTS release {MinimumMajor} or newer for Windows x64");
-        var checksum = ChecksumFor(await _http.GetStringAsync(release.ChecksumsUrl, cancellation), release.ArchiveName)
+        var checksum = ChecksumFor(await TextAsync(release.ChecksumsUrl, cancellation), release.ArchiveName)
             ?? throw new InvalidDataException($"{release.ArchiveName} isn't in its SHASUMS256.txt");
 
         var archive = Path.Combine(_paths.Runtime, release.ArchiveName);
@@ -84,6 +84,14 @@ public sealed class NodeRuntime
         File.Move(marker, MarkerPath, true);
         _log($"Node.js {release.Version} installed");
         return executable;
+    }
+
+    private async Task<string> TextAsync(string url, CancellationToken cancellation)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var response = await Downloads.AnswerAsync(_http, request, cancellation);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsStringAsync(cancellation);
     }
 
     /// <summary>npm's entry script inside the runtime (Node's Windows zip ships npm).</summary>
