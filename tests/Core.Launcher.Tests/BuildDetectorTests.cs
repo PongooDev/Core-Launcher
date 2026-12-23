@@ -107,6 +107,20 @@ public sealed class BuildDetectorTests
     }
 
     [Fact]
+    public void FindsAPackedDownloadsBuildFromItsOuterFolderUnlessThereAreSeveral()
+    {
+        using var folder = new TempFolder();
+        var root = SharedBuild(folder, Path.Combine("windows-13.00", "13.00-CL-13649278", "Fortnite"));
+
+        var build = BuildDetector.Detect(folder.Combine("windows-13.00"));
+
+        Assert.Equal((root, 13649278), (build?.Folder, build?.Version.Changelist));
+
+        SharedBuild(folder, Path.Combine("windows-13.00", "13.20-CL-13777676", "Fortnite"));
+        Assert.Null(BuildDetector.Detect(folder.Combine("windows-13.00")));
+    }
+
+    [Fact]
     public void ABuildWithNoVersionAnywhereIsStillFound()
     {
         using var folder = new TempFolder();

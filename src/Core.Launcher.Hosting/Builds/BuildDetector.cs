@@ -16,7 +16,8 @@ public static class BuildDetector
     /// <summary>
     /// Finds the build root (the folder with FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe or
     /// Engine\Build\Build.version) from the folder the user picked: that folder, its Fortnite subfolder, a folder just
-    /// inside it, or a folder above it. Shared builds often lack Build.version, so the version also comes from
+    /// inside it, or a folder above it; else the one Fortnite folder two levels down, as downloads are packed
+    /// (windows-13.00\13.00-CL-13649278\Fortnite). Shared builds often lack Build.version, so the version also comes from
     /// Cloud\cloudcontent.json, Cloud\BuildInfo.ini, the build string in the exe, or a "CL-&lt;n&gt;" folder name.
     /// </summary>
     public static DetectedBuild? Detect(string picked)
@@ -26,19 +27,37 @@ public static class BuildDetector
             return null;
         }
 
-        foreach (var root in Candidates(Path.GetFullPath(picked)).Distinct(StringComparer.OrdinalIgnoreCase))
+        var folder = Path.GetFullPath(picked);
+        var root = Candidates(folder).FirstOrDefault(IsBuild);
+        if (root is null)
         {
-            var executable = Path.Combine(root, ClientExecutable);
-            var hasExecutable = File.Exists(executable);
-            if (!hasExecutable && !File.Exists(Path.Combine(root, BuildVersion.RelativePath)))
+            // A folder of several builds isn't a pick of one of them.
+            var packed = Children(folder).Select(child => Path.Combine(child, "Fortnite")).Where(IsBuild).Take(2).ToList();
+            if (packed.Count != 1)
             {
-                continue;
+                return null;
             }
 
-            return ReadVersion(root, hasExecutable ? executable : null) ?? new DetectedBuild(root, BuildVersion.Unknown, "nothing");
+            root = packed[0];
         }
 
-        return null;
+        var executable = Path.Combine(root, ClientExecutable);
+        return ReadVersion(root, File.Exists(executable) ? executable : null) ?? new DetectedBuild(root, BuildVersion.Unknown, "nothing");
+    }
+
+    private static bool IsBuild(string root) =>
+        File.Exists(Path.Combine(root, ClientExecutable)) || File.Exists(Path.Combine(root, BuildVersion.RelativePath));
+
+    private static string[] Children(string folder)
+    {
+        try
+        {
+            return Directory.GetDirectories(folder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     private static IEnumerable<string> Candidates(string folder)
@@ -46,17 +65,7 @@ public static class BuildDetector
         yield return folder;
         yield return Path.Combine(folder, "Fortnite");
 
-        IEnumerable<string> children;
-        try
-        {
-            children = Directory.GetDirectories(folder);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            children = [];
-        }
-
-        foreach (var child in children)
+        foreach (var child in Children(folder))
         {
             yield return child;
         }
