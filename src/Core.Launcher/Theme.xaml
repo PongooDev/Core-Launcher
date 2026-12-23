@@ -39,7 +39,7 @@
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
 
     <!-- The Core logo, its corners rounded in the file. -->
-    <BitmapImage x:Key="LogoImage" UriSource="pack://application:,,,/Assets/Logo.png" />
+    <BitmapImage x:Key="LogoImage" UriSource="pack://application:,,,/CoreLauncher;component/Assets/Logo.png" />
 
     <!-- The logo's letter alone, for the watermark. -->
     <DrawingImage x:Key="LogoLetter">
