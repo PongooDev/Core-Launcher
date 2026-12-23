@@ -266,6 +266,12 @@ public sealed class SettingsAndBuildTests
         Assert.Equal(root, BuildDetector.Detect(root)!.Folder);
         Assert.Equal(root, BuildDetector.Detect(folder.Combine("++Fortnite+Cert-CL-3532353"))!.Folder);
         Assert.Equal(root, BuildDetector.Detect(Path.Combine(root, "FortniteGame", "Binaries", "Win64"))!.Folder);
+        Assert.Equal(root, BuildDetector.Detect(folder.Path)!.Folder);
+
+        // Two of them in there: neither is the one picked.
+        var other = folder.Combine("Other", "Fortnite", "Engine", "Build");
+        Directory.CreateDirectory(other);
+        File.WriteAllText(Path.Combine(other, "Build.version"), CertBuildVersion);
         Assert.Null(BuildDetector.Detect(folder.Path));
     }
 
