@@ -52,6 +52,36 @@ public sealed class BackendHostTests
     }
 
     [Fact]
+    public async Task ABackendInstalledAfterItsStartFailedIsStartedByCheckForUpdates()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var host = new LauncherHost(paths);
+        try
+        {
+            host.StartBackend();
+            Assert.True(await WaitForAsync(() => !host.Backend.Running, TimeSpan.FromSeconds(10)));
+            Assert.Contains("isn't installed yet", host.Backend.Error);
+            Assert.False(host.BackendInstalledSinceItFailed);
+
+            Directory.CreateDirectory(Path.Combine(paths.Runtime, "node"));
+            File.WriteAllText(Path.Combine(paths.Runtime, "node", "node.exe"), "");
+            File.WriteAllText(Path.Combine(paths.Runtime, "node.json"), """{"Version":"v24.22.0","Folder":"node"}""");
+            var version = Path.Combine(paths.BackendVersions, "v1");
+            Directory.CreateDirectory(Path.Combine(version, "src"));
+            Directory.CreateDirectory(Path.Combine(version, "node_modules"));
+            File.WriteAllText(Path.Combine(version, "src", "main.js"), "");
+            File.WriteAllText(Path.Combine(paths.Backend, "installed.json"), """{"Id":"v1","Folder":"v1"}""");
+
+            Assert.True(host.BackendInstalledSinceItFailed);
+        }
+        finally
+        {
+            await host.DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task TheAdminPanelFollowsABackendThatIsAlreadyRunning()
     {
         var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);

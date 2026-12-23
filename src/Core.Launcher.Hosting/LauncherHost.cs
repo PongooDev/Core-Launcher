@@ -259,7 +259,7 @@ public sealed class LauncherHost : IAsyncDisposable
                         return;
                     }
 
-                    if (startBackend)
+                    if (startBackend || BackendInstalledSinceItFailed)
                     {
                         StartBackend();
                     }
@@ -270,6 +270,13 @@ public sealed class LauncherHost : IAsyncDisposable
             }
         }
     }
+
+    /// <summary>
+    /// The backend couldn't start because it wasn't installed (the first start was offline), and now it is: its message says
+    /// Check for updates installs it, so that also starts it, and the servers waiting for it.
+    /// </summary>
+    internal bool BackendInstalledSinceItFailed =>
+        Backend is { State: BackendState.Failed, Target.Problem: not null } && TargetFor(Settings.Backend).Problem is null;
 
     /// <summary>
     /// Installs or updates what the settings need: the Node.js runtime and Core-Backend when the launcher manages the
@@ -379,9 +386,16 @@ public sealed class LauncherHost : IAsyncDisposable
         Backend.Start();
     }
 
-    public async Task RestartBackendAsync()
+    /// <param name="settingsChanged">The running backend is no longer the one the settings name, so it stops first.</param>
+    public async Task RestartBackendAsync(bool settingsChanged = false)
     {
-        await Backend.StopAsync();
+        // Otherwise it runs on while the update is looked for, downloaded and unpacked (npm ci takes minutes): players in
+        // a match need it.
+        if (settingsChanged)
+        {
+            await Backend.StopAsync();
+        }
+
         if (ManagesBackend(Settings.Backend))
         {
             try
@@ -396,6 +410,11 @@ public sealed class LauncherHost : IAsyncDisposable
             {
                 Log.Write($"Checking for updates failed: {exception}");
             }
+        }
+
+        if (!settingsChanged)
+        {
+            await Backend.StopAsync();
         }
 
         BackendUpdateReady = null;
@@ -482,7 +501,7 @@ public sealed class LauncherHost : IAsyncDisposable
         if (previous is not null && !SameJson(previous.Backend, settings.Backend))
         {
             Log.Write("Backend settings changed, restarting it");
-            _ = RestartBackendAsync();
+            _ = RestartBackendAsync(settingsChanged: true);
         }
 
         if (previous is not null && previous.Servers.DownloadServerAssets != settings.Servers.DownloadServerAssets)
