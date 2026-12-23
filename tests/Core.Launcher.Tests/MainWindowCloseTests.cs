@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Core.Launcher.Hosting;
 using Core.Launcher.Hosting.Settings;
@@ -61,6 +63,48 @@ public sealed class MainWindowCloseTests
                 model.LogWrap = false;
                 Assert.False(host.Settings.WrapLogLines);
 
+                // Unsaved settings: staying keeps the page and checks its nav item again, for the nav and for closing.
+                var asked = 0;
+                var choice = UnsavedChoice.Stay;
+                model.AskUnsaved = () =>
+                {
+                    ++asked;
+                    return choice;
+                };
+                var content = (FrameworkElement)window.Content;
+                content.Measure(new Size(1100, 720));
+                content.Arrange(new Rect(0, 0, 1100, 720));
+                content.UpdateLayout();
+                var nav = Descendants<RadioButton>(content).ToList();
+                var (logs, settings) = (nav.First(button => button.Content as string == "Logs"), nav.First(button => button.Content as string == "Settings"));
+                settings.IsChecked = true;
+                Assert.Equal(LauncherPage.Settings, model.CurrentPage);
+                for (var tab = 0; tab <= 4; ++tab)
+                {
+                    model.Settings!.SelectedTab = tab;
+                    content.UpdateLayout();
+                    Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                }
+
+                Assert.False(model.Settings!.HasUnsavedChanges, "showing the page changed a setting");
+                model.Settings.ResetOnRelease = true;
+                logs.IsChecked = true;
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                Assert.Equal((1, LauncherPage.Settings), (asked, model.CurrentPage));
+                Assert.True(settings.IsChecked);
+                Assert.False(logs.IsChecked);
+                Assert.True(model.Settings.ResetOnRelease);
+
+                window.Close();
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                Assert.Equal(2, asked);
+                Assert.True(window.IsEnabled, "staying must not stop the launcher");
+
+                choice = UnsavedChoice.Discard;
+                logs.IsChecked = true;
+                Assert.Equal((3, LauncherPage.Logs), (asked, model.CurrentPage));
+                Assert.False(host.Settings.ResetOnRelease);
+
                 var frame = new DispatcherFrame();
                 window.Closed += (_, _) =>
                 {
@@ -91,5 +135,22 @@ public sealed class MainWindowCloseTests
         Assert.DoesNotContain(errors, error => error.Message.Contains("while a Window is closing"));
         Assert.True(closed, "the launcher did not close");
         Assert.Empty(errors);
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); ++index)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (var nested in Descendants<T>(child))
+            {
+                yield return nested;
+            }
+        }
     }
 }

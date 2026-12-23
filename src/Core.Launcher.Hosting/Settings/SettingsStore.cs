@@ -212,6 +212,10 @@ public sealed class SettingsStore
     public static LauncherSettings Clone(LauncherSettings settings) =>
         JsonSerializer.Deserialize<LauncherSettings>(JsonSerializer.Serialize(settings, Options), Options)!;
 
+    /// <summary>Whether both would be saved as the same file.</summary>
+    public static bool Same(LauncherSettings left, LauncherSettings right) =>
+        JsonSerializer.Serialize(left, Options) == JsonSerializer.Serialize(right, Options);
+
     private static void Normalize(LauncherSettings settings)
     {
         settings.Version = CurrentVersion;

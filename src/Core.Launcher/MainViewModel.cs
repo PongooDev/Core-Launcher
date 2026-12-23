@@ -208,8 +208,35 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string HostingOffText { get; set; } = "";
 
-    [ObservableProperty]
-    public partial LauncherPage CurrentPage { get; set; }
+    /// <summary>The page shown. Settings with unsaved changes asks first, and stays when the player does (<see cref="LeaveSettings"/>).</summary>
+    public LauncherPage CurrentPage
+    {
+        get;
+        set
+        {
+            if (value == field)
+            {
+                return;
+            }
+
+            if (field == LauncherPage.Settings && !LeaveSettings())
+            {
+                // The clicked nav item's binding reads this again once it has set it, so Settings stays checked.
+                return;
+            }
+
+            var previous = field;
+            field = value;
+            OnCurrentPageChanged(previous, value);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>The "Save changes?" question, set by MainWindow.</summary>
+    public Func<UnsavedChoice>? AskUnsaved { get; set; }
+
+    /// <summary>Asks about Settings' unsaved changes; false when the player stays on the page.</summary>
+    public bool LeaveSettings() => Settings is not { } settings || AskUnsaved is not { } ask || settings.CanLeave(ask);
 
     [ObservableProperty]
     public partial SettingsViewModel? Settings { get; set; }
@@ -959,7 +986,7 @@ public sealed partial class MainViewModel : ObservableObject
         timer.Start();
     }
 
-    partial void OnCurrentPageChanged(LauncherPage oldValue, LauncherPage newValue)
+    private void OnCurrentPageChanged(LauncherPage oldValue, LauncherPage newValue)
     {
         Settings = newValue == LauncherPage.Settings ? new SettingsViewModel(_host, OnSettingsFinished) : null;
         if (newValue == LauncherPage.Islands)
@@ -1610,6 +1637,12 @@ public sealed partial class MainViewModel : ObservableObject
         if (_host.GamesRunning &&
             MessageBox.Show(Application.Current.MainWindow, "Updating restarts the launcher, which stops the game and the servers. Update now?", "Core Launcher",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        // The update closes the launcher without asking again.
+        if (!LeaveSettings())
         {
             return;
         }

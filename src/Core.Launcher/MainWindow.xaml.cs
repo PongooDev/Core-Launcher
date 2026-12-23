@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         model.Islands.PickSaveFile = PickIslandSaveFile;
         model.Islands.PickOpenFile = PickIslandOpenFile;
         model.Profile.ConfirmReplace = (question, message) => ReplaceProfilePrompt.Ask(this, question, message);
+        model.AskUnsaved = () => UnsavedChangesPrompt.Ask(this);
         Loaded += OnLoaded;
     }
 
@@ -162,6 +163,11 @@ public partial class MainWindow : Window
         if (!_asked && _model.Host.GamesRunning &&
             MessageBox.Show(this, "Closing the launcher stops the game, the servers and the backend. Close anyway?", "Core Launcher",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        if (!_asked && !_model.LeaveSettings())
         {
             return;
         }

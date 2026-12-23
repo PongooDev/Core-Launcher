@@ -23,6 +23,8 @@ public static class Snapshots
         (LauncherPage.Settings, "settings"),
     ];
 
+    private const double PromptWidth = 460;
+
     private static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 980, 660)];
 
     /// <param name="logFilter">What the Logs page's filter box holds while it is drawn, so the filter can be reviewed too.</param>
@@ -78,6 +80,13 @@ public static class Snapshots
                 }
             }
         }
+
+        var prompt = (Panel)new UnsavedChangesPrompt().Content;
+        prompt.Background = Application.Current.Resources["BackgroundBrush"] as Brush;
+        prompt.Measure(new Size(PromptWidth, double.PositiveInfinity));
+        var promptHeight = Math.Ceiling(prompt.DesiredSize.Height);
+        Settle(prompt, PromptWidth, promptHeight);
+        Save(prompt, Path.Combine(folder, "settings-unsaved.png"), PromptWidth, promptHeight);
 
         // After the truthful renders, so the normal set never shows sample servers; nothing here starts. 
         if (hostingPreview)

@@ -1,0 +1,15 @@
+<Window x:Class="Core.Launcher.UnsavedChangesPrompt"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings" Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        Style="{StaticResource WindowStyle}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Icon="Assets/Core.ico">
+    <StackPanel Margin="24,22,24,20">
+        <TextBlock Text="Save changes?" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="You changed settings and haven't saved them." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Content="Stay" IsCancel="True" />
+            <Button Content="Don't save" Margin="8,0,0,0" Click="OnDiscard" />
+            <Button Content="Save" Margin="8,0,0,0" MinWidth="90" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnSave" />
+        </StackPanel>
+    </StackPanel>
+</Window>

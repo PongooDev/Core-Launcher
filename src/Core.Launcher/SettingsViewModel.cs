@@ -17,12 +17,16 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly LauncherHost _host;
     private readonly Action<bool> _finished;
 
+    /// <summary>The settings as they were when the page opened.</summary>
+    private readonly LauncherSettings _opened;
+
     /// <param name="finished">Called with true after a save, false after the changes are discarded.</param>
     public SettingsViewModel(LauncherHost host, Action<bool> finished)
     {
         _host = host;
         _finished = finished;
         Settings = SettingsStore.Clone(host.Settings);
+        _opened = SettingsStore.Clone(Settings);
         foreach (var build in Settings.Builds)
         {
             Builds.Add(new BuildEditor(build));
@@ -587,26 +591,47 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Whether a value on the page differs from the saved one. The build picked in the list only says which one is being
+    /// looked at, so on its own it isn't a change.
+    /// </summary>
+    public bool HasUnsavedChanges =>
+        Builds.Any(build => build.Name.Trim() != build.Settings.Name) || !SettingsStore.Same(_opened, Settings);
+
+    /// <summary>
+    /// Asks what to do with unsaved changes, if there are any, before the page is left or the launcher closes. False when
+    /// the player stays, or chose Save and the settings can't be saved: <see cref="Message"/> then says why.
+    /// </summary>
+    public bool CanLeave(Func<UnsavedChoice> ask) =>
+        !HasUnsavedChanges || ask() switch
+        {
+            UnsavedChoice.Save => TrySave(),
+            UnsavedChoice.Discard => true,
+            _ => false,
+        };
+
     [RelayCommand]
-    private void Save()
+    private void Save() => TrySave();
+
+    private bool TrySave()
     {
         if (Builds.GroupBy(build => build.Name.Trim(), StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1 || group.Key.Length == 0))
         {
             Message = "Every build needs its own name";
-            return;
+            return false;
         }
 
         if (Settings.Dlls.Source == DllSource.Local && !Directory.Exists(Settings.Dlls.LocalFolder))
         {
             Message = "The local DLL folder doesn't exist";
-            return;
+            return false;
         }
 
         if (Settings.Backend.UseRemote && !BackendEndpoint.TryParse(Settings.Backend.Remote.Address, out _, out var remoteProblem))
         {
             Message = $"Friend's backend: {remoteProblem}";
             SelectedTab = 2;
-            return;
+            return false;
         }
 
         foreach (var build in Builds)
@@ -619,8 +644,18 @@ public sealed partial class SettingsViewModel : ObservableObject
             Settings.SelectedBuild = SelectedBuild.Settings.Name;
         }
 
-        _host.SaveSettings(Settings);
+        try
+        {
+            _host.SaveSettings(Settings);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Message = $"Couldn't save the settings: {exception.Message}";
+            return false;
+        }
+
         _finished(true);
+        return true;
     }
 
     [RelayCommand]
