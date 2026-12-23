@@ -394,7 +394,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Settings → Builds, Building edits.</summary>
     public static string BuildingEditsHint =>
-        "Letting go of the select or the reset button confirms the edit, from the next time you press Play.";
+        "Letting go of the select or the reset button confirms the edit. Press Save, then Play: a game that is already running doesn't change.";
 
     public bool EditOnRelease
     {
