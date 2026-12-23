@@ -392,6 +392,30 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Settings → Builds, Building edits.</summary>
+    public static string BuildingEditsHint =>
+        "Letting go of the select or the reset button confirms the edit, from the next time you press Play.";
+
+    public bool EditOnRelease
+    {
+        get => Settings.EditOnRelease;
+        set
+        {
+            Settings.EditOnRelease = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool ResetOnRelease
+    {
+        get => Settings.ResetOnRelease;
+        set
+        {
+            Settings.ResetOnRelease = value;
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Settings → Builds, Discord (CoreV2 #467).</summary>
     public bool DiscordRichPresence
     {

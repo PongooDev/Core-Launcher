@@ -714,7 +714,7 @@ public sealed class LauncherHost : IAsyncDisposable
 
         // Decryption (when on, for Arxan builds) runs inside Start and its first run takes a few seconds, so launch off the UI
         // thread; the decryptor marshals its progress to the UI through the Changed event.
-        var gameStart = new GameStart($"Client {login}", build, build.ClientDlls, LaunchArguments.Client(build, backend, login, effectivePassword), false, output, false);
+        var gameStart = new GameStart($"Client {login}", build, build.ClientDlls, LaunchArguments.Client(build, backend, login, effectivePassword, ClientOptions.Switches(settings, build)), false, output, false);
         IDisposable? userPaks = null;
         var session = new ClientSession(login, await Task.Run(() =>
         {

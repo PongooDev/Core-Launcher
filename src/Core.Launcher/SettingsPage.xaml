@@ -146,6 +146,15 @@
                         </Border>
                         <Border Style="{StaticResource Section}">
                             <StackPanel>
+                                <TextBlock Text="BUILDING EDITS" Style="{StaticResource Heading}" />
+                                <CheckBox Style="{StaticResource Switch}" Content="Edit on Release" IsChecked="{Binding EditOnRelease}" FontSize="14" Margin="0,8,0,0" />
+                                <CheckBox Style="{StaticResource Switch}" Content="Reset on Release" IsChecked="{Binding ResetOnRelease}" FontSize="14" Margin="0,8,0,0" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                                           Text="{Binding BuildingEditsHint}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Section}">
+                            <StackPanel>
                                 <TextBlock Text="DISCORD" Style="{StaticResource Heading}" />
                                 <CheckBox Style="{StaticResource Switch}" Content="Show what I'm doing on Discord" IsChecked="{Binding DiscordRichPresence}" FontSize="14" Margin="0,8,0,0" />
                                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"

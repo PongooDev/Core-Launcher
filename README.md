@@ -346,6 +346,8 @@ Settings are saved in `%LOCALAPPDATA%\Core-Launcher\settings.json`, with a copy 
 | Ready timeout | `180` s | `0` waits forever |
 | Download server assets for hosted servers | On | Installs the build's server assets pak before its servers start ([What it does](#what-it-does)); off removes it |
 | Server login | `CoreServer{n}` | `{n}` is the server's number, so each server has its own account |
+| Edit on Release (Builds) | Off | While editing a building piece, letting go of the select button confirms the edit |
+| Reset on Release (Builds) | Off | Pressing the reset button while editing resets the piece, letting go confirms |
 | Show what I'm doing on Discord (Builds) | On | Discord Rich Presence while Discord runs on this PC ([Discord](#discord)) |
 
 Changing the server counts or The Combine, Creative or Party Royale switch while servers run leaves every running server as it is, with its number, mode and card: only a server whose kind went down or off stops, and a new one starts under the lowest number no running server has.

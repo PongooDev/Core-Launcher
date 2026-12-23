@@ -17,8 +17,9 @@ public static class LaunchArguments
     public static string Client(BuildSettings build, int backendPort, string playerName, string? password = null) => Client(build, BackendEndpoint.Local(backendPort), playerName, password);
 
     /// <summary>A client of the backend at <paramref name="backend"/>: this PC's, or a friend's.</summary>
-    public static string Client(BuildSettings build, BackendEndpoint backend, string playerName, string? password = null) =>
-        CommandLine.Join([build.ClientArguments, .. Common(build, build.ClientDlls, backend, playerName, password)]);
+    /// <param name="options">The player's switches for CoreClient.dll (<see cref="ClientOptions.Switches"/>).</param>
+    public static string Client(BuildSettings build, BackendEndpoint backend, string playerName, string? password = null, IReadOnlyList<string>? options = null) =>
+        CommandLine.Join([build.ClientArguments, .. Common(build, build.ClientDlls, backend, playerName, password), .. options ?? []]);
 
     /// <summary>
     /// Switches every server needs, whatever its build's arguments say. -nullrhi: the engine's own null-RHI decision for

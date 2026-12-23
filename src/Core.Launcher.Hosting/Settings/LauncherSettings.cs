@@ -45,6 +45,15 @@ public sealed class LauncherSettings
     public bool ShowEacSplash { get; set; }
 
     /// <summary>
+    /// While editing a building piece, letting go of the select button confirms the edit, whatever the
+    /// game's own Confirm Edit on Release says (<see cref="Processes.ClientOptions"/>). CoreClient.dll does it. Off by default.
+    /// </summary>
+    public bool EditOnRelease { get; set; }
+
+    /// <summary>The same for the reset button: pressing it resets the piece, letting go confirms. Off by default.</summary>
+    public bool ResetOnRelease { get; set; }
+
+    /// <summary>
     /// Decrypts Arxan-packed builds (1.9.1 and up) before launch so Core can hook them, backing the exe up to
     /// <c>&lt;exe&gt;.ORIGINAL.bak</c> first (<see cref="Core.Launcher.Hosting.Builds.BuildDecryptor"/>). Off by default:
     /// it is new and only proven on some builds. A build is decrypted once and later launches use it as it is, so the
