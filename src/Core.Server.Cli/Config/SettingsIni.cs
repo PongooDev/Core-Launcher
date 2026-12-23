@@ -42,7 +42,7 @@ public class SettingsIni
             {
                 File.Move(legacyPath, settingsPath);
             }
-            catch (IOException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 try { File.Copy(legacyPath, settingsPath, true); } catch { }
             }
@@ -177,6 +177,20 @@ public class SettingsIni
         ; Custom data folder for logs and downloads (empty uses %LOCALAPPDATA%\Core-Launcher)
         DataFolder=
         """;
+
+    /// <summary>Saves the settings; returns why it couldn't (a folder only administrators may write to, such as Program Files), or null.</summary>
+    public string? TrySave(string path)
+    {
+        try
+        {
+            Save(path);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return $"Couldn't write {path} ({exception.Message}): move CoreServerHost.exe to a folder of your own, or give its options on the command line (--help).";
+        }
+    }
 
     public void Save(string path)
     {

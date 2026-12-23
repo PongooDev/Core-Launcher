@@ -400,6 +400,28 @@ public sealed class SetupIniTests
     }
 
     [Fact]
+    public void SettingsThatCannotBeWrittenAreAMessageNotACrash()
+    {
+        using var folder = new TempFolder();
+        var path = folder.Combine("settings.ini");
+        var ini = new SettingsIni();
+        ini.PopulateDefaults();
+        Assert.Null(ini.TrySave(path));
+
+        // Writing it is refused with UnauthorizedAccessException, as in Program Files.
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        try
+        {
+            Assert.Throws<UnauthorizedAccessException>(() => ini.Save(path));
+            Assert.Contains("move CoreServerHost.exe", ini.TrySave(path));
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
     public async Task TheServerHostWaitsForThisPcsBackendBeforeItStartsAServer()
     {
         var up = false;

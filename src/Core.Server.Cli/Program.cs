@@ -15,6 +15,7 @@ public static class Program
 
         var iniPath = SettingsIni.ResolveIniPath(AppDomain.CurrentDomain.BaseDirectory);
         var createdNewIni = false;
+        SettingsIni? unsaved = null;
 
         if (!File.Exists(iniPath))
         {
@@ -29,21 +30,19 @@ public static class Program
                 newIni.Set("Server", "BuildPath", autoDetected.Folder);
             }
 
-            newIni.Save(iniPath);
-            createdNewIni = true;
+            createdNewIni = newIni.TrySave(iniPath) is null;
+            unsaved = createdNewIni ? null : newIni;
         }
 
-        var ini = SettingsIni.Load(iniPath);
+        var ini = unsaved ?? SettingsIni.Load(iniPath);
         var config = ServerHostConfig.FromIniAndArgs(ini, args);
 
         // Always update settings.ini with the active configuration (CLI overrides, backfilled settings, etc.)
         config.SyncToIni(ini);
-        try
+        var saveProblem = ini.TrySave(iniPath);
+        if (saveProblem is not null)
         {
-            ini.Save(iniPath);
-        }
-        catch (IOException)
-        {
+            Output.Warn(saveProblem);
         }
 
         if (config.HelpRequested)
@@ -68,7 +67,7 @@ public static class Program
         var detected = config.BuildPath.Length > 0 ? BuildDetector.Detect(config.BuildPath) : null;
         if (detected is null || detected.Version == BuildVersion.Unknown)
         {
-            ShowOnboarding(iniPath, createdNewIni, config.BuildPath);
+            ShowOnboarding(iniPath, createdNewIni, config.BuildPath, saveProblem);
             return 1;
         }
 
@@ -211,7 +210,7 @@ public static class Program
         return 0;
     }
 
-    private static void ShowOnboarding(string iniPath, bool isNew, string currentPath)
+    private static void ShowOnboarding(string iniPath, bool isNew, string currentPath, string? saveProblem)
     {
         ConsoleEx.Clear();
         Logo.Render();
@@ -230,6 +229,16 @@ public static class Program
         }
 
         ConsoleEx.WriteLine();
+        if (saveProblem is not null)
+        {
+            // There is no file to open: say so instead of the steps for it.
+            ConsoleEx.WriteLine(Output.Indent + Theme.Paint($"[!] {saveProblem}", Theme.Warning));
+            ConsoleEx.WriteLine();
+            ConsoleEx.WriteLine(Output.Indent + Theme.Paint("Press any key to exit...", Theme.Muted));
+            ConsoleEx.ReadKey();
+            return;
+        }
+
         ConsoleEx.WriteLine(Output.Indent + Theme.Paint("A configuration file is ready at:", Theme.Dim));
         ConsoleEx.WriteLine(Output.Indent + Theme.Emphasis($"→ {iniPath}", Theme.White));
         ConsoleEx.WriteLine();
