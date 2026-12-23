@@ -142,6 +142,7 @@ Other builds are turned away unless you turn on **Allow unsupported builds** (Se
 - [What it does](#what-it-does)
 - [Updates](#updates)
 - [Settings](#settings)
+- [Your own paks](#your-own-paks)
 - [Logs](#logs)
 - [For developers](#for-developers)
 - [Contributing](#contributing)
@@ -299,6 +300,7 @@ Settings are saved in `%LOCALAPPDATA%\Core-Launcher\settings.json`, with a copy 
 | --- | --- | --- |
 | Player name | | Client login (`-AUTH_LOGIN`) |
 | Builds | | Folder, executable, client and server arguments, `-httpproxy`, and which DLLs the client and servers load |
+| Your paks (per game version, Builds) | None | Your own `.pak` files for that version, each on or off ([Your own paks](#your-own-paks)) |
 | Allow unsupported builds | Off | Gives builds Core doesn't support Core's defaults and lets them play and host (with a warning); builds whose Core options you set by hand are left alone. Supported and in-progress builds don't need it |
 | DLLs | Latest `PongooDev/CoreV2` release | Or a local folder with `Core.dll`, `CoreClient.dll`, `CoreRedirect.dll` |
 | Backend | Installed by the launcher | Or your own Core-Backend folder, or one that is already running |
@@ -324,6 +326,17 @@ Settings are saved in `%LOCALAPPDATA%\Core-Launcher\settings.json`, with a copy 
 Changing the server counts or The Combine, Creative or Party Royale switch while servers run leaves every running server as it is, with its number, mode and card: only a server whose kind went down or off stops, and a new one starts under the lowest number no running server has.
 
 The launcher adds `-AUTH_LOGIN`, `-AUTH_PASSWORD` and `-AUTH_TYPE=epic` itself. It adds `-httpproxy=127.0.0.1:<port>` when the build uses it, `-CoreBackend=http://127.0.0.1:<port>` for processes that load `CoreRedirect.dll` (both with the friend's address instead when you play on a friend's backend), `-McpRegion=` for servers (the region they host: the first of the backend's **Server Regions**, on its admin panel's Matchmaking page, or `NA` when none is ticked; a friend's backend gives its own, and a build whose server arguments name a region other than NA keeps it), and `-nullrhi -unattended` for servers (no renderer, and engine message boxes are logged instead of waiting for a click, as dedicated servers run). The shipping exe drops any switch missing from its command line whitelist, `-nullrhi` included, so before a build's first server starts the launcher patches its exe the way Reboot Launcher does: four client-only switches in the whitelist become `-log -nosplash -nosound -nullrhi`. Core's server makes the same change in memory, so an exe the launcher can't write to still works. Battle Royale servers also get `-CoreMode=BattleRoyale`: Core takes the map and playlist from the build itself and registers the server with Core-Backend's matchmaking. The Combine's server (10.40 and later) gets `-CoreMap=/Game/Athena/Maps/Crucible/Athena_Crucible?playlistId=997` too: Core starts it on that map and registers it for The Combine alone, and every other server excludes The Combine. The Creative server (12.00 and later) gets `-CoreMap=/Game/Creative/Maps/Creative_NoApollo_Terrain?playlist=Playlist_PlaygroundV2`: Core starts it on that map and registers it for Creative alone (CoreV2 #1109). The Party Royale server (12.50 and later) gets `-CoreMap=/Game/Athena/Apollo/Maps/Special/Papaya/Apollo_Papaya?playlist=Playlist_Papaya`: Core starts it on that island and registers it for Party Royale's playlists alone, and every other server excludes them.
+
+### Your own paks
+
+Settings → Builds → **Your paks** adds your own `.pak` files (custom skins and so on) to the build picked on the left: **Add paks** copies them, the switch turns one on or off, **Remove** deletes the launcher's copy, and **Open the folder** shows the copies. A change counts from the game's next start. If two paks change the same thing, the lower one in the list wins.
+
+- **Only add files you trust; other players don't see your paks unless they have them too.** The launcher downloads, uploads and shares none.
+- The file has to be a pak this game version can read. The launcher says what is wrong when it isn't one, is cut off or damaged, is encrypted, or was made for a newer version.
+- Copies are kept in `%LOCALAPPDATA%\Core-Launcher\UserPaks`, a folder per game version. The files you added them from aren't changed or moved.
+- While your game runs, the paks that are on are in the build's `FortniteGame\Content\Paks\CoreUserPaks` (links to the copies, or copies when the build is on another drive). The launcher takes them away when the game closes, or at its next start after a crash, and touches no other file there.
+- Game servers don't need them. On 8.40 and later a server leaves them out; before 8.40 the engine loads everything in that folder, so a server that starts while your game is open loads them too.
+- With no pak turned on, the game starts exactly as without this feature.
 
 ### Buying V-Bucks on 7.00 and later
 

@@ -127,6 +127,7 @@
                                 </Border>
                             </StackPanel>
                         </Grid>
+                        <local:UserPaksPanel DataContext="{Binding UserPaks}" Visibility="{Binding DataContext.HasBuild, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}" />
                         <Border Style="{StaticResource Section}">
                             <StackPanel>
                                 <TextBlock Text="UNSUPPORTED BUILDS" Style="{StaticResource Heading}" />

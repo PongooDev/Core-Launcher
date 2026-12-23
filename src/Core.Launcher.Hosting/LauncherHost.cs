@@ -6,6 +6,7 @@ using Core.Launcher.Hosting.Discord;
 using Core.Launcher.Hosting.Dlls;
 using Core.Launcher.Hosting.Logging;
 using Core.Launcher.Hosting.Native;
+using Core.Launcher.Hosting.Paks;
 using Core.Launcher.Hosting.Processes;
 using Core.Launcher.Hosting.Servers;
 using Core.Launcher.Hosting.Settings;
@@ -79,6 +80,7 @@ public sealed class LauncherHost : IAsyncDisposable
         Backend = new BackendHost(_job, BackendLog, Log);
         _decryptor = new BuildDecryptor(Log.Write);
         _launcher = new GameLauncher(_job, Dlls, paths, Log, _decryptor);
+        UserPaks = new UserPaks(paths.UserPaks, Log.Write);
         ServerAssets = new ServerAssets(_http, paths.ServerAssets, Log.Write);
         _starter = new ServerStarter(this);
         Servers = new ServerPool(_starter, Log, TimeProvider.System);
@@ -130,6 +132,9 @@ public sealed class LauncherHost : IAsyncDisposable
 
     /// <summary>The player's Discord activity (CoreV2 #467); the app starts it with its window.</summary>
     public RichPresence RichPresence { get; }
+
+    /// <summary>The player's own paks per game version, in a build only while its client runs.</summary>
+    public UserPaks UserPaks { get; }
 
     /// <summary>The hosted build's server assets pak (Core-ServerAssets), checked before its first server starts.</summary>
     public ServerAssets ServerAssets { get; }
@@ -227,6 +232,7 @@ public sealed class LauncherHost : IAsyncDisposable
         Log.Write($"Core Launcher {Updater.Current.ToString(3)}, data in {Paths.Root}");
         LauncherUpdater.CleanUp(Updater.Executable);
         Dlls.CleanUp();
+        UserPaks.TakeAwayLeftovers();
         _started = true;
         Apply(Settings, previous: null);
         Servers.StartTimer();
@@ -709,7 +715,24 @@ public sealed class LauncherHost : IAsyncDisposable
         // Decryption (when on, for Arxan builds) runs inside Start and its first run takes a few seconds, so launch off the UI
         // thread; the decryptor marshals its progress to the UI through the Changed event.
         var gameStart = new GameStart($"Client {login}", build, build.ClientDlls, LaunchArguments.Client(build, backend, login, effectivePassword), false, output, false);
-        var session = new ClientSession(login, await Task.Run(() => _launcher.Start(gameStart)));
+        IDisposable? userPaks = null;
+        var session = new ClientSession(login, await Task.Run(() =>
+        {
+            userPaks = UserPaks.Place(build, line =>
+            {
+                Log.Write(line);
+                output.Write($"(launcher) {line}");
+            });
+            try
+            {
+                return _launcher.Start(gameStart);
+            }
+            catch
+            {
+                userPaks?.Dispose();
+                throw;
+            }
+        }));
         lock (_gate)
         {
             _clients.Add(session);
@@ -719,6 +742,7 @@ public sealed class LauncherHost : IAsyncDisposable
         _ = session.Game.Finished.ContinueWith(_ =>
         {
             session.Game.Dispose();
+            userPaks?.Dispose();
             lock (_gate)
             {
                 _clients.Remove(session);
@@ -1038,6 +1062,7 @@ public sealed class LauncherHost : IAsyncDisposable
         _region.Dispose();
         _http.Dispose();
         _job.Dispose();
+        UserPaks.TakeAwayLeftovers(gamesEnded: true);
         Log.Write("Stopped");
         Log.Dispose();
         BackendLog.Dispose();
@@ -1268,6 +1293,7 @@ public sealed class LauncherHost : IAsyncDisposable
 
             WarnAboutSupport(build, output);
             WriteServerConfig();
+            host.UserPaks.TakeAwayLeftovers();
             return host._launcher.Start(new GameStart($"Server {instance}", build, build.ServerDlls, arguments, true, output, false));
         }
 

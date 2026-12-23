@@ -333,6 +333,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasBuild))]
     public partial BuildEditor? SelectedBuild { get; set; }
 
+    /// <summary>The selected build's "Your paks" list (<see cref="UserPaksViewModel"/>).</summary>
+    [ObservableProperty]
+    public partial UserPaksViewModel? UserPaks { get; set; }
+
+    partial void OnSelectedBuildChanged(BuildEditor? value) => UserPaks = value is null ? null : new UserPaksViewModel(_host.UserPaks, value.Settings);
+
     [ObservableProperty]
     public partial string Message { get; set; } = "";
 

@@ -65,6 +65,16 @@ public static class Snapshots
                     Settle(content, 1180, 820);
                     Save(content, Path.Combine(folder, $"settings-tab{tab}.png"), 1180, 820);
                 }
+
+                // Your paks sits below the first tab's fold, at both sizes.
+                settings.SelectedTab = 0;
+                foreach (var (suffix, width, height) in Sizes)
+                {
+                    Settle(content, width, height);
+                    Descendants<UserPaksPanel>(content).FirstOrDefault()?.BringIntoView();
+                    Settle(content, width, height);
+                    Save(content, Path.Combine(folder, $"settings-paks{suffix}.png"), width, height);
+                }
             }
         }
 

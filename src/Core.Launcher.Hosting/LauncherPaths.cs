@@ -30,6 +30,9 @@ public sealed class LauncherPaths
     /// <summary>Core-ServerAssets' last good manifest (<see cref="Components.ServerAssets"/>).</summary>
     public string ServerAssets => Path.Combine(Root, "ServerAssets");
 
+    /// <summary>The player's own paks, a folder per game version (<see cref="Paks.UserPaks"/>).</summary>
+    public string UserPaks => Path.Combine(Root, "UserPaks");
+
     public string Logs => Path.Combine(Root, "Logs");
 
     public string CoreLogs => Path.Combine(Logs, "Core");

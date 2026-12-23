@@ -28,7 +28,8 @@ is the CoreV2 checkout's path with `\` and `:` turned into `-`. Read it; **never
   (section 4). Don't wait for the owner to test first. Docs-only changes (README, `AGENTS.md`, `docs/`, `.claude/`)
   don't need a release.
 - **The game's files are the player's.** The launcher may only write what it already writes into a build (the server
-  assets pak and sig, the config pak, the command-line whitelist patch). Static exe decryption stays one toggle,
+  assets pak and sig, the config pak, the command-line whitelist patch, and the player's own paks in
+  `Content\Paks\CoreUserPaks` while a client runs). Static exe decryption stays one toggle,
   **off by default**, and must back up the original exe before writing; it is hidden and forced off for now.
 - **Players' safety first.** Downloads are checked by size and SHA-256 before they are moved into place; the
   manifest is refused whole if any entry points outside Core-ServerAssets' releases. Keep it that way.
@@ -70,6 +71,7 @@ issues. Subagents report back instead of doing those. A new build's promotion (`
 | `src/Core.Launcher.Hosting/Backend/` | running or connecting to Core-Backend, auth, regions, local certificate trust |
 | `src/Core.Launcher.Hosting/Components/` | downloads and updates: Core-Backend package, Node runtime, Core DLLs, `ServerAssets.cs` (manifest, pak + sig), `LauncherUpdater` |
 | `src/Core.Launcher.Hosting/Processes/` | starting game processes suspended with the DLLs queued, command lines, `ServerConfig`, `ConfigPak` (6.20+ config pak), `PurchaseFlowConfig` |
+| `src/Core.Launcher.Hosting/Paks/` | the player's own paks: `PakFile` (checks a file), `UserPaks` (the list per version, putting them in a build and taking them away) |
 | `src/Core.Launcher.Hosting/Servers/` | the server pool, plan, demand, backend sessions |
 | `src/Core.Launcher.Hosting/Settings/`, `Logging/`, `Native/`, `Discord/`, `Dlls/` | settings, logs, Win32 interop, Rich Presence, DLL store |
 | `src/Core.Server.Cli/` | `CoreServerHost.exe` |
