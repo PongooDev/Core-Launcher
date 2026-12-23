@@ -95,17 +95,13 @@ public sealed class GameServerStarter : IServerStarter
             return assets;
         }
 
-        var isLocal = IsLoopback(_endpoint.Host);
-        if (isLocal)
-        {
-            return null;
-        }
-
+        // This PC's backend too: a server that starts before it (both started with Windows, the backend restarting) can't
+        // log in, and holds the slots after it back until its ready timeout.
         return _sessions.Access(_endpoint) switch
         {
             HostingAccess.Allowed => null,
             HostingAccess.Refused => $"Backend {_endpoint} refused this PC: add this PC's IP under Settings → Trusted Hosting IPs in their admin panel",
-            _ => $"Connecting to {_endpoint}...",
+            _ => IsLoopback(_endpoint.Host) ? $"Waiting for Core-Backend at {_endpoint}: start it, or set BackendUrl in settings.ini" : $"Connecting to {_endpoint}...",
         };
     }
 

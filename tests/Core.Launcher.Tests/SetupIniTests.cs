@@ -399,6 +399,32 @@ public sealed class SetupIniTests
         Assert.True(starter.HostsBattleRoyale(1));
     }
 
+    [Fact]
+    public async Task TheServerHostWaitsForThisPcsBackendBeforeItStartsAServer()
+    {
+        var up = false;
+        using var sessions = new Core.Launcher.Hosting.Servers.BackendSessions(new HttpClient(new Backend(() => up)), TimeProvider.System);
+        var endpoint = new Core.Launcher.Hosting.Backend.BackendEndpoint("127.0.0.1", 5711);
+        var config = new ServerHostConfig { AllowUnsupportedBuilds = true };
+        var build = Core.Launcher.Hosting.Builds.KnownBuilds.Create(@"C:\Build", new(0, 0, 0, 13649278, "++Fortnite+Release-13.00"), false);
+        var starter = new Core.Server.Cli.Hosting.GameServerStarter(config, build, endpoint, null!, config.ResolvePaths(), sessions,
+            new Core.Launcher.Hosting.Logging.LogChannel("Test"));
+
+        await sessions.RefreshAsync(endpoint, TestContext.Current.CancellationToken);
+        Assert.Contains("Waiting for Core-Backend at 127.0.0.1:5711", starter.Blocker());
+
+        up = true;
+        await sessions.RefreshAsync(endpoint, TestContext.Current.CancellationToken);
+        Assert.Null(starter.Blocker());
+    }
+
+    private sealed class Backend(Func<bool> up) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => up()
+            ? Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("[]") })
+            : throw new HttpRequestException("connection refused");
+    }
+
     private sealed class FakeStarter : Core.Launcher.Hosting.Servers.IServerStarter
     {
         public string? Blocker() => null;
