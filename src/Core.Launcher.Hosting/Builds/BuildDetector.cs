@@ -20,7 +20,14 @@ public static class BuildDetector
     /// (windows-13.00\13.00-CL-13649278\Fortnite). Shared builds often lack Build.version, so the version also comes from
     /// Cloud\cloudcontent.json, Cloud\BuildInfo.ini, the build string in the exe, or a "CL-&lt;n&gt;" folder name.
     /// </summary>
-    public static DetectedBuild? Detect(string picked)
+    public static DetectedBuild? Detect(string picked) => Detect(picked, packed: true);
+
+    /// <summary>A build in or around a folder nobody picked (CoreServerHost's first start): without the look two levels down,
+    /// so it doesn't choose one that isn't next to it.</summary>
+    public static DetectedBuild? Nearby(string folder) =>
+        Detect(folder, packed: false) ?? Detect(Path.GetDirectoryName(folder) ?? "", packed: false);
+
+    private static DetectedBuild? Detect(string picked, bool packed)
     {
         if (string.IsNullOrWhiteSpace(picked) || !Directory.Exists(picked))
         {
@@ -31,14 +38,19 @@ public static class BuildDetector
         var root = Candidates(folder).FirstOrDefault(IsBuild);
         if (root is null)
         {
-            // A folder of several builds isn't a pick of one of them.
-            var packed = Children(folder).Select(child => Path.Combine(child, "Fortnite")).Where(IsBuild).Take(2).ToList();
-            if (packed.Count != 1)
+            if (!packed)
             {
                 return null;
             }
 
-            root = packed[0];
+            // A folder of several builds isn't a pick of one of them.
+            var builds = Children(folder).Select(child => Path.Combine(child, "Fortnite")).Where(IsBuild).Take(2).ToList();
+            if (builds.Count != 1)
+            {
+                return null;
+            }
+
+            root = builds[0];
         }
 
         var executable = Path.Combine(root, ClientExecutable);

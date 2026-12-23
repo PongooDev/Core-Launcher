@@ -121,6 +121,22 @@ public sealed class BuildDetectorTests
     }
 
     [Fact]
+    public void TheServerHostsOwnSearchOnlyTakesABuildNextToIt()
+    {
+        using var folder = new TempFolder();
+        var packed = SharedBuild(folder, Path.Combine("Games", "13.00-CL-13649278", "Fortnite"));
+        var host = Directory.CreateDirectory(folder.Combine("Games", "CoreServerHost")).FullName;
+
+        // Picked by a person it is found; the host, started beside it or above it, doesn't choose it by itself.
+        Assert.Equal(packed, BuildDetector.Detect(folder.Combine("Games"))?.Folder);
+        Assert.Null(BuildDetector.Nearby(host));
+        Assert.Null(BuildDetector.Nearby(folder.Combine("Games")));
+
+        var beside = SharedBuild(folder, Path.Combine("Games", "13.20-CL-13777676"));
+        Assert.Equal(beside, BuildDetector.Nearby(host)?.Folder);
+    }
+
+    [Fact]
     public void ABuildWithNoVersionAnywhereIsStillFound()
     {
         using var folder = new TempFolder();

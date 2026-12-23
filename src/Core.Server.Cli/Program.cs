@@ -23,8 +23,7 @@ public static class Program
             newIni.PopulateDefaults();
 
             // Try to auto-detect any Fortnite build nearby to help the user
-            var autoDetected = BuildDetector.Detect(Environment.CurrentDirectory)
-                               ?? BuildDetector.Detect(Path.GetDirectoryName(Environment.CurrentDirectory) ?? "");
+            var autoDetected = BuildDetector.Nearby(Environment.CurrentDirectory);
             if (autoDetected is not null && autoDetected.Version != BuildVersion.Unknown)
             {
                 newIni.Set("Server", "BuildPath", autoDetected.Folder);
