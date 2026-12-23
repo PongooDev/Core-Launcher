@@ -165,7 +165,7 @@ Once a client is running, **Launch another client** on Home starts one more with
 
 The sidebar's **Admin panel** opens Core-Backend's admin panel in your browser (while the backend is running).
 
-**Home** says in one line whether you can play, and when something is wrong it offers the fix (for example "Use the running backend" when another program has the backend's port). **Servers** shows each hosted server and lets you change how many run, **Islands** exports and imports your Creative islands ([Sharing Creative islands](#sharing-creative-islands)), **Logs** has every log with Copy, Open logs folder, Wrap lines and Jump to newest, and **Settings** holds the rest, with **Copy diagnostics** and **Report a bug** on About. The window reopens at the size and maximized state it was closed at.
+**Home** says in one line whether you can play, and when something is wrong it offers the fix (for example "Use the running backend" when another program has the backend's port). **Servers** shows each hosted server and lets you change how many run, **Islands** exports and imports your Creative islands ([Sharing Creative islands](#sharing-creative-islands)), **Move profile** takes your progress and items between a friend's backend and yours ([Moving your profile](#moving-your-profile)), **Logs** has every log with Copy, Open logs folder, Wrap lines and Jump to newest, and **Settings** holds the rest, with **Copy diagnostics** and **Report a bug** on About. The window reopens at the size and maximized state it was closed at.
 
 Everything goes in `%LOCALAPPDATA%\Core-Launcher`; nothing is installed system-wide.
 
@@ -245,6 +245,31 @@ the launcher's managed backend updates itself).
 
 Core doesn't check passwords, so anyone who can reach a host's backend can log in with any name: hosts should only
 share the address with people they trust.
+
+## Moving your profile
+
+Played on a friend's backend and want that progress on your own, or the other way round? Use the **Move profile** page.
+Your own backend has to be running (Home's **Play on** set to this PC's backend), and both backends need a Core-Backend
+version with this feature; an older one gets you a message saying so.
+
+1. Enter your friend's address (or pick a saved friend), your account and password there, and your account and password
+   on your own backend.
+2. Press **Get my profile from my friend** to bring it to your own backend, or **Send my profile to my friend** to
+   bring your own there. The launcher first asks whether to **Replace** the profile on the receiving side: profiles are
+   never merged.
+3. Your friend gets the request in their launcher's **Move profile** page and in their admin panel's **Friends** page,
+   and allows or refuses it. If your account there has no password, tell them the code your launcher shows: they need it
+   to allow the request. A request waits 30 minutes, and a yes is good for one move within 10 minutes.
+4. After the yes the launcher does the rest. Keep it open, and Fortnite closed: a profile isn't moved while its account
+   is in the game or was in the last two minutes.
+
+Your levels, items, cosmetics, V-Bucks, Battle Pass, quests, Save the World progress and storm shields, match stats and
+the game settings the backend keeps are moved. Your name, password, email, friends, codes, purchase receipts and bans
+aren't, and Creative islands have [their own page](#sharing-creative-islands). Items the receiving backend doesn't know
+are left out, and the launcher says how many.
+
+What was replaced is backed up first, the newest three each: press **Restore** on the Move profile page for your own
+backend; on a friend's backend the host restores it in the admin panel's **Friends** page.
 
 ## Sharing Creative islands
 

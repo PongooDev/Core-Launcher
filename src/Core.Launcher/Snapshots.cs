@@ -18,6 +18,7 @@ public static class Snapshots
         (LauncherPage.Home, "home"),
         (LauncherPage.Servers, "servers"),
         (LauncherPage.Islands, "islands"),
+        (LauncherPage.Profile, "profile"),
         (LauncherPage.Logs, "logs"),
         (LauncherPage.Settings, "settings"),
     ];
@@ -88,6 +89,14 @@ public static class Snapshots
                 Settle(content, width, height);
                 Save(content, Path.Combine(folder, $"servers-hosting{suffix}.png"), width, height);
             }
+
+            model.CurrentPage = LauncherPage.Profile;
+            // A list filled while it is hidden isn't laid out when it shows without a window: show the page's lists first.
+            model.Profile.HasBackups = true;
+            Settle(content, 1180, 1120);
+            model.Profile.ShowPreview();
+            Settle(content, 1180, 1120);
+            Save(content, Path.Combine(folder, "profile-moving.png"), 1180, 1120);
         }
     }
 

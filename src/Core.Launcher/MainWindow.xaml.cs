@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         model.PromptLogin = (suggestion, validate) => LoginPrompt.Ask(this, suggestion, validate, _model.RegisterUrl);
         model.Islands.PickSaveFile = PickIslandSaveFile;
         model.Islands.PickOpenFile = PickIslandOpenFile;
+        model.Profile.ConfirmReplace = (question, message) => ReplaceProfilePrompt.Ask(this, question, message);
         Loaded += OnLoaded;
     }
 

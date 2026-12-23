@@ -25,6 +25,7 @@ public enum LauncherPage
     Home,
     Servers,
     Islands,
+    Profile,
     Logs,
     Settings,
 }
@@ -41,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private readonly LauncherHost _host;
     private readonly DispatcherTimer _clock;
+    private readonly DispatcherTimer _hostedRequests;
     private readonly Dictionary<int, ServerState> _lastSlots = [];
     private BackendState? _lastBackend;
     private string? _localHttpsChecked;
@@ -67,6 +69,9 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Islands = new IslandsViewModel(host, Toast);
+        Profile = new ProfileTransferViewModel(() => host.Backend.LocalEndpoint, () => host.Settings, Toast, line => host.Log.Write(line));
+        _hostedRequests = new DispatcherTimer(TimeSpan.FromSeconds(15), DispatcherPriority.Background, (_, _) => _ = Profile.CheckHostedAsync(), Dispatcher.CurrentDispatcher);
+        _hostedRequests.Start();
         HasActivity = Activity.Count > 0;
         host.Log.LineWritten += (_, line) => Application.Current?.Dispatcher.BeginInvoke(() => AddActivity(line));
         host.Changed += QueueRefresh;
@@ -86,16 +91,22 @@ public sealed partial class MainViewModel : ObservableObject
         if (minimized)
         {
             _clock.Stop();
+            _hostedRequests.Stop();
         }
         else if (!_clock.IsEnabled)
         {
             _clock.Start();
+            _hostedRequests.Start();
+            _ = Profile.CheckHostedAsync();
             Refresh();
         }
     }
 
     /// <summary>The Islands page: the player's Creative islands, exported to and imported from files (Core-Launcher #21).</summary>
     public IslandsViewModel Islands { get; }
+
+    /// <summary>The Move profile page: the player's profile taken from a friend's backend or brought there, and the requests of players here.</summary>
+    public ProfileTransferViewModel Profile { get; }
 
     public string Version => $"v{_host.Updater.Current.ToString(3)}";
 
@@ -954,6 +965,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (newValue == LauncherPage.Islands)
         {
             _ = Islands.RefreshAsync();
+        }
+
+        if (newValue == LauncherPage.Profile)
+        {
+            _ = Profile.OpenAsync();
         }
 
         if (oldValue == LauncherPage.Settings)

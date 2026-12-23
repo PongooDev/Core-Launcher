@@ -57,6 +57,8 @@
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers}" />
                     <RadioButton Style="{StaticResource NavItem}" Tag="&#xE909;" Content="Islands"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Islands}" />
+                    <RadioButton Style="{StaticResource NavItem}" Tag="&#xE8AB;" Content="{Binding Profile.NavText}"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Profile}" />
                     <RadioButton Style="{StaticResource NavItem}" Tag="&#xE9F9;" Content="Logs"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs}" />
                     <RadioButton Style="{StaticResource NavItem}" Tag="&#xE713;" Content="Settings"
@@ -88,6 +90,8 @@
                 <local:ServersPage Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers}" />
                 <local:IslandsPage DataContext="{Binding Islands}"
                                    Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Islands}" />
+                <local:ProfileTransferPage DataContext="{Binding Profile}"
+                                   Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Profile}" />
                 <local:LogsPage Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs}" />
                 <local:SettingsPage DataContext="{Binding Settings}"
                                     Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Settings}" />
