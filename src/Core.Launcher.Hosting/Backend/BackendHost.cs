@@ -173,10 +173,34 @@ public sealed partial class BackendHost : IAsyncDisposable
                 return;
             }
 
+            // The last run's failure goes before this one starts: WaitReadyAsync, called right after this, gave up on it.
+            State = BackendState.Starting;
+            Error = null;
             _stop = new CancellationTokenSource();
             var target = _target;
             var token = _stop.Token;
-            _run = Task.Run(() => target.Start ? SuperviseAsync(target, token) : WatchAsync(target, token));
+            _run = Task.Run(() => RunAsync(target, token));
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Runs the target until it is stopped or fails. Never throws: a run that did left "Starting…" up for good, and
+    /// <see cref="StopAsync"/>, which waits for it, threw at every restart and as the launcher closed.
+    /// </summary>
+    private async Task RunAsync(BackendTarget target, CancellationToken stop)
+    {
+        try
+        {
+            await (target.Start ? SuperviseAsync(target, stop) : WatchAsync(target, stop));
+        }
+        catch (Exception exception)
+        {
+            _log.Write($"Backend: {exception}");
+            ProcessId = null;
+            Port = null;
+            Fail($"Couldn't run Core-Backend: {exception.Message}");
         }
     }
 
@@ -523,6 +547,11 @@ public sealed partial class BackendHost : IAsyncDisposable
         if (target.Problem is not null)
         {
             return target.Problem;
+        }
+
+        if (string.IsNullOrWhiteSpace(target.Node))
+        {
+            return "Node.js isn't set (Settings → Backend): enter node, or the path of node.exe";
         }
 
         if (target.Folder.Length == 0)

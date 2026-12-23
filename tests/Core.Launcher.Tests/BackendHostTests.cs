@@ -174,6 +174,45 @@ public sealed class BackendHostTests
     }
 
     [Fact]
+    public async Task AStartAfterAFailureIsWaitedForInsteadOfReportingTheOldFailure()
+    {
+        using var job = new JobObject();
+        using var output = new LogChannel("Backend");
+        using var log = new LogChannel("Launcher");
+        await using var host = new BackendHost(job, output, log);
+        host.Configure(new BackendTarget(true, "", "", "", 5711, "Core-Backend isn't installed yet"));
+        host.Start();
+        Assert.True(await WaitForAsync(() => !host.Running, TimeSpan.FromSeconds(10)));
+        Assert.Equal(BackendState.Failed, host.State);
+
+        using var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        host.Configure(BackendTarget.Running(((System.Net.IPEndPoint)listener.LocalEndpoint).Port));
+        host.Start();
+
+        Assert.True(await host.WaitReadyAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), host.Error);
+        Assert.Null(host.Error);
+    }
+
+    [Fact]
+    public async Task ABackendWithoutANodePathFailsWithTheReasonAndCanStillBeStopped()
+    {
+        using var backend = FakeBackend("");
+        using var job = new JobObject();
+        using var output = new LogChannel("Backend");
+        using var log = new LogChannel("Launcher");
+        var host = new BackendHost(job, output, log);
+        host.Configure(new BackendTarget(true, "", backend.Path, backend.Combine("data"), 5711));
+        host.Start();
+        Assert.True(await WaitForAsync(() => !host.Running, TimeSpan.FromSeconds(10)));
+
+        Assert.Equal(BackendState.Failed, host.State);
+        Assert.Contains("Node.js isn't set", host.Error);
+        await host.StopAsync();
+        await host.DisposeAsync();
+    }
+
+    [Fact]
     public async Task APortInUseNamesTheProgramListeningOnIt()
     {
         var node = NodeOnPath() ?? "";
