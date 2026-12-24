@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Core.Launcher.Hosting.Components;
 using Core.Launcher.Hosting.Dlls;
 using Core.Launcher.Hosting.Settings;
 
@@ -735,6 +736,34 @@ public static partial class KnownBuilds
         BuildSupport.InProgress => InProgressWarning(build.Changelist),
         _ => UnsupportedWarning(build.Name),
     };
+
+    /// <summary>
+    /// Whether this copy of the build came without Save the World, whose content is pakchunk11 from 13.00 on (12.x and
+    /// older are not checked). Its server starts and the mission select screen opens, but no mission's map loads
+    /// (Core-Backend #585). CoreV2 looks for the same files (FPakPlatformFile::MountUnrequestedPaks).
+    /// </summary>
+    public static bool LacksSaveTheWorld(BuildSettings build)
+    {
+        var paks = ServerAssets.PaksFolder(build.Path);
+        if (build.Changelist < Fortnite1300 || !IsKnown(build.Changelist) || !Directory.Exists(paks))
+        {
+            return false;
+        }
+
+        try
+        {
+            return !Directory.EnumerateFiles(paks, "pakchunk11*.pak", SearchOption.AllDirectories)
+                .Any(path => Path.GetFileName(path)["pakchunk11".Length] is '-' or '_');
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The warning for a Save the World server on <see cref="LacksSaveTheWorld"/>; the server starts anyway.</summary>
+    public static string SaveTheWorldMissing(BuildSettings build) =>
+        $"This copy of {build.Name} has no Save the World (no pakchunk11 in FortniteGame\\Content\\Paks), so its missions can't start. You need a complete copy of the build. Battle Royale is not affected.";
 
     public static BuildSettings Create(string folder, BuildVersion version, bool allowUnsupported)
     {

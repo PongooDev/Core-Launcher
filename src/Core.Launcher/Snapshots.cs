@@ -4,6 +4,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Core.Launcher.Hosting.Builds;
+using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher;
 
@@ -98,6 +100,10 @@ public static class Snapshots
                 Settle(content, width, height);
                 Save(content, Path.Combine(folder, $"servers-hosting{suffix}.png"), width, height);
             }
+
+            model.SaveTheWorldWarning = KnownBuilds.SaveTheWorldMissing(new BuildSettings { Name = KnownBuilds.NameOf(KnownBuilds.Fortnite1340)! });
+            Settle(content, Sizes[0].Width, Sizes[0].Height);
+            Save(content, Path.Combine(folder, "servers-no-save-the-world.png"), Sizes[0].Width, Sizes[0].Height);
 
             model.CurrentPage = LauncherPage.Profile;
             // A list filled while it is hidden isn't laid out when it shows without a window: show the page's lists first.

@@ -1294,6 +1294,12 @@ public sealed class LauncherHost : IAsyncDisposable
             }
 
             WarnAboutSupport(build, output);
+            if (!battleRoyale && KnownBuilds.LacksSaveTheWorld(build))
+            {
+                output.Write($"(launcher) {KnownBuilds.SaveTheWorldMissing(build)}");
+                host.Log.Write($"Server {instance}: {KnownBuilds.SaveTheWorldMissing(build)}");
+            }
+
             WriteServerConfig();
             host.UserPaks.TakeAwayLeftovers();
             return host._launcher.Start(new GameStart($"Server {instance}", build, build.ServerDlls, arguments, true, output, false));

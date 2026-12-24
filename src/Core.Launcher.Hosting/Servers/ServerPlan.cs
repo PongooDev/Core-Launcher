@@ -55,6 +55,15 @@ public static class ServerPlan
         return plan;
     }
 
+    /// <summary>The warning for the first build planned to host Save the World without having it (<see cref="KnownBuilds.LacksSaveTheWorld"/>); null when there is none.</summary>
+    public static string? SaveTheWorldWarning(LauncherSettings settings)
+    {
+        var names = For(settings).Where(entry => !entry.BattleRoyale).Select(entry => entry.Build).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return settings.Builds.FirstOrDefault(build => names.Contains(build.Name) && KnownBuilds.LacksSaveTheWorld(build)) is { } lacking
+            ? KnownBuilds.SaveTheWorldMissing(lacking)
+            : null;
+    }
+
     /// <summary>
     /// The build players waiting for <paramref name="demand"/> need a server of: the first build in the settings with
     /// that changelist that can host. Null when there is none, so the demand is left to other PCs.

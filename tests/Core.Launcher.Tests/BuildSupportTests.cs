@@ -3,13 +3,47 @@ using System.Net.Sockets;
 using System.Text.Json;
 using Core.Launcher.Hosting;
 using Core.Launcher.Hosting.Builds;
+using Core.Launcher.Hosting.Components;
 using Core.Launcher.Hosting.Dlls;
+using Core.Launcher.Hosting.Servers;
 using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher.Tests;
 
 public sealed class BuildSupportTests
 {
+    [Theory]
+    [InlineData(KnownBuilds.Fortnite1340, "", true)] // Core-Backend #585: a Battle Royale only copy
+    [InlineData(KnownBuilds.Fortnite1340, "pakchunk11-WindowsClient.sig", true)]
+    [InlineData(KnownBuilds.Fortnite1340, "pakchunk110-WindowsClient.pak", true)]
+    [InlineData(KnownBuilds.Fortnite1340, "pakchunk11-WindowsClient.pak", false)]
+    [InlineData(KnownBuilds.Fortnite1300, "pakchunk11_s1-WindowsClient.pak", false)]
+    [InlineData(KnownBuilds.Fortnite1300, "", true)]
+    [InlineData(KnownBuilds.Fortnite1261, "", false)] // older builds aren't checked
+    public void ACopyWithoutSaveTheWorldIsTold(int changelist, string pak, bool lacks)
+    {
+        using var folder = new TempFolder();
+        var build = new BuildSettings { Name = "Fortnite", Path = folder.Path, Changelist = changelist };
+        Assert.False(KnownBuilds.LacksSaveTheWorld(build)); // no Paks folder: nothing to say about it
+
+        var paks = Directory.CreateDirectory(ServerAssets.PaksFolder(folder.Path)).FullName;
+        foreach (var name in new[] { "pakchunk0-WindowsClient.pak", "pakchunk10-WindowsClient.pak", pak }.Where(name => name.Length > 0))
+        {
+            File.WriteAllText(Path.Combine(paks, name), "");
+        }
+
+        Assert.Equal(lacks, KnownBuilds.LacksSaveTheWorld(build));
+        Assert.Contains("complete copy", KnownBuilds.SaveTheWorldMissing(build), StringComparison.Ordinal);
+
+        // Only for a server that hosts Save the World.
+        var settings = new LauncherSettings { Builds = [build], SelectedBuild = build.Name };
+        settings.Servers.BattleRoyaleInstances = 2;
+        settings.Servers.Instances = 1;
+        Assert.Equal(lacks, ServerPlan.SaveTheWorldWarning(settings) is not null);
+        settings.Servers.Instances = 0;
+        Assert.Null(ServerPlan.SaveTheWorldWarning(settings));
+    }
+
     private static readonly BuildVersion Fortnite11 = new(4, 16, 0, KnownBuilds.Cert, "++Fortnite+Release-Cert");
     private static readonly BuildVersion Fortnite12 = new(4, 16, 0, KnownBuilds.Fortnite12, "++Fortnite+Release-Cert");
     private static readonly BuildVersion Unsupported = new(4, 20, 0, 3968866, "++Fortnite+Release-3.4");

@@ -42,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private readonly LauncherHost _host;
     private readonly DispatcherTimer _clock;
+    private LauncherSettings? _saveTheWorldCheckedFor;
     private readonly DispatcherTimer _hostedRequests;
     private readonly Dictionary<int, ServerState> _lastSlots = [];
     private BackendState? _lastBackend;
@@ -204,6 +205,13 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string? HostingRefusal { get; set; }
 
     public bool HostingRefused => HostingRefusal is not null;
+
+    /// <summary>A hosted build's copy has no Save the World (Core-Backend #585); null otherwise. Its servers run anyway.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LacksSaveTheWorld))]
+    public partial string? SaveTheWorldWarning { get; set; }
+
+    public bool LacksSaveTheWorld => SaveTheWorldWarning is not null;
 
     [ObservableProperty]
     public partial string HostingOffText { get; set; } = "";
@@ -598,6 +606,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         HostingRefusal = refusal;
         RemoteHosting = UsingRemote && _host.Servers.Enabled;
+        CheckSaveTheWorld();
         var assets = _host.ServerAssets.Progress;
         AssetsVisible = _host.Servers.Enabled && assets.Visible;
         AssetsFailed = assets.Phase == ServerAssetsPhase.Failed;
@@ -618,6 +627,33 @@ public sealed partial class MainViewModel : ObservableObject
         PlayersSummary = !_host.Servers.Enabled ? "—" : inMatches == 1 ? "1 player" : $"{inMatches} players";
         PlayersDetail = !_host.Servers.Enabled ? "No hosted matches" : inMatches == 0 ? "Nobody in a hosted match" : "In the matches this PC hosts";
         PlayersBrush = Brush(!_host.Servers.Enabled ? "IdleBrush" : inMatches > 0 ? "GoodBrush" : "IdleBrush");
+    }
+
+    /// <summary>
+    /// Looks for Save the World's paks once per saved settings (each save, turning hosting on too, makes a new object),
+    /// not at every refresh, and off the window's thread: a sleeping disk takes seconds to answer.
+    /// </summary>
+    private async void CheckSaveTheWorld()
+    {
+        var settings = _host.Servers.Enabled ? _host.Settings : null;
+        if (ReferenceEquals(settings, _saveTheWorldCheckedFor))
+        {
+            return;
+        }
+
+        _saveTheWorldCheckedFor = settings;
+        var lacking = settings is null ? null : await Task.Run(() => ServerPlan.SaveTheWorldWarning(settings));
+        if (!ReferenceEquals(settings, _saveTheWorldCheckedFor))
+        {
+            return;
+        }
+
+        if (lacking is not null && SaveTheWorldWarning is null)
+        {
+            Toast(lacking, "BusyBrush");
+        }
+
+        SaveTheWorldWarning = lacking;
     }
 
     /// <summary>What the servers that aren't ready yet are doing; null when none boots.</summary>
