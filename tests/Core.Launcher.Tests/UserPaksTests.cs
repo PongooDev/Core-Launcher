@@ -42,7 +42,7 @@ public sealed class UserPaksTests : IDisposable
             .Select(path => path + (File.Exists(path) ? Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))) : ""))];
 
     /// <summary>A pak of one file, its footer written the way <paramref name="version"/> has it.</summary>
-    private static byte[] Pak(string text, int version = 3, bool encryptedIndex = false, bool encryptedFile = false, string method = "", bool fourMethods = false)
+    private static byte[] Pak(string text, int version = 3, bool encryptedIndex = false, bool encryptedFile = false, string method = "", bool fourMethods = false, bool oddName = false)
     {
         var pak = ConfigPak.Build([("FortniteGame/Content/Skin.uasset", Encoding.UTF8.GetBytes(text))]);
         var footer = pak[^44..];
@@ -58,6 +58,12 @@ public sealed class UserPaksTests : IDisposable
         if (encryptedFile)
         {
             index[^5] = 1;
+        }
+
+        if (oddName)
+        {
+            // The first file's name says it is 4 GB long. It follows the mount point and the number of files.
+            BitConverter.TryWriteBytes(index.AsSpan(4 + BitConverter.ToInt32(index) + 4), int.MinValue);
         }
 
         body = [.. body[..indexOffset], .. index];
@@ -116,6 +122,9 @@ public sealed class UserPaksTests : IDisposable
         Assert.Null(Problem(Pak("skin", 8, method: "Oodle"), 9, method: "Oodle"));
         Assert.Null(Problem(Pak("skin", 8, fourMethods: true), 8, buildFourMethods: true));
     }
+
+    [Fact]
+    public void A_list_of_files_that_cant_be_followed_doesnt_throw() => Assert.Null(Problem(Pak("skin", 7, oddName: true)));
 
     [Fact]
     public void What_is_wrong_with_a_pak_is_said_plainly()

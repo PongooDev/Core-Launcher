@@ -243,7 +243,8 @@ public sealed record PakFile(int Version, int FooterSize, bool EncryptedIndex, b
                 end = Math.Max(end, checked(offset + size));
             }
         }
-        catch (Exception exception) when (exception is IOException or OverflowException)
+        // ArgumentException: MemoryStream's own for a place past 2 GB.
+        catch (Exception exception) when (exception is IOException or OverflowException or ArgumentException)
         {
         }
 
