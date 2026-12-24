@@ -46,11 +46,12 @@ public sealed class PartyRoyaleServerTests
         Assert.Equal([KnownBuilds.TheCombine, KnownBuilds.Creative, KnownBuilds.PartyRoyale], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1340));
         Assert.Equal([KnownBuilds.TheCombine, KnownBuilds.Creative, KnownBuilds.PartyRoyale], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1400));
         Assert.Equal([KnownBuilds.TheCombine, KnownBuilds.Creative, KnownBuilds.PartyRoyale], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1410));
+        Assert.Equal([KnownBuilds.TheCombine, KnownBuilds.Creative, KnownBuilds.PartyRoyale], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1420));
         Assert.DoesNotContain(KnownBuilds.PartyRoyale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1241));
         Assert.DoesNotContain(KnownBuilds.PartyRoyale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1240));
         Assert.DoesNotContain(KnownBuilds.PartyRoyale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1200));
-        // An unsupported build past 14.10 isn't offered it.
-        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1410 + 1));
+        // An unsupported build past 14.20 isn't offered it.
+        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1420 + 1));
         // Off by default, as The Combine's.
         Assert.False(new ServerSettings().HostPartyRoyale);
     }
