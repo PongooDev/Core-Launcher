@@ -448,8 +448,19 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
         }
     }
 
-    private async Task<ReplacedProfile?> ImportNowAsync(SignedIn friend, SignedIn own, ProfileRequest request, CancellationToken cancellation) =>
-        await BackendProfileTransfer.SendAsync(_http, friend.Backend, friend.Token, request, await BackendProfileTransfer.ReadOwnAsync(_http, own.Backend, own.Token, cancellation), cancellation);
+    private async Task<ReplacedProfile?> ImportNowAsync(SignedIn friend, SignedIn own, ProfileRequest request, CancellationToken cancellation)
+    {
+        var profile = await BackendProfileTransfer.ReadOwnAsync(_http, own.Backend, own.Token, cancellation);
+        try
+        {
+            return await BackendProfileTransfer.SendAsync(_http, friend.Backend, friend.Token, request, profile, cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            // The friend's backend replaces the profile once it has all of it, whether or not anyone still waits for its answer.
+            throw new ProfileTransferException("Cancelled while your profile was being sent. If all of it had arrived, it has replaced the one on your friend's backend, and your friend can put the old one back in their admin panel.");
+        }
+    }
 
     private void Finished(ReplacedProfile done, ProfileTransferKind kind)
     {

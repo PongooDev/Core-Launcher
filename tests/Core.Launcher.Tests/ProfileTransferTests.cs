@@ -131,6 +131,18 @@ public sealed class ProfileTransferTests
     }
 
     [Fact]
+    public async Task CancelWhileTheProfileIsSentDoesntSayThatNothingChanged()
+    {
+        var model = await OpenedAsync(onWait: () => _backends.State = "allowed");
+        _backends.OnFriendReceived = () => model.CancelCommand.Execute(null);
+        await model.MoveAsync(ProfileTransferKind.Import);
+        Assert.Equal(FakeBackends.OwnProfile, _backends.FriendReceived);
+        Assert.Contains("while your profile was being sent", model.Error);
+        Assert.Equal("", model.Status);
+        Assert.False(model.Busy);
+    }
+
+    [Fact]
     public async Task AnAccountWithoutAPasswordShowsTheCodeToTellTheFriend()
     {
         _backends.Code = "123456";
@@ -357,6 +369,9 @@ public sealed class ProfileTransferTests
 
         public string? FriendReceived { get; private set; }
 
+        /// <summary>Runs once the friend's backend has the profile, before it answers.</summary>
+        public Action? OnFriendReceived { get; set; }
+
         public bool OwnInGame { get; set; }
 
         public string? RefuseOwnOnce { get; set; }
@@ -422,6 +437,8 @@ public sealed class ProfileTransferTests
                     return Json(HttpStatusCode.OK, FriendProfile);
                 case (false, "POST", "/requests/r1/profile"):
                     FriendReceived = body;
+                    OnFriendReceived?.Invoke();
+                    cancellationToken.ThrowIfCancellationRequested();
                     return Json(HttpStatusCode.OK, """{"summary":{"saveTheWorldLevel":5,"vbucks":100,"cosmetics":3},"dropped":{"items":0,"files":0}}""");
                 case (true, "GET", "/own/profile"):
                     return Json(HttpStatusCode.OK, OwnProfile);
