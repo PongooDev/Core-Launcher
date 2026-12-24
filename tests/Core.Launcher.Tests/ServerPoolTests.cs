@@ -214,7 +214,7 @@ public sealed class ServerPoolTests
 
         Assert.Equal([ServerState.Registering, ServerState.Waiting], pool.Slots.Select(slot => slot.State));
         Assert.Equal("registering its matchmaking session, 0 s", pool.Slots[0].Note);
-        Assert.Equal("waiting for the booting server", pool.Slots[1].Note);
+        Assert.Equal("waiting for Server 1 to be ready: servers start one at a time", pool.Slots[1].Note);
         var asked = _starter.Asked[^1];
         Assert.Equal(1, asked.Instance);
         Assert.Equal(_time.GetUtcNow() - TimeSpan.FromSeconds(15), asked.StartedAt);
@@ -279,8 +279,131 @@ public sealed class ServerPoolTests
         Assert.Equal(ServerState.Starting, pool.Slots[0].State);
     }
 
+    [Fact]
+    public void ServersBootTogetherWhenThePcHasRoom()
+    {
+        // Core-Launcher #33: the second server started only once the first was ready.
+        _starter.RoomFor = 2;
+        using var pool = Pool(instances: 3);
+        Advance(pool, 1);
+
+        Assert.Equal([1, 2], _starter.Started.Select(server => server.Instance));
+        Assert.Equal([ServerState.Starting, ServerState.Starting, ServerState.Waiting], pool.Slots.Select(slot => slot.State));
+        Advance(pool, 30);
+        Assert.Equal(2, _starter.Started.Count);
+        Assert.Equal("waiting for Servers 1 and 2 to be ready: no room", pool.Slots[2].Note);
+
+        // The second one is ready first: its place goes to the third, and the first boots on.
+        _starter.Started[1].SetReady();
+        pool.Tick();
+        Assert.Equal([ServerState.Starting, ServerState.Ready, ServerState.Starting], pool.Slots.Select(slot => slot.State));
+        Assert.DoesNotContain(_starter.Started, server => server.Terminated);
+    }
+
+    [Fact]
+    public void AServerThatFailsBesideAnotherLeavesItAloneAndStartsAgainOnceItIsReady()
+    {
+        _starter.RoomFor = 2;
+        using var pool = Pool();
+        Advance(pool, 1);
+        _starter.Started[1].Exit(0xC0000005);
+        Advance(pool, 1);
+        Assert.Equal([ServerState.Starting, ServerState.Waiting], pool.Slots.Select(slot => slot.State));
+        Assert.StartsWith("next start in", pool.Slots[1].Note, StringComparison.Ordinal);
+
+        Advance(pool, 60);
+        Assert.Equal(2, _starter.Started.Count);
+        Assert.Equal("waiting for Server 1 to be ready: its last start failed, so it starts alone", pool.Slots[1].Note);
+        Assert.False(_starter.Started[0].Terminated);
+
+        _starter.Started[0].SetReady();
+        pool.Tick();
+        Assert.Equal([1, 2, 2], _starter.Started.Select(server => server.Instance));
+        Assert.Equal([ServerState.Ready, ServerState.Starting], pool.Slots.Select(slot => slot.State));
+    }
+
+    [Fact]
+    public void AFirstServerThatKeepsFailingDoesNotHoldTheSecondBack()
+    {
+        _starter.RoomFor = 2;
+        using var pool = Pool();
+        _starter.Started[0].Exit(1);
+        Advance(pool, 1);
+        Assert.Equal([1, 2], _starter.Started.Select(server => server.Instance));
+        _starter.Started[1].SetReady();
+        Advance(pool, 10);
+        Assert.Equal([1, 2, 1], _starter.Started.Select(server => server.Instance));
+        Assert.False(_starter.Started[1].Terminated);
+    }
+
+    [Fact]
+    public void ServersBootingTogetherShareTheReadyTimeout()
+    {
+        _starter.RoomFor = 2;
+        using var pool = Pool(readyTimeoutSeconds: 180);
+
+        // One second alone, then side by side: half the time counts for each, so no server is stopped for the company.
+        Advance(pool, 1 + 300);
+        Assert.DoesNotContain(_starter.Started, server => server.Terminated);
+
+        // The second is ready: the first has the PC to itself and 29 of its 180 s left.
+        _starter.Started[1].SetReady();
+        pool.Tick();
+        Advance(pool, 28);
+        Assert.False(_starter.Started[0].Terminated);
+        Advance(pool, 1);
+        Assert.True(_starter.Started[0].Terminated);
+        Assert.False(_starter.Started[1].Terminated);
+    }
+
+    [Theory]
+    [InlineData(16, 8, 0, 1, true)] // the usual gaming PC: two together
+    [InlineData(16, 8, 0, 2, false)]
+    [InlineData(16, 8, 1, 1, false)] // the player's game needs its share
+    [InlineData(16, 16, 1, 2, true)]
+    [InlineData(64, 4, 0, 1, false)]
+    [InlineData(64, 2, 3, 1, false)]
+    [InlineData(6, 8, 0, 1, true)]
+    [InlineData(5, 8, 0, 1, false)]
+    [InlineData(7, 16, 0, 2, false)]
+    [InlineData(8, 16, 0, 2, true)]
+    public void RoomComesFromMemoryAndProcessors(int freeGigabytes, int processors, int games, int booting, bool room) =>
+        Assert.Equal(room, BootRoom.Refusal(new PcResources((long)freeGigabytes << 30, processors, games), booting) is null);
+
+    [Fact]
+    public void ARefusalSaysWhatIsShort()
+    {
+        Assert.Equal("5.5 GB of memory is free, starting together needs 6 GB", BootRoom.Refusal(new PcResources(11L << 29, 8, 0), 1));
+        Assert.Equal("with 8 processors and a game running, this PC starts one server at a time", BootRoom.Refusal(new PcResources(16L << 30, 8, 1), 1));
+        Assert.Equal("with 8 processors, this PC starts 2 servers at a time", BootRoom.Refusal(new PcResources(16L << 30, 8, 0), 2));
+        Assert.NotNull(BootRoom.Refusal(new PcResources(null, 32, 0), 1));
+    }
+
+    [Fact]
+    public void ThisPcsMemoryIsRead()
+    {
+        var pc = PcResources.Read(games: 2);
+        Assert.InRange(pc.FreeMemory ?? 0, 1, 1L << 50);
+        Assert.Equal(Environment.ProcessorCount, pc.Processors);
+        Assert.Equal(2, pc.Games);
+    }
+
+    [Fact]
+    public void HomeNamesEveryBootingServer()
+    {
+        static ServerSlotView Slot(int instance, ServerState state) => new(instance, state, null, null, 0, [], "");
+        Assert.Equal("Servers 1 and 3 are booting", MainViewModel.Booting([Slot(1, ServerState.Starting), Slot(2, ServerState.Registering), Slot(3, ServerState.Starting)]));
+        Assert.Equal("Server 2 is registering its matchmaking session", MainViewModel.Booting([Slot(1, ServerState.Ready), Slot(2, ServerState.Registering)]));
+        Assert.Null(MainViewModel.Booting([Slot(1, ServerState.Ready), Slot(2, ServerState.Waiting)]));
+        Assert.Equal("Servers 1, 2 and 3", ServerPool.Names([1, 2, 3]));
+    }
+
     private sealed class FakeStarter : IServerStarter
     {
+        public int RoomFor { get; set; }
+
+        public string? BootBeside(int booting) => RoomFor == 0 ? "servers start one at a time" : booting < RoomFor ? null : "no room";
+
         public SessionCheck Sessions { get; set; } = SessionCheck.Listed;
 
         public List<(int Instance, DateTimeOffset StartedAt, int[] Ports)> Asked { get; } = [];

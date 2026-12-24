@@ -373,7 +373,7 @@
                                 <TextBlock Style="{StaticResource Hint}" Text="Installs the build's pak of server-only assets (from Core-ServerAssets, checked by SHA-256) into its Paks folder before its servers start. Players don't need it." />
                                 <TextBlock Text="Ready timeout (seconds)" Style="{StaticResource Label}" />
                                 <TextBox Text="{Binding Settings.Servers.ReadyTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" Width="110" HorizontalAlignment="Left" />
-                                <TextBlock Style="{StaticResource Hint}" Text="A server that hasn't logged &quot;Server ready&quot; by then is restarted. 0 waits forever." />
+                                <TextBlock Style="{StaticResource Hint}" Text="A server that hasn't logged &quot;Server ready&quot; by then is restarted. Servers starting together get longer, as they share the PC. 0 waits forever." />
                                 <TextBlock Text="Server login" Style="{StaticResource Label}" />
                                 <TextBox Text="{Binding Settings.Servers.Login, UpdateSourceTrigger=PropertyChanged}" Width="240" HorizontalAlignment="Left" />
                                 <TextBlock Style="{StaticResource Hint}" Text="{}{n} is the server's number, so each server logs in with its own account; without {n} the number goes at the end." />

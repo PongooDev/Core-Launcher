@@ -105,6 +105,8 @@ public sealed class GameServerStarter : IServerStarter
         };
     }
 
+    public string? BootBeside(int booting) => BootRoom.Refusal(PcResources.Read(games: 0), booting);
+
     public IServerInstance Start(int instance)
     {
         var battleRoyale = HostsBattleRoyale(instance);

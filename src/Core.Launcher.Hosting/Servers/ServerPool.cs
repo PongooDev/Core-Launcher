@@ -29,6 +29,12 @@ public interface IServerStarter
     /// </summary>
     string? Blocker(int instance) => Blocker();
 
+    /// <summary>
+    /// Null when another server may start beside the <paramref name="booting"/> ones that aren't ready yet, otherwise why
+    /// not (<see cref="BootRoom"/>, Core-Launcher #33).
+    /// </summary>
+    string? BootBeside(int booting) => "servers start one at a time";
+
     IServerInstance Start(int instance);
 
     /// <summary>
@@ -52,11 +58,13 @@ public enum ServerState
 public sealed record ServerSlotView(int Instance, ServerState State, int? ProcessId, DateTimeOffset? Since, int Restarts, IReadOnlyList<int> Ports, string Note);
 
 /// <summary>
-/// Keeps <see cref="Instances"/> servers running while hosting is on: one boots at a time, a server that hasn't logged
-/// "Server ready" within the ready timeout is restarted, and every exit is restarted after a backoff. After "Server ready"
-/// (it has bound its UDP port) a server still has to log in and register its matchmaking session before clients can
-/// find it, so it only counts as ready, and the next one only boots, once the backend lists that session; a backend
-/// without a session listing, or one that doesn't list it within <see cref="SessionTimeout"/>, counts it ready anyway.
+/// Keeps <see cref="Instances"/> servers running while hosting is on: they boot together as far as the PC has room for it
+/// (<see cref="IServerStarter.BootBeside"/>), otherwise the next one boots once the others are ready. A server that hasn't
+/// logged "Server ready" within the ready timeout is restarted, and every exit is restarted after a backoff; after a
+/// failed start a server boots only while no other does, so it can't take the others' share again and again. After
+/// "Server ready" (it has bound its UDP port) a server still has to log in and register its matchmaking session before
+/// clients can find it, so it only counts as ready once the backend lists that session; a backend without a session
+/// listing, or one that doesn't list it within <see cref="SessionTimeout"/>, counts it ready anyway.
 /// </summary>
 public sealed class ServerPool : IDisposable
 {
@@ -72,6 +80,7 @@ public sealed class ServerPool : IDisposable
     private readonly Lock _gate = new();
     private readonly List<Slot> _slots = [];
     private int[] _instances = [];
+    private DateTimeOffset _updatedAt;
     private ITimer? _timer;
 
     public ServerPool(IServerStarter starter, LogChannel log, TimeProvider time)
@@ -227,6 +236,7 @@ public sealed class ServerPool : IDisposable
     private bool Update(DateTimeOffset now)
     {
         var changed = Reconcile(now);
+        ShareBootTime(now);
         foreach (var slot in _slots.ToList())
         {
             changed |= Advance(slot, now);
@@ -234,22 +244,22 @@ public sealed class ServerPool : IDisposable
 
         _slots.RemoveAll(slot => slot.Removed);
 
-        if (_slots.Any(slot => slot.State is ServerState.Starting or ServerState.Registering))
-        {
-            foreach (var slot in _slots.Where(slot => slot.Server is null))
-            {
-                changed |= slot.SetNote("waiting for the booting server");
-            }
-
-            return changed;
-        }
+        var booting = _slots.Where(slot => slot.Booting).ToList();
+        var due = _slots.Where(slot => slot.Server is null && !slot.Removing && slot.NextStart <= now).ToList();
+        var noRoom = booting.Count > 0 && due.Count > 0 ? _starter.BootBeside(booting.Count) : null;
 
         // The first slot due whose server can start now; a slot that can't (its build isn't ready) shows why and lets the
         // next one go. With one build for every slot they all wait on the same thing, which the first shows.
         Slot? next = null;
         string? firstBlocker = null;
-        foreach (var slot in _slots.Where(slot => slot.Server is null && !slot.Removing && slot.NextStart <= now))
+        foreach (var slot in due)
         {
+            if (booting.Count > 0 && (slot.Failures > 0 ? "its last start failed, so it starts alone" : noRoom) is { } alone)
+            {
+                changed |= slot.SetNote($"waiting for {Names(booting.Select(other => other.Instance))} to be ready: {alone}");
+                continue;
+            }
+
             if (_starter.Blocker(slot.Instance) is not { } blocker)
             {
                 next = slot;
@@ -269,6 +279,7 @@ public sealed class ServerPool : IDisposable
 
         foreach (var slot in _slots.Where(slot => slot.Server is null && slot != next && (slot.NextStart > now || next is not null && slot.Instance > next.Instance)))
         {
+            // The slots behind the one starting now are looked at again a tick later.
             changed |= slot.SetNote(slot.NextStart > now ? $"next start in {(slot.NextStart - now).TotalSeconds:0} s" : "waiting for its turn");
         }
 
@@ -291,6 +302,28 @@ public sealed class ServerPool : IDisposable
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Servers booting together share the PC, so each one's ready timeout runs at its share of the time: at worst they
+    /// take as long as one after the other, and none is stopped for that.
+    /// </summary>
+    private void ShareBootTime(DateTimeOffset now)
+    {
+        var passed = now - _updatedAt;
+        _updatedAt = now;
+        var booting = _slots.Where(slot => slot.Booting).ToList();
+        foreach (var slot in booting)
+        {
+            slot.BootTime += passed / booting.Count;
+        }
+    }
+
+    /// <summary>"Server 1", "Servers 1 and 2", "Servers 1, 2 and 3".</summary>
+    public static string Names(IEnumerable<int> instances)
+    {
+        var numbers = instances.ToList();
+        return numbers.Count == 1 ? $"Server {numbers[0]}" : $"Servers {string.Join(", ", numbers.SkipLast(1))} and {numbers[^1]}";
     }
 
     private bool Reconcile(DateTimeOffset now)
@@ -348,9 +381,9 @@ public sealed class ServerPool : IDisposable
                 return true;
             }
 
-            if (ReadyTimeout > TimeSpan.Zero && now - slot.StartedAt >= ReadyTimeout)
+            if (ReadyTimeout > TimeSpan.Zero && slot.BootTime >= ReadyTimeout)
             {
-                _log.Write($"Server {slot.Instance}: no \"Server ready\" after {ReadyTimeout.TotalSeconds:0} s, restarting it");
+                _log.Write($"Server {slot.Instance}: no \"Server ready\" after {(now - slot.StartedAt).TotalSeconds:0} s, restarting it");
                 slot.Stop(StopReason.TimedOut);
                 return true;
             }
@@ -489,6 +522,11 @@ public sealed class ServerPool : IDisposable
 
         public DateTimeOffset StartedAt { get; private set; }
 
+        /// <summary>Its share of the time since <see cref="StartedAt"/> (<see cref="ShareBootTime"/>).</summary>
+        public TimeSpan BootTime { get; set; }
+
+        public bool Booting => State is ServerState.Starting or ServerState.Registering;
+
         public DateTimeOffset? Since { get; set; }
 
         public DateTimeOffset NextStart { get; set; }
@@ -516,6 +554,7 @@ public sealed class ServerPool : IDisposable
             Server = server;
             State = ServerState.Starting;
             StartedAt = now;
+            BootTime = TimeSpan.Zero;
             Since = now;
             Note = "booting";
         }

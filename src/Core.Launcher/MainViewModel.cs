@@ -609,8 +609,7 @@ public sealed partial class MainViewModel : ObservableObject
         ServersSummary = _host.Servers.Enabled ? $"{ready} / {slots.Count} ready" : "Off";
         ServersDetail = !_host.Servers.Enabled ? "Turn it on in Servers"
             : refusal is not null ? $"Refused by {_host.BackendDescription}: this PC's IP isn't one of its Trusted Hosting IPs"
-            : slots.FirstOrDefault(slot => slot.State == ServerState.Starting) is { } booting ? $"Server {booting.Instance} is booting"
-            : slots.FirstOrDefault(slot => slot.State == ServerState.Registering) is { } registering ? $"Server {registering.Instance} is registering its matchmaking session"
+            : Booting(slots) is { } booting ? booting
             : slots.FirstOrDefault(slot => slot.ProcessId is null) is { } waiting ? Capitalize(waiting.Note)
             : "All servers are up";
         ServersBrush = Brush(!_host.Servers.Enabled ? "IdleBrush" : slots.Count > 0 && ready == slots.Count ? "GoodBrush" : "BusyBrush");
@@ -619,6 +618,19 @@ public sealed partial class MainViewModel : ObservableObject
         PlayersSummary = !_host.Servers.Enabled ? "—" : inMatches == 1 ? "1 player" : $"{inMatches} players";
         PlayersDetail = !_host.Servers.Enabled ? "No hosted matches" : inMatches == 0 ? "Nobody in a hosted match" : "In the matches this PC hosts";
         PlayersBrush = Brush(!_host.Servers.Enabled ? "IdleBrush" : inMatches > 0 ? "GoodBrush" : "IdleBrush");
+    }
+
+    /// <summary>What the servers that aren't ready yet are doing; null when none boots.</summary>
+    internal static string? Booting(IReadOnlyList<ServerSlotView> slots)
+    {
+        string? Say(ServerState state, string one, string several)
+        {
+            var instances = slots.Where(slot => slot.State == state).Select(slot => slot.Instance).ToList();
+            return instances.Count == 0 ? null : $"{ServerPool.Names(instances)} {(instances.Count == 1 ? one : several)}";
+        }
+
+        return Say(ServerState.Starting, "is booting", "are booting")
+            ?? Say(ServerState.Registering, "is registering its matchmaking session", "are registering their matchmaking sessions");
     }
 
     private void RefreshBackend()
@@ -1208,8 +1220,8 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             Hosting = true;
-            // The same rules Refresh uses: three of the four samples are ready and Server 1 is booting.
-            HostingLine = "3 / 4 servers ready";
+            // The same rules Refresh uses: one of the four samples is ready, two boot together and the last waits for them.
+            HostingLine = "1 / 4 servers ready";
             ShowsBattleRoyale = true;
             HasBattleRoyale = true;
             HasCreative = true;
@@ -1218,10 +1230,10 @@ public sealed partial class MainViewModel : ObservableObject
             HasPartyRoyaleServer = true;
             Instances = 2;
             BattleRoyaleInstances = 2;
-            ServersSummary = "3 / 4 ready";
-            ServersDetail = "Server 1 is booting";
+            ServersSummary = "1 / 4 ready";
+            ServersDetail = "Servers 1 and 3 are booting";
             ServersBrush = Brush("BusyBrush");
-            PlayersSummary = "4 players";
+            PlayersSummary = "1 player";
             PlayersDetail = "In the matches this PC hosts";
             PlayersBrush = Brush("GoodBrush");
             BackendSummary = "Running";
@@ -1231,11 +1243,12 @@ public sealed partial class MainViewModel : ObservableObject
             RemoteHosting = false;
 
             Servers.Clear();
-            Servers.Add(PreviewRow(2, ServerState.Ready, 4020, 12, [7777], new SessionPlayers(1, 4), false));
-            Servers.Add(PreviewRow(1, ServerState.Starting, null, 0, [], null, false));
+            Servers.Add(PreviewRow(1, ServerState.Starting, 4020, 42, [], null, false, "booting, 42 s"));
+            Servers.Add(PreviewRow(2, ServerState.Ready, 4100, 720, [7777], new SessionPlayers(1, 4), false));
             BattleRoyaleServers.Clear();
-            BattleRoyaleServers.Add(PreviewRow(4, ServerState.Ready, 5120, 41, [15000], new SessionPlayers(3, 100), true));
-            BattleRoyaleServers.Add(PreviewRow(3, ServerState.Ready, 5100, 47, [15001], null, true));
+            BattleRoyaleServers.Add(PreviewRow(3, ServerState.Starting, 5100, 41, [], null, true, "booting, 41 s"));
+            BattleRoyaleServers.Add(PreviewRow(4, ServerState.Waiting, null, 0, [], null, true,
+                $"waiting for Servers 1 and 3 to be ready: {BootRoom.Refusal(new PcResources(16L << 30, 8, 0), 2)}"));
             RefreshPorts();
         }
         finally
@@ -1244,11 +1257,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private ServerRowViewModel PreviewRow(int instance, ServerState state, int? pid, int upMinutes, int[] ports, SessionPlayers? players, bool battleRoyale)
+    private ServerRowViewModel PreviewRow(int instance, ServerState state, int? pid, int upSeconds, int[] ports, SessionPlayers? players, bool battleRoyale, string note = "")
     {
         var row = new ServerRowViewModel(_host.Servers, ShowServerLog);
         row.Update(
-            new ServerSlotView(instance, state, pid, upMinutes > 0 ? DateTimeOffset.UtcNow.AddMinutes(-upMinutes) : null, 0, ports, state == ServerState.Starting ? "starting the game" : "waiting for a free server"),
+            new ServerSlotView(instance, state, pid, upSeconds > 0 ? DateTimeOffset.UtcNow.AddSeconds(-upSeconds) : null, 0, ports, note),
             battleRoyale ? players?.ForBattleRoyale() : players,
             null);
         return row;

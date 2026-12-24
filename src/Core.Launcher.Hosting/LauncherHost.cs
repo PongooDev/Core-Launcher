@@ -1193,6 +1193,8 @@ public sealed class LauncherHost : IAsyncDisposable
         /// <summary>Why the server of slot <paramref name="instance"/> can't start now: its build's (Core-Launcher #18).</summary>
         public string? Blocker(int instance) => Blocker(host.ServerBuild(instance));
 
+        public string? BootBeside(int booting) => BootRoom.Refusal(PcResources.Read(host.Clients.Count), booting);
+
         private string? Blocker(BuildSettings? build)
         {
             if (build is null)

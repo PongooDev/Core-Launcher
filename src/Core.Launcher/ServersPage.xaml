@@ -104,7 +104,7 @@
             <TextBlock Text="Servers" Style="{StaticResource PageTitle}" />
         </DockPanel>
         <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,14" MaxWidth="760" HorizontalAlignment="Left"
-                   Text="The launcher keeps these servers running so a free one is always ready for a match. A server that doesn't report ready in time, or stops, is started again." />
+                   Text="The launcher keeps these servers running so a free one is always ready for a match. They start together when this PC has the memory and processors for it, otherwise one after the other. A server that doesn't report ready in time, or stops, is started again." />
 
         <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,14" MaxWidth="760" HorizontalAlignment="Left"
                 Visibility="{Binding RemoteHosting, Converter={StaticResource Visible}}">
