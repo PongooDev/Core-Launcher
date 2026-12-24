@@ -377,6 +377,9 @@ public static partial class KnownBuilds
     /// <summary>Fortnite 13.40, ++Fortnite+Release-13.40 CL-14113327 on UE 4.26, Chapter 2 Season 3, released 5 August 2020 (https://fortnite.fandom.com/wiki/Update_v13.40).</summary>
     public const int Fortnite1340 = 14113327;
 
+    /// <summary>Fortnite 14.00, ++Fortnite+Release-14.00 CL-14211474 on UE 4.26, Chapter 2 Season 4, released 27 August 2020 (https://fortnite.fandom.com/wiki/Update_v14.00).</summary>
+    public const int Fortnite1400 = 14211474;
+
     /// <summary>
     /// What a Battle Royale server gets. Core takes the map and playlist from the build's own data (on 1.7.2 the Battle
     /// Royale zone theme's Athena_Terrain and solo playlist; the match's playlist comes with its assignment) and
@@ -562,7 +565,8 @@ public static partial class KnownBuilds
         new(Fortnite1300, "13.00", "Fortnite 13.00 (CL-13649278)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1320, "13.20", "Fortnite 13.20 (CL-13777676)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1330, "13.30", "Fortnite 13.30 (CL-13884634)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
-        new(Fortnite1340, "13.40", "Fortnite 13.40 (CL-14113327)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1340, "13.40", "Fortnite 13.40 (CL-14113327)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1400, "14.00", "Fortnite 14.00 (CL-14211474)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
     ];
 
     private static KnownBuild? Find(int changelist) => Array.Find(Builds, build => build.Changelist == changelist);
