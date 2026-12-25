@@ -763,7 +763,7 @@ public static partial class KnownBuilds
     public static bool LacksSaveTheWorld(BuildSettings build)
     {
         var paks = ServerAssets.PaksFolder(build.Path);
-        if (build.Changelist < Fortnite1300 || !IsKnown(build.Changelist) || !Directory.Exists(paks))
+        if (!ChecksSaveTheWorld(build) || !Directory.Exists(paks))
         {
             return false;
         }
@@ -780,7 +780,7 @@ public static partial class KnownBuilds
     }
 
     /// <summary>Whether a copy or download of the pak stopped early: it has no footer. One that can't be read counts as whole.</summary>
-    private static bool IsCutShort(string pak)
+    internal static bool IsCutShort(string pak)
     {
         try
         {
@@ -792,6 +792,9 @@ public static partial class KnownBuilds
             return false;
         }
     }
+
+    /// <summary>Whether <see cref="LacksSaveTheWorld"/> looks at this build's pakchunk11.</summary>
+    internal static bool ChecksSaveTheWorld(BuildSettings build) => build.Changelist >= Fortnite1300 && IsKnown(build.Changelist);
 
     /// <summary>The warning for a Save the World server on <see cref="LacksSaveTheWorld"/>; the server starts anyway.</summary>
     public static string SaveTheWorldMissing(BuildSettings build) =>
@@ -815,6 +818,39 @@ public static partial class KnownBuilds
 
         build.Path = folder;
         build.Changelist = version.Changelist;
+        return build;
+    }
+
+    /// <summary>
+    /// The settings' build for a folder the player picked, made the selected one: the build saved with that folder; else the
+    /// one of the same name whose own copy is gone, which moves to it; else a new one, named apart ("14.20 (2)") from another
+    /// copy of the same version.
+    /// </summary>
+    public static BuildSettings Use(LauncherSettings settings, DetectedBuild detected)
+    {
+        var build = settings.Builds.FirstOrDefault(existing => string.Equals(existing.Path, detected.Folder, StringComparison.OrdinalIgnoreCase));
+        if (build is null)
+        {
+            var created = Create(detected.Folder, detected.Version, settings.AllowUnsupportedBuilds);
+            var name = created.Name;
+            build = settings.Builds.FirstOrDefault(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase) && !File.Exists(existing.ExecutablePath));
+            if (build is not null)
+            {
+                build.Path = detected.Folder;
+            }
+            else
+            {
+                build = created;
+                for (var copy = 2; settings.Builds.Any(existing => string.Equals(existing.Name, build.Name, StringComparison.OrdinalIgnoreCase)); ++copy)
+                {
+                    build.Name = $"{name} ({copy})";
+                }
+
+                settings.Builds.Add(build);
+            }
+        }
+
+        settings.SelectedBuild = build.Name;
         return build;
     }
 

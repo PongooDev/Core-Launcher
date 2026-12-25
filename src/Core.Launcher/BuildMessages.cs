@@ -5,6 +5,15 @@ namespace Core.Launcher;
 /// <summary>What a picked build folder turned out to be, in words for the player, with the brush to show it in.</summary>
 public static class BuildMessages
 {
+    /// <summary><see cref="Describe"/>, and what is wrong with this copy of the build if anything is (<see cref="BuildCheck"/>). Reads the disk.</summary>
+    public static (string Text, string Brush) Check(DetectedBuild? build, bool allowUnsupported)
+    {
+        var (text, brush) = Describe(build, allowUnsupported);
+        return build is not null && BuildCheck.Problem(KnownBuilds.Create(build.Folder, build.Version, allowUnsupported)) is { } problem
+            ? ($"{text.TrimEnd('.')}. {problem}", "BusyBrush")
+            : (text, brush);
+    }
+
     /// <param name="allowUnsupported">Settings → Builds → Allow unsupported builds: an unsupported build is a warning, not a blocker.</param>
     public static (string Text, string Brush) Describe(DetectedBuild? build, bool allowUnsupported)
     {

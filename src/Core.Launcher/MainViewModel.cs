@@ -39,10 +39,14 @@ public sealed partial class MainViewModel : ObservableObject
     private const int ActivityLines = 6;
     private const int MaxToasts = 4;
     private static readonly TimeSpan ToastLifetime = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan BuildCheckedAgain = TimeSpan.FromSeconds(30);
 
     private readonly LauncherHost _host;
     private readonly DispatcherTimer _clock;
     private LauncherSettings? _saveTheWorldCheckedFor;
+    private BuildSettings? _buildCheckedFor;
+    private DateTime _buildCheckedAt;
+    private string? _buildProblem;
     private readonly DispatcherTimer _hostedRequests;
     private readonly Dictionary<int, ServerState> _lastSlots = [];
     private BackendState? _lastBackend;
@@ -540,6 +544,7 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshUpdate();
             RefreshLocalHttps(settings);
             RefreshFirewall(settings);
+            CheckBuild();
             RefreshStatus(settings);
             RefreshHomeTiles();
             HasActivity = Activity.Count > 0;
@@ -654,6 +659,33 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         SaveTheWorldWarning = lacking;
+    }
+
+    /// <summary>
+    /// Looks for a damaged or incomplete copy (<see cref="BuildCheck"/>) once per saved settings, off the window's thread like
+    /// <see cref="CheckSaveTheWorld"/>, and again now and then while there is one, as the player may be putting it right.
+    /// </summary>
+    private async void CheckBuild()
+    {
+        var build = SelectedBuild;
+        if (ReferenceEquals(build, _buildCheckedFor) && (_buildProblem is null || DateTime.UtcNow - _buildCheckedAt < BuildCheckedAgain))
+        {
+            return;
+        }
+
+        if (!ReferenceEquals(build, _buildCheckedFor))
+        {
+            _buildProblem = null;
+        }
+
+        _buildCheckedFor = build;
+        _buildCheckedAt = DateTime.UtcNow;
+        var problem = build is null ? null : await Task.Run(() => BuildCheck.Problem(build));
+        if (ReferenceEquals(build, _buildCheckedFor) && problem != _buildProblem)
+        {
+            _buildProblem = problem;
+            QueueRefresh();
+        }
     }
 
     /// <summary>What the servers that aren't ready yet are doing; null when none boots.</summary>
@@ -885,7 +917,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         else if (!File.Exists(build.ExecutablePath))
         {
-            (text, brush) = ($"The {build.Name} folder can't be found", "BadBrush");
+            (text, brush) = (Directory.Exists(build.Path) ? BuildCheck.ExecutableMissing(build) : $"The {build.Name} folder can't be found", "BadBrush");
             (actionText, action) = ("Choose build folder", ChooseBuildFolder);
         }
         else if (!KnownBuilds.CanPlay(build))
@@ -948,6 +980,10 @@ public sealed partial class MainViewModel : ObservableObject
         else if (PlayerName.Trim().Length == 0)
         {
             (text, brush) = ("Enter a player name to play", "BusyBrush");
+        }
+        else if (_buildProblem is { } problem)
+        {
+            (text, brush) = (problem, "BusyBrush");
         }
         else if (settings.Backend.UseRemote)
         {
@@ -1717,9 +1753,12 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var detected = await Task.Run(() => BuildDetector.Detect(folder));
         var allowUnsupported = _host.Settings.AllowUnsupportedBuilds;
-        var (description, brush) = BuildMessages.Describe(detected, allowUnsupported);
+        var (detected, (description, brush)) = await Task.Run(() =>
+        {
+            var found = BuildDetector.Detect(folder);
+            return (found, BuildMessages.Describe(found, allowUnsupported));
+        });
         if (detected is null)
         {
             Toast(description, brush);
@@ -1727,21 +1766,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var updated = SettingsStore.Clone(_host.Settings);
-        var build = updated.FindSelectedBuild();
-        if (build is not null && !File.Exists(build.ExecutablePath) && KnownBuilds.Create(detected.Folder, detected.Version, allowUnsupported).Name == build.Name)
-        {
-            build.Path = detected.Folder;
-        }
-        else
-        {
-            build = KnownBuilds.Create(detected.Folder, detected.Version, allowUnsupported);
-            if (updated.Builds.All(existing => !string.Equals(existing.Name, build.Name, StringComparison.OrdinalIgnoreCase)))
-            {
-                updated.Builds.Add(build);
-            }
-        }
-
-        updated.SelectedBuild = build.Name;
+        var build = KnownBuilds.Use(updated, detected);
         _host.SaveSettings(updated);
         Toast(KnownBuilds.SupportOf(build.Changelist) switch
         {

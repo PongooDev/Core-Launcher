@@ -532,6 +532,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         var build = KnownBuilds.Create(detected.Folder, detected.Version, AllowUnsupportedBuilds);
+        var problem = await Task.Run(() => BuildCheck.Problem(build));
         var name = build.Name;
         for (var copy = 2; Settings.Builds.Any(existing => string.Equals(existing.Name, build.Name, StringComparison.OrdinalIgnoreCase)); ++copy)
         {
@@ -549,6 +550,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             _ => AllowUnsupportedBuilds ? $"Added {build.Name} with Core's defaults. {KnownBuilds.UnsupportedWarning(build.Name)}"
                 : $"Added {build.Name}. Core doesn't support it yet: its DLLs stay off until you turn them on, or turn on {KnownBuilds.AllowUnsupportedSetting} to try it.",
         };
+        if (problem is not null)
+        {
+            Message = $"{Message.TrimEnd('.')}. {problem}";
+        }
     }
 
     [RelayCommand]

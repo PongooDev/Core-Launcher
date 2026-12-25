@@ -162,14 +162,18 @@ public sealed partial class SetupViewModel : ObservableObject
 
     private async Task DetectAsync(string folder, int detection)
     {
-        var build = await Task.Run(() => BuildDetector.Detect(folder));
+        var allowUnsupported = _host.Settings.AllowUnsupportedBuilds;
+        var (build, (text, brush)) = await Task.Run(() =>
+        {
+            var found = BuildDetector.Detect(folder);
+            return (found, BuildMessages.Check(found, allowUnsupported));
+        });
         if (detection != _detection)
         {
             return;
         }
 
         _detected = build;
-        var (text, brush) = BuildMessages.Describe(build, _host.Settings.AllowUnsupportedBuilds);
         BuildStatus = text;
         BuildStatusBrush = MainViewModel.Brush(brush);
     }
@@ -273,14 +277,7 @@ public sealed partial class SetupViewModel : ObservableObject
         var settings = SettingsStore.Clone(_host.Settings);
         settings.PlayerName = PlayerName.Trim();
         settings.Password = Password.Trim();
-        var buildSettings = settings.Builds.FirstOrDefault(existing => string.Equals(existing.Path, build.Folder, StringComparison.OrdinalIgnoreCase));
-        if (buildSettings is null)
-        {
-            buildSettings = KnownBuilds.Create(build.Folder, build.Version, settings.AllowUnsupportedBuilds);
-            settings.Builds.Add(buildSettings);
-        }
-
-        settings.SelectedBuild = buildSettings.Name;
+        KnownBuilds.Use(settings, build);
         if (UseFriendBackend)
         {
             // "My own backend" keeps what it was, for when the player switches back in Settings.
