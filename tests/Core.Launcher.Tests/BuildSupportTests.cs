@@ -17,7 +17,7 @@ public sealed class BuildSupportTests
     [InlineData(KnownBuilds.Fortnite1340, "pakchunk11-WindowsClient.sig", true)]
     [InlineData(KnownBuilds.Fortnite1340, "pakchunk110-WindowsClient.pak", true)]
     [InlineData(KnownBuilds.Fortnite1340, "pakchunk11-WindowsClient.pak", false)]
-    [InlineData(KnownBuilds.Fortnite1300, "pakchunk11_s1-WindowsClient.pak", false)]
+    [InlineData(KnownBuilds.Fortnite1430, "pakchunk11_s1-WindowsClient.pak", true)] // one shared 14.30: the chunk's first pak is missing
     [InlineData(KnownBuilds.Fortnite1300, "", true)]
     [InlineData(KnownBuilds.Fortnite1261, "", false)] // older builds aren't checked
     public void ACopyWithoutSaveTheWorldIsTold(int changelist, string pak, bool lacks)
@@ -29,7 +29,7 @@ public sealed class BuildSupportTests
         var paks = Directory.CreateDirectory(ServerAssets.PaksFolder(folder.Path)).FullName;
         foreach (var name in new[] { "pakchunk0-WindowsClient.pak", "pakchunk10-WindowsClient.pak", pak }.Where(name => name.Length > 0))
         {
-            File.WriteAllText(Path.Combine(paks, name), "");
+            File.WriteAllBytes(Path.Combine(paks, name), WholePak());
         }
 
         Assert.Equal(lacks, KnownBuilds.LacksSaveTheWorld(build));
@@ -42,6 +42,36 @@ public sealed class BuildSupportTests
         Assert.Equal(lacks, ServerPlan.SaveTheWorldWarning(settings) is not null);
         settings.Servers.Instances = 0;
         Assert.Null(ServerPlan.SaveTheWorldWarning(settings));
+    }
+
+    /// <summary>A made-up pak: its content, then version 11's footer, whose magic is 204 bytes before the end.</summary>
+    private static byte[] WholePak()
+    {
+        var pak = new byte[5000];
+        BitConverter.TryWriteBytes(pak.AsSpan(pak.Length - 204), 0x5A6F12E1u);
+        BitConverter.TryWriteBytes(pak.AsSpan(pak.Length - 200), 11);
+        return pak;
+    }
+
+    [Theory]
+    [InlineData(5000, false)]
+    [InlineData(4000, true)] // another shared 14.30: the pak stops early
+    [InlineData(100, true)]
+    [InlineData(0, true)]
+    public void ASaveTheWorldPakThatIsCutShortIsTold(int length, bool lacks)
+    {
+        using var folder = new TempFolder();
+        var build = new BuildSettings { Name = "Fortnite", Path = folder.Path, Changelist = KnownBuilds.Fortnite1430 };
+        var paks = Directory.CreateDirectory(ServerAssets.PaksFolder(folder.Path)).FullName;
+        File.WriteAllBytes(Path.Combine(paks, "pakchunk11_s1-WindowsClient.pak"), WholePak());
+        var pak = Path.Combine(paks, "pakchunk11-WindowsClient.pak");
+        File.WriteAllBytes(pak, WholePak()[..length]);
+
+        Assert.Equal(lacks, KnownBuilds.LacksSaveTheWorld(build));
+
+        // One that can't be read is no reason for a warning.
+        using var locked = new FileStream(pak, FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.False(KnownBuilds.LacksSaveTheWorld(build));
     }
 
     private static readonly BuildVersion Fortnite11 = new(4, 16, 0, KnownBuilds.Cert, "++Fortnite+Release-Cert");
