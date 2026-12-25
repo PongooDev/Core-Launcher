@@ -495,7 +495,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             SelectedBuild = settings.FindSelectedBuild();
             BuildDetail = SelectedBuild is not { } selected ? "Pick the Fortnite folder to add it"
-                : !File.Exists(selected.ExecutablePath) ? "Build folder not found"
+                : !File.Exists(selected.ExecutablePath) ? (Directory.Exists(selected.Path) ? "The game's exe is missing" : "Build folder not found")
                 : string.Join(" · ", new[]
                 {
                     BuildVersion.Read(selected.Path)?.Engine,
@@ -1324,8 +1324,8 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             Hosting = true;
-            // The same rules Refresh uses: one of the four samples is ready, two boot together and the last waits for them.
-            HostingLine = "1 / 4 servers ready";
+            // The same rules Refresh uses: one of the five samples is ready, two boot together, one waits for them and one failed.
+            HostingLine = "1 / 5 servers ready";
             ShowsBattleRoyale = true;
             HasBattleRoyale = true;
             HasCreative = true;
@@ -1333,8 +1333,8 @@ public sealed partial class MainViewModel : ObservableObject
             HasCreativeServer = true;
             HasPartyRoyaleServer = true;
             Instances = 2;
-            BattleRoyaleInstances = 2;
-            ServersSummary = "1 / 4 ready";
+            BattleRoyaleInstances = 3;
+            ServersSummary = "1 / 5 ready";
             ServersDetail = "Servers 1 and 3 are booting";
             ServersBrush = Brush("BusyBrush");
             PlayersSummary = "1 player";
@@ -1353,6 +1353,9 @@ public sealed partial class MainViewModel : ObservableObject
             BattleRoyaleServers.Add(PreviewRow(3, ServerState.Starting, 5100, 41, [], null, true, "booting, 41 s"));
             BattleRoyaleServers.Add(PreviewRow(4, ServerState.Waiting, null, 0, [], null, true,
                 $"waiting for Servers 1 and 3 to be ready: {BootRoom.Refusal(new PcResources(16L << 30, 8, 0), 2)}"));
+            // The longest kind of reason a card has to fit.
+            BattleRoyaleServers.Add(PreviewRow(5, ServerState.Waiting, null, 0, [], null, true,
+                $"next start in 40 s: it stopped before it was ready, 0xC0000005 (3 failed starts in a row). {BootRoom.LowMemory(new PcResources(1L << 30, 8, 0))}"));
             RefreshPorts();
         }
         finally

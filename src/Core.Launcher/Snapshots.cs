@@ -101,6 +101,10 @@ public static class Snapshots
                 Save(content, Path.Combine(folder, $"servers-hosting{suffix}.png"), width, height);
             }
 
+            // Tall enough for every server card, the one with the longest reason last.
+            Settle(content, 1180, 1300);
+            Save(content, Path.Combine(folder, "servers-hosting-cards.png"), 1180, 1300);
+
             model.SaveTheWorldWarning = KnownBuilds.SaveTheWorldMissing(new BuildSettings { Name = KnownBuilds.NameOf(KnownBuilds.Fortnite1340)! });
             Settle(content, Sizes[0].Width, Sizes[0].Height);
             Save(content, Path.Combine(folder, "servers-no-save-the-world.png"), Sizes[0].Width, Sizes[0].Height);
