@@ -143,6 +143,57 @@ public sealed class ProfileTransferTests
     }
 
     [Fact]
+    public async Task AConnectionLostWhileTheProfileIsSentSaysThatItMayHaveArrived()
+    {
+        var model = await OpenedAsync(onWait: () => _backends.State = "allowed");
+        _backends.OnFriendReceived = () => throw new HttpRequestException("The connection was lost.");
+        await model.MoveAsync(ProfileTransferKind.Import);
+        Assert.Equal(FakeBackends.OwnProfile, _backends.FriendReceived);
+        Assert.Contains("The connection was lost.", model.Error);
+        Assert.Contains("it has replaced the one on your friend's backend", model.Error);
+    }
+
+    [Fact]
+    public async Task ACancelDoesntHideThatFinishOrRestoreReplacedTheProfile()
+    {
+        var model = await OpenedAsync(onWait: () => { _backends.State = "allowed"; _backends.RefuseOwnOnce = InGame; });
+        await model.MoveAsync(ProfileTransferKind.Retrieve);
+        _backends.OnOwnReplaced = () => model.CancelCommand.Execute(null);
+        _backends.Sent.Clear();
+        await model.FinishCommand.ExecuteAsync(null);
+        Assert.Equal(FakeBackends.FriendProfile, _backends.OwnReceived);
+        Assert.StartsWith("Done. Your profile is on your own backend", model.Status);
+        Assert.False(model.CanFinish);
+        // The backup it made is listed at once.
+        Assert.Equal("own GET /own", _backends.Sent[^1]);
+
+        await model.Backups.Single().RestoreCommand.ExecuteAsync(null);
+        Assert.Equal("Your backup is back.", model.Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADoneMoveStaysDoneWhenTheOwnProfileCantBeReadAfterIt(bool finish)
+    {
+        var model = await OpenedAsync(onWait: () => { _backends.State = "allowed"; _backends.RefuseOwnOnce = finish ? InGame : null; });
+        _backends.OnOwnReplaced = () => _backends.OwnIsGone = true;
+        await model.MoveAsync(ProfileTransferKind.Retrieve);
+        if (finish)
+        {
+            Assert.True(model.CanFinish);
+            await model.FinishCommand.ExecuteAsync(null);
+        }
+
+        Assert.Equal(FakeBackends.FriendProfile, _backends.OwnReceived);
+        Assert.StartsWith("Done. Your profile is on your own backend", model.Status);
+        Assert.Equal("", model.Error);
+        Assert.False(model.CanFinish);
+        Assert.False(model.Busy);
+        Assert.Contains("Couldn't reach", model.OwnText);
+    }
+
+    [Fact]
     public async Task AnAccountWithoutAPasswordShowsTheCodeToTellTheFriend()
     {
         _backends.Code = "123456";
@@ -372,6 +423,9 @@ public sealed class ProfileTransferTests
         /// <summary>Runs once the friend's backend has the profile, before it answers.</summary>
         public Action? OnFriendReceived { get; set; }
 
+        /// <summary>Runs once the player's own backend has replaced the profile, before it answers.</summary>
+        public Action? OnOwnReplaced { get; set; }
+
         public bool OwnInGame { get; set; }
 
         public string? RefuseOwnOnce { get; set; }
@@ -380,6 +434,9 @@ public sealed class ProfileTransferTests
 
         public bool OwnIsOld { get; set; }
 
+        /// <summary>The player's own backend has stopped: no connection.</summary>
+        public bool OwnIsGone { get; set; }
+
         public int FriendVersion { get; set; } = 1;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -387,6 +444,11 @@ public sealed class ProfileTransferTests
             var own = request.RequestUri!.Port == Own.Port;
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
             var path = request.RequestUri.AbsolutePath;
+            if (own && OwnIsGone)
+            {
+                throw new HttpRequestException("No connection could be made.");
+            }
+
             if (path == BackendAuthClient.OAuthTokenPath)
             {
                 var name = own ? "HereName" : "ThereName";
@@ -450,8 +512,16 @@ public sealed class ProfileTransferTests
                     }
 
                     OwnReceived = body;
+                    OnOwnReplaced?.Invoke();
+                    cancellationToken.ThrowIfCancellationRequested();
                     return Json(HttpStatusCode.OK, """{"summary":{"saveTheWorldLevel":23,"vbucks":100,"cosmetics":3},"dropped":{"items":2,"files":0}}""");
                 case (true, _, "/own" or "/own/backups/b1/restore"):
+                    if (request.Method == HttpMethod.Post)
+                    {
+                        OnOwnReplaced?.Invoke();
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+
                     return Json(HttpStatusCode.OK, $$"""{"account":"HereName","inGame":{{(OwnInGame ? "true" : "false")}},"summary":{"battleRoyaleLevel":1,"saveTheWorldLevel":5,"vbucks":100,"cosmetics":3},"backups":[{"id":"b1","created":"2026-12-01T10:00:00Z","reason":"replaced","summary":null}]}""");
                 default:
                     throw new InvalidOperationException($"{request.Method} {path}");

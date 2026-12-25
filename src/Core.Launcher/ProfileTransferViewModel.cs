@@ -289,9 +289,11 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
         }
 
         var own = await SignInAsync(OwnBackend(), OwnAccount, OwnPassword, "your account on your own backend", cancellation);
-        var done = await BackendProfileTransfer.ReplaceOwnAsync(_http, own.Backend, own.Token, profile, cancellation);
+        // As in RetrieveNowAsync: a Cancel no longer stops it halfway.
+        var done = await BackendProfileTransfer.ReplaceOwnAsync(_http, own.Backend, own.Token, profile, CancellationToken.None);
         (_fetched, CanFinish) = (null, false);
         Finished(done, ProfileTransferKind.Retrieve);
+        await ShowOwnAsync();
     });
 
     internal Task RestoreAsync(ProfileBackupRowViewModel row)
@@ -305,7 +307,7 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
         return DoAsync("Putting the backup back…", async cancellation =>
         {
             var own = await SignInAsync(OwnBackend(), OwnAccount, OwnPassword, "your account on your own backend", cancellation);
-            Show(await BackendProfileTransfer.RestoreOwnAsync(_http, own.Backend, own.Token, row.Id, cancellation));
+            Show(await BackendProfileTransfer.RestoreOwnAsync(_http, own.Backend, own.Token, row.Id, CancellationToken.None));
             Status = "Your backup is back.";
             _toast("Your profile's backup is back", "GoodBrush");
             _log($"Move profile: restored backup {row.Id}");
@@ -459,6 +461,11 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
         {
             // The friend's backend replaces the profile once it has all of it, whether or not anyone still waits for its answer.
             throw new ProfileTransferException("Cancelled while your profile was being sent. If all of it had arrived, it has replaced the one on your friend's backend, and your friend can put the old one back in their admin panel.");
+        }
+        catch (ProfileTransferException exception) when (exception.StatusCode == 0)
+        {
+            // No answer: the connection was lost, or it took longer than BackendProfileTransfer.RequestTimeout. The same goes for it.
+            throw new ProfileTransferException($"{exception.Message} If all of your profile had arrived by then, it has replaced the one on your friend's backend: look there before you try again. Your friend can put the old one back in their admin panel.");
         }
     }
 
