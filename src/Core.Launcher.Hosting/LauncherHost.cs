@@ -76,7 +76,8 @@ public sealed class LauncherHost : IAsyncDisposable
         var github = new GitHubClient(_http);
         Dlls = new DllStore(paths, github, Log.Write);
         Node = new NodeRuntime(paths, _http, Log.Write);
-        BackendPackage = new BackendPackage(paths, github, Node, Log.Write, () => Backend is { Running: true, Target: { Start: true } target } ? target.Folder : null);
+        BackendPackage = new BackendPackage(paths, github, Node, Log.Write, () => Backend is { Running: true, Target: { Start: true } target } ? target.Folder : null,
+            () => Settings.Backend.DataFolder);
         Updater = new LauncherUpdater(github, LauncherUpdater.RunningVersion, LauncherUpdater.PublishedExecutable(typeof(LauncherHost).Assembly), Log.Write);
         Backend = new BackendHost(_job, BackendLog, Log);
         _decryptor = new BuildDecryptor(Log.Write);

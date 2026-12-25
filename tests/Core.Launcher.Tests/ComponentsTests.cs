@@ -246,6 +246,53 @@ public sealed class ComponentsTests
         Assert.Null(await package.UpdateAsync("PongooDev/Core-Backend", null, TestContext.Current.CancellationToken));
     }
 
+    /// <summary>A data folder the player picked inside a version's folder, or Backend\versions itself, is never deleted.</summary>
+    [Theory]
+    [InlineData(@"v1\data", true)]
+    [InlineData("", false)]
+    [InlineData(null, true)]
+    public async Task AVersionFolderWithTheDataInItIsNeverReplacedOrRemoved(string? inVersions, bool refused)
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var runtime = Path.Combine(paths.Runtime, "node");
+        Directory.CreateDirectory(runtime);
+        File.WriteAllText(Path.Combine(runtime, "node.exe"), "node");
+        File.WriteAllText(Path.Combine(paths.Runtime, "node.json"), """{"Version":"v24.22.0","Folder":"node"}""");
+        var zip = File.ReadAllBytes(Zip(folder.Combine("backend.zip"), ("core/src/main.js", "main"), ("core/package.json", "{}"), ("core/node_modules/a.js", "a")));
+        var routes = new Routes();
+        var github = Github(routes);
+        // Null: a relative data folder, which is in the version's folder the backend runs in.
+        var data = inVersions is null ? "data" : Path.Combine(paths.BackendVersions, inVersions);
+        var package = new BackendPackage(paths, github, new NodeRuntime(paths, github.Http, _ => { }), _ => { }, null, () => data);
+        async Task Install(string tag)
+        {
+            routes[GitHubClient.SourceArchiveUrl("o/r", tag)] = Bytes(zip);
+            await package.InstallAsync(new BackendVersion(tag, GitHubClient.SourceArchiveUrl("o/r", tag), tag), null, TestContext.Current.CancellationToken);
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        await Install("v1");
+        var account = Path.Combine(Path.GetFullPath(data, Path.Combine(paths.BackendVersions, "v1")), "accounts", "a", "account.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(account)!);
+        File.WriteAllText(account, "{}");
+
+        if (refused)
+        {
+            var problem = await Assert.ThrowsAsync<InvalidOperationException>(() => Install("v1"));
+            Assert.Contains("is inside", problem.Message);
+        }
+        else
+        {
+            await Install("v1");
+        }
+
+        await Install("v2");
+        await Install("v3");
+        await Install("v4");
+        Assert.True(File.Exists(account));
+    }
+
     [Fact]
     public async Task AFolderAnAntivirusStillReadsIsMovedOnceItIsDone()
     {

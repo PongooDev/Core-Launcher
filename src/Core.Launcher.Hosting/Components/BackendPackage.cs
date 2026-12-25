@@ -23,11 +23,14 @@ public sealed class BackendPackage
     private readonly NodeRuntime _node;
     private readonly Action<string> _log;
     private readonly Func<string?> _inUse;
+    private readonly Func<string?> _data;
 
     /// <param name="inUse">The folder the running backend was started from, if any: its version is never removed.</param>
-    public BackendPackage(LauncherPaths paths, GitHubClient github, NodeRuntime node, Action<string> log, Func<string?>? inUse = null)
+    /// <param name="data">The backend's data folder as the settings have it: a version folder that holds it is never replaced or removed.</param>
+    public BackendPackage(LauncherPaths paths, GitHubClient github, NodeRuntime node, Action<string> log, Func<string?>? inUse = null, Func<string?>? data = null)
     {
         _inUse = inUse ?? (() => null);
+        _data = data ?? (() => null);
         _paths = paths;
         _github = github;
         _node = node;
@@ -88,8 +91,13 @@ public sealed class BackendPackage
 
     public async Task<InstalledBackend> InstallAsync(BackendVersion version, IProgress<string>? progress, CancellationToken cancellation)
     {
-        var node = await _node.EnsureAsync(progress, cancellation);
         var folder = Path.Combine(_paths.BackendVersions, SafeName(version.Id));
+        if (Directory.Exists(folder) && HoldsData(folder))
+        {
+            throw new InvalidOperationException($"your backend data folder ({_data()}) is inside {folder}, which has to be replaced. Move it somewhere else and pick it in Settings → Backend");
+        }
+
+        var node = await _node.EnsureAsync(progress, cancellation);
         var staging = folder + StagingSuffix;
         var archive = folder + ".zip";
         DeleteFolder(staging);
@@ -219,6 +227,7 @@ public sealed class BackendPackage
 
         var old = folders
             .Where(folder => !IsStaging(folder)
+                && !HoldsData(folder.FullName) && !IsPartOfData(folder.FullName)
                 && !folder.FullName.Equals(current, StringComparison.OrdinalIgnoreCase)
                 && !folder.FullName.Equals(inUse, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(folder => folder.CreationTimeUtc)
@@ -235,6 +244,19 @@ public sealed class BackendPackage
             }
         }
     }
+
+    /// <summary>
+    /// Whether the player picked a data folder (accounts, progress) inside this version's folder. The backend runs in its
+    /// version's folder, so a relative one is in there too.
+    /// </summary>
+    private bool HoldsData(string folder) => _data() is { Length: > 0 } data && IsInside(Path.GetFullPath(data, folder), folder);
+
+    /// <summary>Whether the folder is the data's own (the player picked Backend\versions itself as the data folder).</summary>
+    private bool IsPartOfData(string folder) => _data() is { Length: > 0 } data && IsInside(folder, Path.GetFullPath(data, folder));
+
+    private static bool IsInside(string path, string folder) =>
+        (Path.TrimEndingDirectorySeparator(path) + Path.DirectorySeparatorChar)
+            .StartsWith(Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Removes a version's folder, all of it or nothing: it is renamed first, which Windows refuses while a backend runs in
