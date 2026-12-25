@@ -1195,6 +1195,9 @@ public sealed class LauncherHost : IAsyncDisposable
 
         public string? BootBeside(int booting) => BootRoom.Refusal(PcResources.Read(host.Clients.Count), booting);
 
+        public string? FailureHint(int instance) => BootRoom.LowMemory(PcResources.Read(host.Clients.Count))
+            ?? (host.ServerBuild(instance) is { } build ? BuildCheck.Problem(build) : null);
+
         private string? Blocker(BuildSettings? build)
         {
             if (build is null)

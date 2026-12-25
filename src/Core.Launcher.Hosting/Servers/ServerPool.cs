@@ -38,6 +38,12 @@ public interface IServerStarter
     IServerInstance Start(int instance);
 
     /// <summary>
+    /// What this PC or the build has wrong that may be why the server in slot <paramref name="instance"/> stopped before
+    /// it was ready, or null. Asked only after such a stop.
+    /// </summary>
+    string? FailureHint(int instance) => null;
+
+    /// <summary>
     /// Whether the backend lists the matchmaking session of the server started at <paramref name="startedAt"/> in this
     /// slot (it may use the UDP <paramref name="ports"/> it bound). Must not block: the pool asks every tick.
     /// </summary>
@@ -280,7 +286,7 @@ public sealed class ServerPool : IDisposable
         foreach (var slot in _slots.Where(slot => slot.Server is null && slot != next && (slot.NextStart > now || next is not null && slot.Instance > next.Instance)))
         {
             // The slots behind the one starting now are looked at again a tick later.
-            changed |= slot.SetNote(slot.NextStart > now ? $"next start in {(slot.NextStart - now).TotalSeconds:0} s" : "waiting for its turn");
+            changed |= slot.SetNote(slot.NextStart > now ? $"next start in {(slot.NextStart - now).TotalSeconds:0} s{(slot.Problem is { } problem ? $": {problem}" : "")}" : "waiting for its turn");
         }
 
         if (next is null)
@@ -297,6 +303,7 @@ public sealed class ServerPool : IDisposable
         {
             next.Failures++;
             next.NextStart = now + Backoff.Delay(next.Failures);
+            next.Problem = exception.Message;
             next.SetNote(exception.Message);
             _log.Write($"Server {next.Instance}: couldn't start: {exception.Message}");
         }
@@ -439,6 +446,8 @@ public sealed class ServerPool : IDisposable
         slot.State = ServerState.Ready;
         slot.Since = now;
         slot.Failures = 0;
+        slot.WasReady = true;
+        slot.Problem = null;
         slot.SetNote(slot.Ports.Count > 0 ? $"UDP {string.Join(", ", slot.Ports)}" : "");
         _log.Write($"Server {slot.Instance}: ready after {(now - slot.StartedAt).TotalSeconds:0} s{OnPorts(slot)} ({how})");
     }
@@ -466,6 +475,7 @@ public sealed class ServerPool : IDisposable
         slot.Restarts++;
         if (reason == StopReason.Restart)
         {
+            slot.Problem = null;
             slot.NextStart = now;
             return;
         }
@@ -476,6 +486,24 @@ public sealed class ServerPool : IDisposable
         _log.Write(reason == StopReason.TimedOut
             ? $"Server {slot.Instance}: stopped (ready timeout); next start in {delay.TotalSeconds:0} s"
             : $"Server {slot.Instance}: exited with 0x{code:X8}; next start in {delay.TotalSeconds:0} s");
+
+        // A server that had been ready also exits after its match: nothing to explain.
+        if (slot.WasReady)
+        {
+            slot.Problem = null;
+            return;
+        }
+
+        var times = slot.Failures > 1 ? $" ({slot.Failures} failed starts in a row)" : "";
+        var hint = _starter.FailureHint(slot.Instance);
+        slot.Problem = (reason == StopReason.TimedOut
+            ? $"it wasn't ready after {ReadyTimeout.TotalSeconds:0} s{times}"
+            : $"it stopped before it was ready, 0x{code:X8}{times}")
+            + $". {hint ?? "Its log may say why"}";
+        if (hint is not null)
+        {
+            _log.Write($"Server {slot.Instance}: {hint}");
+        }
     }
 
     /// <summary>Turns hosting off and waits for every server to exit and its logs to be read.</summary>
@@ -543,6 +571,12 @@ public sealed class ServerPool : IDisposable
 
         public string Note { get; private set; } = "";
 
+        /// <summary>Why the last start failed, shown while the slot waits for the next; null after one that worked.</summary>
+        public string? Problem { get; set; }
+
+        /// <summary>Whether the server running, or stopped last, got as far as <see cref="ServerState.Ready"/>.</summary>
+        public bool WasReady { get; set; }
+
         public StopReason StopReason { get; set; }
 
         public bool Removing { get; set; }
@@ -555,6 +589,7 @@ public sealed class ServerPool : IDisposable
             State = ServerState.Starting;
             StartedAt = now;
             BootTime = TimeSpan.Zero;
+            WasReady = false;
             Since = now;
             Note = "booting";
         }

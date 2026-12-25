@@ -136,6 +136,53 @@ public sealed class ServerPoolTests
     }
 
     [Fact]
+    public void WhyAStartFailedStaysUpWhileTheNextOneWaits()
+    {
+        _starter.Failure = "Release v1 has no Core.dll";
+        using var pool = Pool(instances: 1);
+        Advance(pool, 2);
+        Assert.Equal("next start in 3 s: Release v1 has no Core.dll", pool.Slots[0].Note);
+    }
+
+    [Fact]
+    public void AServerThatStopsBeforeItIsReadySaysSoWithWhatIsWrong()
+    {
+        using var pool = Pool(instances: 1);
+        _starter.Started[0].Exit(0xC0000005);
+        pool.Tick();
+        Advance(pool, 1);
+        Assert.StartsWith("next start in", pool.Slots[0].Note, StringComparison.Ordinal);
+        Assert.Contains("it stopped before it was ready, 0xC0000005", pool.Slots[0].Note);
+
+        _starter.Hint = "Only 0.5 GB of memory is free";
+        Advance(pool, 10);
+        _starter.Started[1].Exit(1);
+        pool.Tick();
+        Advance(pool, 1);
+        Assert.Contains("(2 failed starts in a row). Only 0.5 GB of memory is free", pool.Slots[0].Note);
+    }
+
+    [Fact]
+    public void AServerThatExitsAfterItsMatchHasNoProblem()
+    {
+        using var pool = Pool(instances: 1);
+        _starter.Started[0].SetReady();
+        pool.Tick();
+        _starter.Started[0].Exit(0);
+        pool.Tick();
+        Advance(pool, 1);
+        Assert.Matches(@"^next start in \d+ s$", pool.Slots[0].Note);
+    }
+
+    [Fact]
+    public void LowMemoryIsNamedOnlyWhenAServerDoesNotFit()
+    {
+        Assert.Contains("Only 1.0 GB", BootRoom.LowMemory(new PcResources(1L << 30, 8, 0)));
+        Assert.Null(BootRoom.LowMemory(new PcResources(8L << 30, 8, 0)));
+        Assert.Null(BootRoom.LowMemory(new PcResources(null, 8, 0)));
+    }
+
+    [Fact]
     public void RestartStartsAgainRightAwayWithoutBackoff()
     {
         using var pool = Pool(instances: 1);
@@ -419,6 +466,10 @@ public sealed class ServerPoolTests
         public string? Blocked { get; set; }
 
         public string? Failure { get; set; }
+
+        public string? Hint { get; set; }
+
+        public string? FailureHint(int instance) => Hint;
 
         public string? Blocker() => Blocked;
 

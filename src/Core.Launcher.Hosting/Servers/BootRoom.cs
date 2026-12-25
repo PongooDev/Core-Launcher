@@ -35,6 +35,11 @@ public static class BootRoom
     /// </summary>
     public const int ProcessorsPerServer = 4;
 
+    /// <summary>What to say about a server that stopped while booting on a PC without the memory for one; null when it has it.</summary>
+    public static string? LowMemory(PcResources pc) => pc.FreeMemory is { } free && free < ServerMemory
+        ? FormattableString.Invariant($"Only {(double)free / GB:0.0} GB of memory is free and a server needs about {ServerMemory / GB} GB: close other programs, or host fewer servers")
+        : null;
+
     /// <summary>
     /// Null when another server may start beside the <paramref name="booting"/> ones, otherwise why not. The memory the
     /// booting ones already took is asked for again, on the safe side.
