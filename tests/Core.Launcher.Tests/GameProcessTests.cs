@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Core.Launcher.Hosting.Dlls;
 using Core.Launcher.Hosting.Native;
 using Core.Launcher.Hosting.Processes;
@@ -13,6 +14,24 @@ public sealed class GameProcessTests
     private static readonly string Probe = Path.Combine(System32, "msftedit.dll");
 
     private static GameLaunch Waiting(params string[] dlls) => new(Cmd, "/c ping -n 30 127.0.0.1 >nul", dlls, StartMinimized: true);
+
+    /// <summary>
+    /// Some PCs refuse every process the power throttling call, whatever it asks for, with ERROR_INVALID_FUNCTION (seen on
+    /// Windows 11 with an i7-4790K). Any other refusal is the launcher's fault, so its test runs and fails.
+    /// </summary>
+    private static void SkipWithoutPowerThrottling()
+    {
+        const int InvalidFunction = 1;
+        using var self = System.Diagnostics.Process.GetCurrentProcess();
+        var state = new Kernel32.PROCESS_POWER_THROTTLING_STATE
+        {
+            Version = Kernel32.PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+            ControlMask = Kernel32.PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+        };
+        var accepted = Kernel32.SetProcessInformation(self.SafeHandle, Kernel32.ProcessPowerThrottling, state, (uint)Marshal.SizeOf<Kernel32.PROCESS_POWER_THROTTLING_STATE>());
+        Assert.SkipWhen(!accepted && Marshal.GetLastPInvokeError() == InvalidFunction,
+            "Windows has no power throttling on this PC: SetProcessInformation(ProcessPowerThrottling) answers error 1 for every process");
+    }
 
     [Fact]
     public async Task QueuedDllIsLoadedIntoTheNewProcess()
@@ -87,6 +106,7 @@ public sealed class GameProcessTests
         Assert.Null(plain.FullSpeedInBackground);
         plain.Terminate();
 
+        SkipWithoutPowerThrottling();
         using var server = GameProcess.Start(Waiting() with { FullSpeedInBackground = true }, job);
         Assert.True(server.FullSpeedInBackground);
         server.Terminate();
@@ -142,6 +162,7 @@ public sealed class GameProcessTests
             }
 
             var host = Assert.Single(hosts);
+            SkipWithoutPowerThrottling();
             Assert.True(ProcessPower.TuneLikeServer(host));
             using var conhost = System.Diagnostics.Process.GetProcessById(host);
             Assert.Equal(System.Diagnostics.ProcessPriorityClass.AboveNormal, conhost.PriorityClass);
