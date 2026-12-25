@@ -80,6 +80,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasActivity = Activity.Count > 0;
         host.Log.LineWritten += (_, line) => Application.Current?.Dispatcher.BeginInvoke(() => AddActivity(line));
         host.Changed += QueueRefresh;
+        host.ClientFailed += problem => _clock?.Dispatcher.BeginInvoke(() => Message = problem);
         _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
         _clock.Start();
         Refresh();
@@ -1108,7 +1109,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var updated = SettingsStore.Clone(_host.Settings);
         updated.SelectedBuild = value.Name;
-        _host.SaveSettings(updated);
+        Save(updated);
     }
 
     private void RefreshBackendChoices(BackendSettings backend)
@@ -1154,22 +1155,50 @@ public sealed partial class MainViewModel : ObservableObject
             updated.Backend.Remote = value.Remote.Copy();
         }
 
-        _host.SaveSettings(updated);
+        if (!Save(updated))
+        {
+            return;
+        }
+
         Toast(value.Remote is null ? "Playing on your own backend" : $"Playing on {value.Label}", "AccentBrush");
+    }
+
+    private const string CouldNotSave = "Your settings couldn't be saved, so nothing was changed";
+
+    /// <summary>
+    /// Saves a choice made on Home or Servers. WPF swallows what a setter bound to a switch throws, so on a full drive the
+    /// switch did nothing and said nothing.
+    /// </summary>
+    private bool Save(LauncherSettings updated)
+    {
+        try
+        {
+            _host.SaveSettings(updated);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _host.Log.Write($"Couldn't save the settings: {exception.Message}");
+            Toast($"{CouldNotSave}: {Explain.Why(exception)}", "BadBrush");
+            QueueRefresh();
+            return false;
+        }
     }
 
     private void UseOwnBackend()
     {
         var updated = SettingsStore.Clone(_host.Settings);
         updated.Backend.UseRemote = false;
-        _host.SaveSettings(updated);
+        Save(updated);
     }
 
     partial void OnHostingChanged(bool value)
     {
         if (!_syncing && value != _host.Servers.Enabled)
         {
-            _host.SetHosting(value);
+            var updated = SettingsStore.Clone(_host.Settings);
+            updated.Servers.Enabled = value;
+            Save(updated);
         }
     }
 
@@ -1182,7 +1211,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var updated = SettingsStore.Clone(_host.Settings);
         updated.Servers.HostTheCombine = value;
-        _host.SaveSettings(updated);
+        Save(updated);
     }
 
     partial void OnHostCreativeChanged(bool value)
@@ -1194,7 +1223,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var updated = SettingsStore.Clone(_host.Settings);
         updated.Servers.HostCreative = value;
-        _host.SaveSettings(updated);
+        Save(updated);
     }
 
     partial void OnHostPartyRoyaleChanged(bool value)
@@ -1206,7 +1235,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var updated = SettingsStore.Clone(_host.Settings);
         updated.Servers.HostPartyRoyale = value;
-        _host.SaveSettings(updated);
+        Save(updated);
     }
 
     partial void OnDecryptPackedBuildsChanged(bool value)
@@ -1218,7 +1247,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var updated = SettingsStore.Clone(_host.Settings);
         updated.DecryptPackedBuilds = value;
-        _host.SaveSettings(updated);
+        Save(updated);
     }
 
     partial void OnPlayerNameChanged(string value) => _ = UpdateAuthRequirementsAsync();
@@ -1269,7 +1298,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var updated = SettingsStore.Clone(_host.Settings);
             updated.Password = password;
-            _host.SaveSettings(updated);
+            if (!Save(updated))
+            {
+                Message = CouldNotSave;
+            }
         }
     }
 
@@ -1384,7 +1416,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var updated = SettingsStore.Clone(_host.Settings);
             updated.PlayerName = name;
-            _host.SaveSettings(updated);
+            if (!Save(updated))
+            {
+                Message = CouldNotSave;
+                return;
+            }
+
             _ = UpdateAuthRequirementsAsync();
         }
     }
@@ -1516,7 +1553,7 @@ public sealed partial class MainViewModel : ObservableObject
         updated.Servers.BattleRoyaleInstances = Math.Clamp(updated.Servers.BattleRoyaleInstances + int.Parse(delta), 0, SettingsStore.MaxInstances);
         if (updated.Servers.BattleRoyaleInstances != _host.Settings.Servers.BattleRoyaleInstances)
         {
-            _host.SaveSettings(updated);
+            Save(updated);
         }
     }
 
@@ -1527,7 +1564,7 @@ public sealed partial class MainViewModel : ObservableObject
         updated.Servers.Instances = Math.Clamp(updated.Servers.Instances + int.Parse(delta), 0, SettingsStore.MaxInstances);
         if (updated.Servers.Instances != _host.Settings.Servers.Instances)
         {
-            _host.SaveSettings(updated);
+            Save(updated);
         }
     }
 
@@ -1540,8 +1577,13 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        // SavePassword clears the message: a name that isn't allowed then played on as the one saved before.
         SavePlayerName();
-        SavePassword();
+        if (Message.Length == 0)
+        {
+            SavePassword();
+        }
+
         if (Message.Length > 0)
         {
             return;
@@ -1738,11 +1780,31 @@ public sealed partial class MainViewModel : ObservableObject
             await _host.Updater.InstallAsync(release, new Progress<string>(status => UpdateText = $"Updating to {release.Tag}: {status}"), CancellationToken.None);
             ((App)Application.Current).RestartAfterUpdate(executable);
         }
-        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException
+            or TaskCanceledException or System.ComponentModel.Win32Exception)
         {
-            Toast($"Update failed: {exception.Message}", "BadBrush");
             _host.Log.Write($"Launcher update failed: {exception.Message}");
+            if (exception is System.ComponentModel.Win32Exception)
+            {
+                PutBack(executable);
+            }
+
             Busy = false;
+            Refresh();
+            MessageBox.Show(Application.Current.MainWindow, $"The update to {release.Tag} failed: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.",
+                "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void PutBack(string executable)
+    {
+        try
+        {
+            LauncherUpdater.Undo(executable);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _host.Log.Write($"Couldn't put the previous launcher back: {exception.Message}");
         }
     }
 
@@ -1767,7 +1829,11 @@ public sealed partial class MainViewModel : ObservableObject
 
         var updated = SettingsStore.Clone(_host.Settings);
         var build = KnownBuilds.Use(updated, detected);
-        _host.SaveSettings(updated);
+        if (!Save(updated))
+        {
+            return;
+        }
+
         Toast(KnownBuilds.SupportOf(build.Changelist) switch
         {
             BuildSupport.Full => $"Using {build.Name}",
@@ -1781,7 +1847,7 @@ public sealed partial class MainViewModel : ObservableObject
         var updated = SettingsStore.Clone(_host.Settings);
         updated.Backend.UseRemote = false;
         updated.Backend.Source = BackendSource.External;
-        _host.SaveSettings(updated);
+        Save(updated);
     }
 
     private void UseManagedBackend()
@@ -1789,7 +1855,7 @@ public sealed partial class MainViewModel : ObservableObject
         var updated = SettingsStore.Clone(_host.Settings);
         updated.Backend.UseRemote = false;
         updated.Backend.Source = BackendSource.Managed;
-        _host.SaveSettings(updated);
+        Save(updated);
     }
 
     private static void Open(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });

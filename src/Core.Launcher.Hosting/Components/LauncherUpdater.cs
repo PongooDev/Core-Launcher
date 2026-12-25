@@ -77,6 +77,16 @@ public sealed class LauncherUpdater
         }
     }
 
+    /// <summary>Puts the previous exe back when Windows won't start the new one (an antivirus blocks it).</summary>
+    public static void Undo(string executable)
+    {
+        var old = executable + ".old";
+        if (File.Exists(old))
+        {
+            File.Move(old, executable, true);
+        }
+    }
+
     public static void CleanUp(string? executable)
     {
         if (executable is null)
@@ -84,7 +94,7 @@ public sealed class LauncherUpdater
             return;
         }
 
-        foreach (var leftover in new[] { executable + ".old", executable + ".new" })
+        foreach (var leftover in new[] { executable + ".old", executable + ".new", executable + ".new.download" })
         {
             try
             {

@@ -82,6 +82,25 @@ public sealed class DllStoreTests
     }
 
     [Fact]
+    public async Task OfflineWithoutADownloadedReleaseSaysSo()
+    {
+        using var folder = new TempFolder();
+        var store = Store(folder, new Offline());
+        store.Configure(new DllSettings());
+
+        await store.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Contains("Check this PC's internet", store.Problem);
+        Assert.Contains("Check this PC's internet", Assert.Throws<DllException>(() => store.Resolve(DllRole.Server)).Message);
+    }
+
+    private sealed class Offline : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new HttpRequestException(HttpRequestError.NameResolutionError, "No such host is known.");
+    }
+
+    [Fact]
     public async Task OfflineFallsBackToTheNewestDownloadedRelease()
     {
         using var folder = new TempFolder();

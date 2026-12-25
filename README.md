@@ -320,6 +320,8 @@ Each time it starts, and when you press **Check for updates** (Settings → Abou
 | Server assets pak (and its sig) | [Core-ServerAssets](https://github.com/PongooDev/Core-ServerAssets)' manifest, before a build's first server starts | the manifest's size and SHA-256 |
 | Node.js | the newest LTS on [nodejs.org](https://nodejs.org) (installed once) | nodejs.org's `SHASUMS256.txt` |
 
+When something on the PC is in the way (no internet, a full drive, an antivirus, a build folder Windows doesn't let Core write to, a build copy that is damaged, incomplete or only in OneDrive), Home, Setup or the server's card says what and what to do. A Core-Backend whose own files got damaged is downloaded again with **Try again**; accounts and progress stay.
+
 A launcher update shows a banner; **Update** replaces `CoreLauncher.exe` and restarts it. A new Core-Backend is used from the backend's next start, and new DLLs from each game process's next start.
 
 ## Settings

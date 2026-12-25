@@ -171,7 +171,7 @@ public sealed class LogChannel : IDisposable
         {
             File.Move(filePath, Path.ChangeExtension(filePath, ".previous" + Path.GetExtension(filePath)), true);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }
     }

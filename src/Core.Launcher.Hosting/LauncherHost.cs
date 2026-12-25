@@ -199,6 +199,19 @@ public sealed class LauncherHost : IAsyncDisposable
 
     public event Action? Changed;
 
+    /// <summary>A client's game crashed as it started: what to tell the player.</summary>
+    public event Action<string>? ClientFailed;
+
+    private static readonly TimeSpan EarlyExit = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// What to say about a game that ended with <paramref name="code"/> after running for <paramref name="ran"/>, or null:
+    /// it ran for a while, was closed (0) or was stopped by the launcher or Task Manager (1).
+    /// </summary>
+    internal static string? EarlyExitMessage(BuildSettings build, TimeSpan ran, uint code) => code is 0 or 1 || ran >= EarlyExit ? null
+        : $"{build.Name} closed by itself {ran.TotalSeconds:0} s after it started (0x{code:X8}). "
+            + (BootRoom.LowMemory(PcResources.Read(0)) ?? BuildCheck.Problem(build) ?? "Logs → Client may say why. An antivirus that blocks the game or the Core DLLs does this too");
+
     public LogChannel ClientLog(string login)
     {
         lock (_gate)
@@ -575,13 +588,6 @@ public sealed class LauncherHost : IAsyncDisposable
         return status;
     }
 
-    public void SetHosting(bool enabled)
-    {
-        var updated = SettingsStore.Clone(Settings);
-        updated.Servers.Enabled = enabled;
-        SaveSettings(updated);
-    }
-
     /// <summary>The registration page of the active backend in use (local or friend's).</summary>
     public string? RegisterUrl => Backend.RegisterUrl ?? (BackendEndpoint.TryParse(Settings.Backend.Remote.Address, out var ep, out _) ? $"{ep.Url}/register" : null);
 
@@ -746,6 +752,9 @@ public sealed class LauncherHost : IAsyncDisposable
         OnChanged();
         _ = session.Game.Finished.ContinueWith(_ =>
         {
+            var problem = session.Game.Exited.IsCompletedSuccessfully
+                ? EarlyExitMessage(build, DateTime.UtcNow - session.Game.StartedAt, session.Game.Exited.Result)
+                : null;
             session.Game.Dispose();
             userPaks?.Dispose();
             lock (_gate)
@@ -754,6 +763,11 @@ public sealed class LauncherHost : IAsyncDisposable
             }
 
             OnChanged();
+            if (problem is not null)
+            {
+                Log.Write($"{login}: {problem}");
+                ClientFailed?.Invoke(problem);
+            }
         }, TaskScheduler.Default);
         _ = NoteLocalHttpsAsync(build, output);
     }

@@ -11,6 +11,7 @@ namespace Core.Launcher;
 
 public partial class App : Application
 {
+    private const string SingleName = @"Local\Core-Launcher";
     private static readonly TimeSpan PreviousExitTimeout = TimeSpan.FromSeconds(30);
 
     private Mutex? _single;
@@ -29,7 +30,7 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
 
-        _single = new Mutex(true, @"Local\Core-Launcher", out var first);
+        _single = new Mutex(true, SingleName, out var first);
         if (!first && Option("--snapshot") is null)
         {
             MessageBox.Show("Core Launcher is already running.", "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -37,6 +38,27 @@ public partial class App : Application
             return;
         }
 
+        try
+        {
+            await StartAsync(softwareRendering);
+        }
+        catch (Exception exception) when (MainWindow is not Core.Launcher.MainWindow { IsVisible: true })
+        {
+            // ShutdownMode is OnExplicitShutdown: without this the launcher ran on without a window, and every later start
+            // said that it is already running.
+            _host?.Log.Write($"Couldn't start: {exception}");
+            MessageBox.Show(StartFailure(exception), "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+        }
+    }
+
+    /// <summary>Why the launcher can't start; nearly always its data folder, which it can't do without.</summary>
+    internal static string StartFailure(Exception exception) => exception is IOException or UnauthorizedAccessException
+        ? $"Core Launcher can't use its folder {LauncherPaths.Default.Root}: {Explain.Why(exception)}."
+        : $"Core Launcher couldn't start: {Explain.Why(exception)}.";
+
+    private async Task StartAsync(bool softwareRendering)
+    {
         await WaitForPreviousAsync();
         var host = new LauncherHost(Option("--data") is { } folder ? new LauncherPaths(Path.GetFullPath(folder)) : LauncherPaths.Default);
         _host = host;
@@ -95,7 +117,17 @@ public partial class App : Application
 
         info.ArgumentList.Add("--after");
         info.ArgumentList.Add(Environment.ProcessId.ToString());
-        Process.Start(info);
+        try
+        {
+            Process.Start(info);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // This launcher runs on, still as the only one.
+            _single = new Mutex(true, SingleName, out _);
+            throw;
+        }
+
         ((MainWindow)MainWindow).CloseWithoutAsking();
     }
 

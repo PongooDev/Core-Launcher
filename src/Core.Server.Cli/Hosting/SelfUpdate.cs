@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Core.Launcher.Hosting;
 using Core.Launcher.Hosting.Components;
 using Core.Server.Cli.Interface;
 
@@ -73,7 +74,15 @@ public static class SelfUpdate
             var progress = new Progress<string>(text => Output.Detail(text));
             await updater.InstallAsync(release, progress, cancellation);
             Output.Success($"CoreServerHost {release.Tag} installed; restarting.");
-            return await RestartAsync(executable!, args, cancellation);
+            try
+            {
+                return await RestartAsync(executable!, args, cancellation);
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                LauncherUpdater.Undo(executable!);
+                throw;
+            }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -81,7 +90,7 @@ public static class SelfUpdate
         }
         catch (Exception exception)
         {
-            Output.Warn($"Couldn't check for or install an update ({exception.Message}); starting the servers anyway.");
+            Output.Warn($"Couldn't check for or install an update ({Explain.Why(exception)}); starting the servers anyway.");
             return null;
         }
     }

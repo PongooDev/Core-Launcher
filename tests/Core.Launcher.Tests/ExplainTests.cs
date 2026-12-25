@@ -3,9 +3,11 @@ using System.Net;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Core.Launcher.Hosting;
+using Core.Launcher.Hosting.Components;
 using Core.Launcher.Hosting.Logging;
 using Core.Launcher.Hosting.Native;
 using Core.Launcher.Hosting.Processes;
+using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher.Tests;
 
@@ -40,6 +42,39 @@ public sealed class ExplainTests
         var failure = Assert.Throws<Win32Exception>(() => GameProcess.Start(new GameLaunch(broken, "", [], false), job));
         Assert.Contains("Windows couldn't start", failure.Message);
         Assert.Contains($"(error {failure.NativeErrorCode})", failure.Message);
+    }
+
+    [Fact]
+    public void AGameThatCrashesAsItStartsIsToldAndOneThatWasClosedIsNot()
+    {
+        var build = new BuildSettings { Name = "14.20", Path = @"C:\gone" };
+        Assert.Contains("14.20 closed by itself 5 s after it started (0xC0000005)", LauncherHost.EarlyExitMessage(build, TimeSpan.FromSeconds(5), 0xC0000005));
+        Assert.Null(LauncherHost.EarlyExitMessage(build, TimeSpan.FromSeconds(5), 0));
+        Assert.Null(LauncherHost.EarlyExitMessage(build, TimeSpan.FromSeconds(5), 1));
+        Assert.Null(LauncherHost.EarlyExitMessage(build, TimeSpan.FromMinutes(20), 0xC0000005));
+    }
+
+    [Fact]
+    public void AnUpdateWindowsWontStartIsTakenBack()
+    {
+        using var folder = new TempFolder();
+        var (running, downloaded) = (folder.Combine("CoreLauncher.exe"), folder.Combine("CoreLauncher.exe.new"));
+        File.WriteAllText(running, "old");
+        File.WriteAllText(downloaded, "new");
+        LauncherUpdater.Swap(running, downloaded);
+        Assert.Equal("new", File.ReadAllText(running));
+        LauncherUpdater.Undo(running);
+        Assert.Equal("old", File.ReadAllText(running));
+        LauncherUpdater.Undo(running);
+        Assert.Equal("old", File.ReadAllText(running));
+    }
+
+    [Fact]
+    public void AStartThatFailsNamesTheFolderAndTheReason()
+    {
+        var text = App.StartFailure(new IOException("There is not enough space on the disk.", unchecked((int)0x80070070)));
+        Assert.Contains("can't use its folder", text);
+        Assert.Contains("the drive is full", text);
     }
 
     [Fact]
