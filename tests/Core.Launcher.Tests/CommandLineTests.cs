@@ -231,14 +231,14 @@ public sealed partial class CommandLineTests
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1340));
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1400));
         Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1410));
-        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1420));
+        Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1420));
         Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1430));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1340));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1400));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1410));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1420));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1430));
-        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1420FolderName));
+        Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1420FolderName));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1420FolderName));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1420FolderName));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1340));

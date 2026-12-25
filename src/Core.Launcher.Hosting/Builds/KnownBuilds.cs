@@ -585,8 +585,8 @@ public static partial class KnownBuilds
         new(Fortnite1340, "13.40", "Fortnite 13.40 (CL-14113327)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1400, "14.00", "Fortnite 14.00 (CL-14211474)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1410, "14.10", "Fortnite 14.10 (CL-14312695)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
-        new(Fortnite1420, "14.20", "Fortnite 14.20 (CL-14354056)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
-        new(Fortnite1420FolderName, "14.20", "Fortnite 14.20 (CL-14384759)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1420, "14.20", "Fortnite 14.20 (CL-14354056)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1420FolderName, "14.20", "Fortnite 14.20 (CL-14384759)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1430, "14.30", "Fortnite 14.30 (CL-14456520)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
     ];
 
@@ -702,19 +702,35 @@ public static partial class KnownBuilds
         InProgressNames.Length == 0 ? SupportedNames : $"{SupportedNames}, and support for {InProgressNames} is in progress";
 
     /// <summary>
-    /// The builds with this support as one range of versions, so the messages stay short however many there are. Core
-    /// moves forward in order and skips builds nobody has a copy of, so they are every build in it. Two versions are named
-    /// one by one: "to" would suggest there are builds between them.
+    /// The builds with this support as ranges of versions, so the messages stay short however many there are: one for each
+    /// run of builds in Core's order ("Fortnite 1.1 to 14.00 and 14.20" while 14.10 is in progress). Two versions are
+    /// named one by one: "to" would suggest there are builds between them.
     /// </summary>
     private static string Versions(BuildSupport support)
     {
-        var versions = Builds.Where(build => build.Support == support).Select(build => build.Version).Distinct().ToArray();
-        return versions.Length switch
+        var runs = new List<List<string>>();
+        BuildSupport? previous = null;
+        foreach (var build in Builds)
+        {
+            if (build.Support == support)
+            {
+                if (previous != support)
+                {
+                    runs.Add([]);
+                }
+                if (!runs[^1].Contains(build.Version))
+                {
+                    runs[^1].Add(build.Version);
+                }
+            }
+            previous = build.Support;
+        }
+        var names = runs.SelectMany(run => run.Count > 2 ? [$"{run[0]} to {run[^1]}"] : run).ToArray();
+        return names.Length switch
         {
             0 => "",
-            1 => $"Fortnite {versions[0]}",
-            2 => $"Fortnite {versions[0]} and {versions[1]}",
-            _ => $"Fortnite {versions[0]} to {versions[^1]}",
+            1 => $"Fortnite {names[0]}",
+            _ => $"Fortnite {string.Join(", ", names[..^1])} and {names[^1]}",
         };
     }
 
