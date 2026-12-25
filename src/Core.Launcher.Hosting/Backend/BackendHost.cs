@@ -25,6 +25,9 @@ public sealed record BackendTarget(bool Start, string Node, string Folder, strin
     /// <summary>A friend's backend reached over https:// (behind a TLS-terminating reverse proxy).</summary>
     public bool Secure { get; init; }
 
+    /// <summary>Installed by the launcher, which can install it again when its files are damaged.</summary>
+    public bool Managed { get; init; }
+
     public BackendEndpoint Endpoint => new(Host, Port, Secure);
 
     public static BackendTarget Running(int port) => new(false, "", "", "", port);
@@ -105,6 +108,12 @@ public sealed partial class BackendHost : IAsyncDisposable
     public string? Error { get; private set; }
 
     /// <summary>
+    /// The managed backend last stopped because its own code is damaged or incomplete (a bluescreen, an antivirus):
+    /// starting it again can't help, installing it again does.
+    /// </summary>
+    public bool NeedsRepair { get; private set; }
+
+    /// <summary>
     /// Whether this PC's backend lets other PCs connect, as it last said: "Remote access is on/off" at start (main.js) and
     /// "Remote access on/off" when the admin panel changes it (network.js). Null until it says, and for a backend whose
     /// output the launcher doesn't read (already running, a friend's).
@@ -176,6 +185,7 @@ public sealed partial class BackendHost : IAsyncDisposable
             // The last run's failure goes before this one starts: WaitReadyAsync, called right after this, gave up on it.
             State = BackendState.Starting;
             Error = null;
+            NeedsRepair = false;
             _stop = new CancellationTokenSource();
             var target = _target;
             var token = _stop.Token;
@@ -268,7 +278,10 @@ public sealed partial class BackendHost : IAsyncDisposable
                         PortHolder = DescribeListener(target.Port);
                     }
 
-                    Fail(StartFailure(target.Port, lastLines, PortHolder));
+                    NeedsRepair = target.Managed && IsCodeDamaged(lastLines);
+                    Fail(NeedsRepair
+                        ? $"Core-Backend's files are damaged ({ErrorLine(lastLines)}). Try again downloads them again; your accounts and progress stay."
+                        : StartFailure(target.Port, lastLines, PortHolder));
                     return;
                 case 2:
                     Fail("Core-Backend refused its options (exit code 2); see the Backend log");
@@ -278,7 +291,7 @@ public sealed partial class BackendHost : IAsyncDisposable
             failures = readyFor >= StableAfter ? 1 : failures + 1;
             var delay = Backoff.Delay(failures);
             _log.Write($"Backend exited with code {code}; restarting in {delay.TotalSeconds:0} s");
-            Set(BackendState.Restarting, null);
+            Set(BackendState.Restarting, $"Core-Backend stopped ({ErrorLine(lastLines) ?? $"exit code {code}"}); starting it again in {delay.TotalSeconds:0} s. Logs → Backend has the rest.");
             try
             {
                 await Task.Delay(delay, stop);
@@ -635,6 +648,17 @@ public sealed partial class BackendHost : IAsyncDisposable
         return lines.Any(line => line.Contains("listen EACCES", StringComparison.Ordinal)) ? BackendStartFailure.PortReserved : BackendStartFailure.Crashed;
     }
 
+    /// <summary>
+    /// Whether Node couldn't load the backend's code: a file missing, or empty or full of zeros after a bluescreen. Not a
+    /// data file, whose errors come from JSON.parse ("Unexpected end of JSON input") or main.js.
+    /// </summary>
+    internal static bool IsCodeDamaged(IReadOnlyList<string> lines) => lines.Any(line =>
+        line.Contains("ERR_MODULE_NOT_FOUND", StringComparison.Ordinal)
+        || line.Contains("Cannot find module", StringComparison.Ordinal)
+        || line.Contains("ERR_INVALID_PACKAGE_CONFIG", StringComparison.Ordinal)
+        || line.Contains("does not provide an export named", StringComparison.Ordinal)
+        || line.Contains("SyntaxError: Invalid or unexpected token", StringComparison.Ordinal));
+
     /// <summary>The message for a backend that exited with code 1 before it was listening.</summary>
     /// <param name="holder">The program listening on the port, when it is taken and Windows said which.</param>
     internal static string StartFailure(int port, IReadOnlyList<string> lines, string? holder = null) => StartFailureKind(lines) switch
@@ -696,7 +720,7 @@ public sealed partial class BackendHost : IAsyncDisposable
     [GeneratedRegex(@"^\[\d\d:\d\d:\d\d\.\d+\] \[[^\]]+\] ")]
     private static partial Regex BackendLogPrefix();
 
-    [GeneratedRegex(@"^\s*(?:Uncaught\s+)?[A-Z]\w*(?:Error|Exception)\b")]
+    [GeneratedRegex(@"^\s*(?:Uncaught\s+)?(?:[A-Z]\w*)?(?:Error|Exception)\b")]
     private static partial Regex ErrorNameLine();
 
     [GeneratedRegex(@"Listening on port (\d+)")]

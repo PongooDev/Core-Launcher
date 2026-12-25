@@ -50,6 +50,7 @@ public sealed class LauncherHost : IAsyncDisposable
     private readonly CancellationTokenSource _shutdown = new();
     private Task _updates = Task.CompletedTask;
     private bool _started;
+    private string? _installProblem;
 
     public LauncherHost(LauncherPaths paths)
     {
@@ -318,7 +319,8 @@ public sealed class LauncherHost : IAsyncDisposable
             {
                 await Node.EnsureAsync(Report(progress, RuntimeComponent), cancellation);
                 progress?.Report(new ComponentProgress(RuntimeComponent, $"Node.js {Node.Version}"));
-                var updated = await BackendPackage.UpdateAsync(settings.Backend.Repository, Report(progress, BackendComponent), cancellation);
+                var updated = await BackendPackage.UpdateAsync(settings.Backend.Repository, Report(progress, BackendComponent), cancellation, Backend.NeedsRepair);
+                _installProblem = null;
                 progress?.Report(new ComponentProgress(BackendComponent, $"Core-Backend {BackendPackage.Installed?.Id}"));
                 if (updated is not null && Backend.ProcessId is not null)
                 {
@@ -328,11 +330,12 @@ public sealed class LauncherHost : IAsyncDisposable
 
                 return true;
             }
-            catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or InvalidOperationException or IOException or UnauthorizedAccessException or TaskCanceledException or JsonException)
+            catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or InvalidOperationException or IOException or UnauthorizedAccessException or TaskCanceledException or JsonException or System.ComponentModel.Win32Exception)
             {
+                _installProblem = Explain.Why(exception);
                 Log.Write($"Couldn't install Core-Backend: {exception.Message}");
                 var component = Node.Executable is null ? RuntimeComponent : BackendComponent;
-                progress?.Report(new ComponentProgress(component, exception.Message, Failed: true));
+                progress?.Report(new ComponentProgress(component, _installProblem, Failed: true));
                 return BackendPackage.Installed is not null;
             }
         }
@@ -360,8 +363,10 @@ public sealed class LauncherHost : IAsyncDisposable
             BackendSource.External => BackendTarget.Running(settings.Port),
             BackendSource.Folder => new(true, settings.Node, settings.Folder, settings.DataFolder.Length > 0 ? settings.DataFolder : Path.Combine(settings.Folder, "data"), settings.Port),
             _ => BackendPackage.Installed is { } installed && Node.Executable is { } node
-                ? new(true, node, installed.Folder, settings.DataFolder.Length > 0 ? settings.DataFolder : Paths.BackendData, settings.Port)
-                : new(true, "", "", "", settings.Port, "Core-Backend isn't installed yet; Check for updates installs it"),
+                ? new(true, node, installed.Folder, settings.DataFolder.Length > 0 ? settings.DataFolder : Paths.BackendData, settings.Port) { Managed = true }
+                : new(true, "", "", "", settings.Port, _installProblem is { } why
+                    ? $"Core-Backend isn't installed yet: {why}. Check for updates tries again"
+                    : "Core-Backend isn't installed yet; Check for updates installs it"),
         };
     }
 
@@ -641,7 +646,7 @@ public sealed class LauncherHost : IAsyncDisposable
         {
             throw new InvalidOperationException(settings.Backend.UseRemote
                 ? $"Can't play on {BackendDescription}: {Backend.Error ?? Backend.State.ToString()}"
-                : $"Core-Backend isn't ready: {Backend.Error ?? Backend.State.ToString()}");
+                : $"Core-Backend isn't ready: {Backend.Error ?? "it is still starting. Wait until it is running, then press Play again"}");
         }
 
         var requirements = await BackendAuthClient.GetAuthRequirementsAsync(_remoteCheck, backend, login);

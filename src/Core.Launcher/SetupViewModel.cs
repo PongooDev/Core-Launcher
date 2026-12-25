@@ -316,11 +316,12 @@ public sealed partial class SetupViewModel : ObservableObject
             if (_host.Settings.Dlls.Source == DllSource.Release && _host.Dlls.ReleaseTag is null)
             {
                 Steps.First(step => step.Name == LauncherHost.DllComponent)
-                    .Warn("No Core V2 release yet. Play and the servers start once one is published, or pick a DLL folder in Settings.");
+                    .Warn(_host.Dlls.Problem is { } why ? $"Not downloaded: {why}. The launcher tries again at its next start, or with Check for updates."
+                        : "No Core V2 release yet. Play and the servers start once one is published, or pick a DLL folder in Settings.");
             }
 
             Installed = backendReady;
-            Message = backendReady ? "" : "Core-Backend couldn't be installed. Check your connection and try again, or see Launcher.log.";
+            Message = backendReady ? "" : "Core-Backend couldn't be installed: the step above says why. Put that right and try again.";
         }
         finally
         {

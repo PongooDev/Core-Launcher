@@ -765,7 +765,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         DllSummary = _host.CheckingForUpdates && _host.Dlls.ReleaseTag is null ? "Checking…" : _host.Dlls.ReleaseTag ?? "Not downloaded";
-        DllDetail = _host.Dlls.ReleaseTag is null ? $"No {settings.Dlls.Repository} release found yet" : $"{settings.Dlls.Repository} release";
+        DllDetail = _host.Dlls.ReleaseTag is null ? _host.Dlls.Problem ?? $"No {settings.Dlls.Repository} release found yet" : $"{settings.Dlls.Repository} release";
         DllBrush = Brush(_host.Dlls.ReleaseTag is null ? "BusyBrush" : "GoodBrush");
     }
 
@@ -970,11 +970,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
         else if (backend.State != BackendState.Ready)
         {
-            (text, brush) = ("Starting Core-Backend…", "BusyBrush");
+            (text, brush) = (backend.State == BackendState.Restarting && backend.Error is { } stopped ? stopped : "Starting Core-Backend…", "BusyBrush");
         }
         else if (settings.Dlls.Source == DllSource.Release && _host.Dlls.ReleaseTag is null)
         {
-            (text, brush) = ("Waiting for the Core DLLs: no release found yet", "BusyBrush");
+            (text, brush) = (_host.Dlls.Problem is { } why ? $"The Core DLLs couldn't be downloaded: {why}" : "Waiting for the Core DLLs: no release found yet", "BusyBrush");
             (actionText, action) = ("Check again", () => _host.CheckForUpdates());
         }
         else if (PlayerName.Trim().Length == 0)

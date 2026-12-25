@@ -147,6 +147,53 @@ public sealed class BackendHostTests
             BackendHost.StartFailure(5595, [@"[18:25:12.250] [Core] Couldn't start: C:\Backend\data\accounts\a\account.json is damaged and can't be read (it is empty).", "    at readJson (file:///C:/Backend/src/json-file.js:19:11)"]));
     }
 
+    /// <summary>What Node prints when a file of the backend's code is gone.</summary>
+    private static readonly string[] MissingFileCrash =
+    [
+        "node:internal/modules/esm/resolve:274",
+        "    throw new ERR_MODULE_NOT_FOUND(",
+        "Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Core\\src\\log.js' imported from C:\\Core\\src\\main.js",
+        "    at finalizeResolution (node:internal/modules/esm/resolve:274:11) {",
+        "  code: 'ERR_MODULE_NOT_FOUND'",
+        "}",
+        "Node.js v24.22.0",
+    ];
+
+    [Fact]
+    public void DamagedCodeIsToldApartFromADamagedDataFile()
+    {
+        Assert.True(BackendHost.IsCodeDamaged(MissingFileCrash));
+        Assert.True(BackendHost.IsCodeDamaged(["SyntaxError: Invalid or unexpected token"]));
+        Assert.True(BackendHost.IsCodeDamaged(["SyntaxError: The requested module './log.js' does not provide an export named 'log'"]));
+        Assert.False(BackendHost.IsCodeDamaged(EmptyDataFileCrash));
+        Assert.Contains("Cannot find module", BackendHost.StartFailure(5595, MissingFileCrash));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnlyTheLaunchersOwnBackendIsRepaired(bool managed)
+    {
+        var node = NodeOnPath() ?? "";
+        if (node.Length == 0)
+        {
+            Assert.Skip("node.exe isn't on PATH");
+        }
+
+        using var backend = FakeBackend("require('./gone.js');\n");
+        using var job = new JobObject();
+        using var output = new LogChannel("Backend");
+        using var log = new LogChannel("Launcher");
+        var host = new BackendHost(job, output, log);
+        host.Configure(new BackendTarget(true, node, backend.Path, backend.Combine("data"), 5711) { Managed = managed });
+        host.Start();
+        Assert.True(await WaitForAsync(() => !host.Running, TimeSpan.FromSeconds(30)), string.Join('\n', log.Snapshot()));
+
+        Assert.Equal(BackendState.Failed, host.State);
+        Assert.Equal(managed, host.NeedsRepair);
+        Assert.Equal(managed, host.Error!.Contains("Try again downloads them again", StringComparison.Ordinal));
+    }
+
     private static string? NodeOnPath() => (Environment.GetEnvironmentVariable("PATH") ?? "")
         .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
         .Select(folder => Path.Combine(folder.Trim('"'), "node.exe"))

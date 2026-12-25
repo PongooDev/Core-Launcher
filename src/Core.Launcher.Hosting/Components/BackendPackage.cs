@@ -52,7 +52,7 @@ public sealed class BackendPackage
                 var folder = Path.Combine(_paths.BackendVersions, marker.Folder);
                 return IsComplete(folder) ? new InstalledBackend(marker.Id, folder) : null;
             }
-            catch (Exception exception) when (exception is IOException or JsonException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
             {
                 return null;
             }
@@ -72,11 +72,12 @@ public sealed class BackendPackage
     }
 
     /// <summary>Installs the latest version unless it is the installed one. Returns the newly installed version, or null.</summary>
-    public async Task<InstalledBackend?> UpdateAsync(string repository, IProgress<string>? progress, CancellationToken cancellation)
+    /// <param name="repair">Install it again although it is the installed one: files of it are damaged.</param>
+    public async Task<InstalledBackend?> UpdateAsync(string repository, IProgress<string>? progress, CancellationToken cancellation, bool repair = false)
     {
         progress?.Report($"Checking {repository}");
         var latest = await LatestAsync(repository, cancellation);
-        if (Installed is { } installed && installed.Id == latest.Id)
+        if (Installed is { } installed && installed.Id == latest.Id && !repair)
         {
             progress?.Report($"Core-Backend {installed.Id} is up to date");
             return null;
@@ -126,7 +127,7 @@ public sealed class BackendPackage
 
         // The installed version stays until the marker names the new one, so a full disk or a kill up to there changes nothing.
         SetAside(folder);
-        Directory.Move(staging, folder);
+        await Downloads.MoveFolderAsync(staging, folder, cancellation);
 
         var installed = new InstalledBackend(version.Id, folder);
         var marker = MarkerPath + ".tmp";

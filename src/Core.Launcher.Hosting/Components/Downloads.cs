@@ -43,6 +43,26 @@ public static class Downloads
     /// server waiting that long.</summary>
     public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Renames a folder that was just written. An antivirus or the search indexer still reading a file in it makes Windows
+    /// refuse for a moment, so it is tried again for a few seconds.
+    /// </summary>
+    public static async Task MoveFolderAsync(string source, string destination, CancellationToken cancellation, int attempts = 10)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(source, destination);
+                return;
+            }
+            catch (Exception exception) when (attempt < attempts && exception is IOException or UnauthorizedAccessException && Directory.Exists(source) && !Directory.Exists(destination))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(500), cancellation);
+            }
+        }
+    }
+
     /// <summary>Sends <paramref name="request"/> and reads the whole answer, or throws <see cref="HttpRequestException"/> after <paramref name="timeout"/>.</summary>
     public static async Task<HttpResponseMessage> AnswerAsync(HttpClient http, HttpRequestMessage request, CancellationToken cancellation, TimeSpan? timeout = null)
     {

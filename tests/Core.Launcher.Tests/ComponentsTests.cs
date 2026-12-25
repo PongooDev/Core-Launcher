@@ -237,8 +237,28 @@ public sealed class ComponentsTests
         Assert.Equal(Path.Combine(paths.Runtime, "node-v24.22.0-win-x64", "node.exe"), node.Executable);
         Assert.Equal("v24.22.0", node.Version);
 
+        // Damaged files: the same version is installed again, over them.
+        File.WriteAllText(Path.Combine(installed.Folder, "src", "main.js"), "");
+        Assert.NotNull(await package.UpdateAsync("PongooDev/Core-Backend", null, TestContext.Current.CancellationToken, repair: true));
+        Assert.Equal("main", File.ReadAllText(Path.Combine(installed.Folder, "src", "main.js")));
+
         routes.Remove("https://api.github.com/repos/PongooDev/Core-Backend/zipball/v1.0.0");
         Assert.Null(await package.UpdateAsync("PongooDev/Core-Backend", null, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task AFolderAnAntivirusStillReadsIsMovedOnceItIsDone()
+    {
+        using var folder = new TempFolder();
+        var source = folder.Combine("v1.staging");
+        Directory.CreateDirectory(source);
+        File.WriteAllText(Path.Combine(source, "a.js"), "a");
+        var scanned = File.OpenRead(Path.Combine(source, "a.js"));
+        var move = Downloads.MoveFolderAsync(source, folder.Combine("v1"), TestContext.Current.CancellationToken);
+        Assert.False(move.IsCompleted);
+        scanned.Dispose();
+        await move;
+        Assert.True(File.Exists(folder.Combine("v1", "a.js")));
     }
 
     [Fact]

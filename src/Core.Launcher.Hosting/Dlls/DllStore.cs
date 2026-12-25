@@ -28,6 +28,9 @@ public sealed class DllStore
 
     public string? ReleaseTag { get; private set; }
 
+    /// <summary>Why the last check for a release failed (no internet, a full drive), for the player; null when it worked.</summary>
+    public string? Problem { get; private set; }
+
     public void Configure(DllSettings settings)
     {
         lock (_gate)
@@ -62,6 +65,7 @@ public sealed class DllStore
 
         try
         {
+            Problem = null;
             progress?.Report($"Checking {settings.Repository}");
             var release = await _github.LatestReleaseAsync(settings.Repository, cancellation);
             if (release is null)
@@ -77,8 +81,9 @@ public sealed class DllStore
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or TaskCanceledException or JsonException)
         {
+            Problem = Explain.Why(exception);
             _log($"Couldn't check {settings.Repository} for a release: {exception.Message}");
-            progress?.Report($"Couldn't check {settings.Repository}: {exception.Message}");
+            progress?.Report($"Couldn't check {settings.Repository}: {Problem}");
         }
 
         if (ReleaseTag is null && NewestDownloaded() is { } cached)
@@ -188,7 +193,7 @@ public sealed class DllStore
         {
             return JsonSerializer.Deserialize<ReleaseMarker>(File.ReadAllText(Path.Combine(folder, MarkerName)));
         }
-        catch (Exception exception) when (exception is IOException or JsonException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
             return null;
         }
@@ -214,7 +219,7 @@ public sealed class DllStore
     {
         if (_releaseFolder is null)
         {
-            throw new DllException($"No {_settings.Repository} release is downloaded, so there's no {name}. Check for updates, or use a local DLL folder in Settings.");
+            throw new DllException($"No {_settings.Repository} release is downloaded, so there's no {name}{(Problem is null ? "" : $": {Problem}")}. Check for updates, or use a local DLL folder in Settings.");
         }
 
         var path = Path.Combine(_releaseFolder, name);

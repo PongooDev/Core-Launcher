@@ -37,7 +37,7 @@ public sealed class NodeRuntime
             {
                 return JsonSerializer.Deserialize<InstalledNode>(File.ReadAllText(MarkerPath));
             }
-            catch (Exception exception) when (exception is IOException or JsonException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
             {
                 return null;
             }
