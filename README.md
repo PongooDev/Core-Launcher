@@ -130,7 +130,7 @@ Core moves forward one build at a time and skips builds nobody has a copy of, so
 | 13.40 | Release-13.40 CL-14113327 (UE 4.26) | Supported ✅ |
 | 14.00 | Release-14.00 CL-14211474 (UE 4.26) | Supported ✅ |
 | 14.10 | Release-14.10 CL-14312695 (UE 4.26) | In progress 🚧 |
-| 14.20 | Release-14.20 CL-14384759 (UE 4.26) | In progress 🚧 |
+| 14.20 | Release-14.20 CL-14354056 (UE 4.26) | In progress 🚧 |
 
 </details>
 

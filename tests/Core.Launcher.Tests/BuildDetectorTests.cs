@@ -73,6 +73,22 @@ public sealed class BuildDetectorTests
     }
 
     [Fact]
+    public void The1420FoldersNameHasAnotherChangelistThanItsExe()
+    {
+        using var folder = new TempFolder();
+        var exe = ExeWith((1000, "++Fortnite+Release-14.20"), (5000, "++Fortnite+Release-14.20-CL-14354056"));
+        SharedBuild(folder, Path.Combine("14.20-CL-14384759", "14.20"), exe);
+
+        var build = BuildDetector.Detect(folder.Combine("14.20-CL-14384759"))!;
+
+        Assert.Equal((KnownBuilds.Fortnite1420, "FortniteClient-Win64-Shipping.exe"), (build.Version.Changelist, build.Source));
+        var added = KnownBuilds.Create(build.Folder, build.Version, allowUnsupported: false);
+        Assert.Equal("Fortnite 14.20 (CL-14354056)", added.Name);
+        Assert.True(KnownBuilds.CanPlay(added));
+        Assert.True(KnownBuilds.CanHost(added));
+    }
+
+    [Fact]
     public void FindsABuildStringThatSpansTwoReads()
     {
         using var folder = new TempFolder();

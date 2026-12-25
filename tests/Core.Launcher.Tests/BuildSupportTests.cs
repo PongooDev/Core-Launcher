@@ -288,6 +288,50 @@ public sealed class BuildSupportTests
         Assert.Equal(@"F:\Builds\Copy", copy.Path);
     }
 
+    [Fact]
+    public void A1420BuildThatV191AddedAsUnsupportedBecomesTheKnownBuild()
+    {
+        using var folder = new TempFolder();
+        var path = folder.Combine("settings.json");
+        File.WriteAllText(path, $$"""
+            {
+              "Version": 4,
+              "SelectedBuild": "Fortnite 14.20 CL-14354056",
+              "Builds": [
+                { "Name": "Fortnite 14.20 CL-14354056", "Path": "F:\\Builds\\14.20", "Changelist": 14354056,
+                  "ClientArguments": "{{ClientArguments}}", "ServerArguments": "{{ServerArguments}}" },
+                { "Name": "Mine", "Path": "F:\\Builds\\Mine", "Changelist": 14354056, "UseHttpProxy": true, "CoreDefaultsAdded": true,
+                  "ClientArguments": "{{ClientArguments}} -log", "ServerArguments": "{{ServerArguments}} -McpRegion=EU",
+                  "ClientDlls": [ "Redirect" ], "ServerDlls": [ "Redirect", "Server" ] },
+                { "Name": "Fortnite 14.60 CL-14786821", "Path": "F:\\Builds\\14.60", "Changelist": 14786821 },
+                { "Name": "Fortnite Cert CL-3541083", "Path": "F:\\Builds\\1.2", "Changelist": 3541083 }
+              ]
+            }
+            """);
+
+        var settings = new SettingsStore(path).Load();
+
+        var added = settings.Builds[0];
+        Assert.Equal("Fortnite 14.20 (CL-14354056)", added.Name);
+        Assert.Same(added, settings.FindSelectedBuild());
+        Assert.Equal(@"F:\Builds\14.20", added.Path);
+        Assert.True(added.UseHttpProxy);
+        Assert.Equal([DllRole.Redirect, DllRole.Client], added.ClientDlls);
+        Assert.Equal([DllRole.Redirect, DllRole.Server], added.ServerDlls);
+        Assert.True(KnownBuilds.CanPlay(added));
+        Assert.True(KnownBuilds.CanHost(added));
+
+        var mine = settings.Builds[1];
+        Assert.Equal("Mine", mine.Name);
+        Assert.False(mine.CoreDefaultsAdded);
+        Assert.Equal([DllRole.Redirect], mine.ClientDlls);
+        Assert.Equal(ServerArguments + " -McpRegion=EU", mine.ServerArguments);
+
+        // The others stay as they were: one Core doesn't know, and a name given by hand after version 3.
+        Assert.True(KnownBuilds.HasCoreOff(settings.Builds[2]));
+        Assert.Equal("Fortnite Cert CL-3541083", settings.Builds[3].Name);
+    }
+
     [Theory]
     [InlineData("Cert CL-3532353", 3532353, "Fortnite 1.1 (Cert CL-3532353)")]
     [InlineData("Cert CL-3532353 (3)", 3532353, "Fortnite 1.1 (Cert CL-3532353) (3)")]

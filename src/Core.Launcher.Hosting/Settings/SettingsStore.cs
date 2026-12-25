@@ -22,8 +22,10 @@ public sealed class SettingsStore
     /// 4: Host a Creative server too (<see cref="ServerSettings.HostCreative"/>) is turned on once. v1.8.3 added it off and
     /// saved false whether or not the player chose it, so an explicit off can't be told apart; a player who wants it off
     /// turns it off again and it stays off.
+    /// 5: v1.9.1 knew 14.20 by its folder's changelist, not its exe's (<see cref="KnownBuilds.Fortnite1420"/>), so it added
+    /// the build as unsupported. Such a build becomes the known one and takes its name, as 1.2's did in 3.
     /// </summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -128,7 +130,7 @@ public sealed class SettingsStore
                 }
             }
 
-            if (from < 3 && build.Changelist == KnownBuilds.Fortnite12)
+            if ((from < 3 && build.Changelist == KnownBuilds.Fortnite12) || (from < 5 && build.Changelist == KnownBuilds.Fortnite1420))
             {
                 build.ClientDlls ??= [];
                 build.ServerDlls ??= [];
@@ -136,9 +138,9 @@ public sealed class SettingsStore
             }
         }
 
-        if (from < 3 && settings.Builds is { } builds)
+        if (settings.Builds is { } builds)
         {
-            RenameGeneratedNames(settings, builds);
+            RenameGeneratedNames(settings, builds, build => from < 3 || (from < 5 && build.Changelist == KnownBuilds.Fortnite1420));
         }
 
         if (from < 4)
@@ -148,11 +150,11 @@ public sealed class SettingsStore
         }
     }
 
-    /// <summary>Gives builds still named what an earlier launcher made up the known build's name, keeping names unique and the selection.</summary>
-    private static void RenameGeneratedNames(LauncherSettings settings, List<BuildSettings> builds)
+    /// <summary>Gives the wanted builds still named what an earlier launcher made up the known build's name, keeping names unique and the selection.</summary>
+    private static void RenameGeneratedNames(LauncherSettings settings, List<BuildSettings> builds, Func<BuildSettings, bool> wanted)
     {
         var selected = settings.FindSelectedBuild();
-        foreach (var build in builds)
+        foreach (var build in builds.Where(wanted))
         {
             if (KnownBuilds.CurrentName(build.Name ?? "", build.Changelist) is not { } name)
             {
