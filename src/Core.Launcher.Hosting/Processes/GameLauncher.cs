@@ -46,6 +46,11 @@ public sealed class GameLauncher
 
         if (start.Dlls.Contains(DllRole.Server))
         {
+            if (CoreLogFiles.WriteProblem(Path.GetDirectoryName(executable)!) is { } unwritable)
+            {
+                throw new InvalidOperationException(unwritable);
+            }
+
             PatchWhitelist(executable);
         }
 

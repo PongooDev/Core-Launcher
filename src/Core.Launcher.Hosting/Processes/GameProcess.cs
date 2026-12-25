@@ -60,7 +60,8 @@ public sealed class GameProcess : IDisposable
             if (!Kernel32.CreateProcess(launch.Executable, line, 0, 0, false, flags, 0,
                     Path.GetDirectoryName(launch.Executable)!, startup, out information))
             {
-                throw new Win32Exception(Marshal.GetLastPInvokeError(), $"CreateProcessW failed for {launch.Executable}");
+                var error = Marshal.GetLastPInvokeError();
+                throw new Win32Exception(error, Explain.StartFailure(error, launch.Executable));
             }
         }
 

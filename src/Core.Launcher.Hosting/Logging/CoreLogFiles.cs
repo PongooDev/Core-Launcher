@@ -32,6 +32,35 @@ public static partial class CoreLogFiles
     private static partial Regex Timestamp();
 
     /// <summary>
+    /// Why a Core DLL can't write its log into <paramref name="buildDirectory"/>, or null when it can. Core goes on without
+    /// a log then, and the launcher, which waits for the server's "Server ready" line in it, stopped and restarted a server
+    /// that was fine for as long as it ran. Tries it with a file named like a log, gone again as it is closed.
+    /// </summary>
+    public static string? WriteProblem(string buildDirectory)
+    {
+        try
+        {
+            using var file = new FileStream(Path.Combine(buildDirectory, $"Server_log_{Environment.ProcessId}.txt"), FileMode.Create, FileAccess.Write,
+                FileShare.None, 4096, FileOptions.DeleteOnClose);
+            file.WriteByte((byte)'\n');
+            file.Flush(flushToDisk: true);
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return $"Windows doesn't let Core write its log into {buildDirectory}, and a server can't run without it. Move the build to a folder of your own (not Program Files), or allow it in your antivirus or Controlled folder access";
+        }
+        catch (IOException exception) when (Explain.IsDiskFull(exception))
+        {
+            return $"The drive the build is on ({Path.GetPathRoot(buildDirectory)}) is full, and a server can't run without writing its log there. Free some space on it";
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Moves <paramref name="filePath"/> into <paramref name="folder"/> under its own name. Windows reuses process ids, so
     /// an older log there with the same name is kept, renamed after its last write, instead of being overwritten.
     /// </summary>
