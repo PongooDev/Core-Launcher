@@ -398,6 +398,12 @@ public static partial class KnownBuilds
     public const int Fortnite1430 = 14456520;
 
     /// <summary>
+    /// Fortnite 14.40, ++Fortnite+Release-14.40 CL-14550713 on UE 4.26, Chapter 2 Season 4 (https://fortnite.fandom.com/wiki/Update_v14.40).
+    /// The first build whose packages are in IoStore containers: a .utoc and .ucas beside each .pak (<see cref="IoStore"/>).
+    /// </summary>
+    public const int Fortnite1440 = 14550713;
+
+    /// <summary>
     /// What a Battle Royale server gets. Core takes the map and playlist from the build's own data (on 1.7.2 the Battle
     /// Royale zone theme's Athena_Terrain and solo playlist; the match's playlist comes with its assignment) and
     /// registers the server with the matchmaking service that Battle Royale's players queue on, so the launcher needs no
@@ -588,6 +594,7 @@ public static partial class KnownBuilds
         new(Fortnite1420, "14.20", "Fortnite 14.20 (CL-14354056)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1420FolderName, "14.20", "Fortnite 14.20 (CL-14384759)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1430, "14.30", "Fortnite 14.30 (CL-14456520)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1440, "14.40", "Fortnite 14.40 (CL-14550713)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
     ];
 
     private static KnownBuild? Find(int changelist) => Array.Find(Builds, build => build.Changelist == changelist);
@@ -774,7 +781,8 @@ public static partial class KnownBuilds
     /// older are not checked). Its server starts and the mission select screen opens, but no mission's map loads
     /// (Core-Backend #585). CoreV2 looks for the same files (FPakPlatformFile::MountUnrequestedPaks).
     /// The first of a split chunk's paks has no _s number, so pakchunk11_s1 alone is half of it: one shared 14.30 has only
-    /// that one, and in another pakchunk11-WindowsClient.pak is cut short, so it counts only with its footer.
+    /// that one, and in another pakchunk11-WindowsClient.pak is cut short, so it counts only with its footer. From 14.40 on
+    /// the content is in the container beside it (<see cref="IoStore"/>).
     /// </summary>
     public static bool LacksSaveTheWorld(BuildSettings build)
     {
@@ -787,7 +795,7 @@ public static partial class KnownBuilds
         try
         {
             return !Directory.EnumerateFiles(paks, "pakchunk11*.pak", SearchOption.AllDirectories)
-                .Any(path => Path.GetFileName(path)["pakchunk11".Length] is '-' && !IsCutShort(path));
+                .Any(path => Path.GetFileName(path)["pakchunk11".Length] is '-' && !IsCutShort(path) && (!UsesIoStore(build) || IoStore.Problem(path) is null));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -809,12 +817,15 @@ public static partial class KnownBuilds
         }
     }
 
+    /// <summary>Whether the build's packages are in IoStore containers beside its paks (<see cref="IoStore"/>).</summary>
+    internal static bool UsesIoStore(BuildSettings build) => build.Changelist >= Fortnite1440 && IsKnown(build.Changelist);
+
     /// <summary>Whether <see cref="LacksSaveTheWorld"/> looks at this build's pakchunk11.</summary>
     internal static bool ChecksSaveTheWorld(BuildSettings build) => build.Changelist >= Fortnite1300 && IsKnown(build.Changelist);
 
     /// <summary>The warning for a Save the World server on <see cref="LacksSaveTheWorld"/>; the server starts anyway.</summary>
     public static string SaveTheWorldMissing(BuildSettings build) =>
-        $"This copy of {build.Name} has no Save the World (pakchunk11-WindowsClient.pak in FortniteGame\\Content\\Paks is missing or cut short), so its missions can't start. You need a complete copy of the build. Battle Royale is not affected.";
+        $"This copy of {build.Name} has no Save the World ({(UsesIoStore(build) ? "pakchunk11-WindowsClient's .pak, .utoc or .ucas" : "pakchunk11-WindowsClient.pak")} in FortniteGame\\Content\\Paks is missing or cut short), so its missions can't start. You need a complete copy of the build. Battle Royale is not affected.";
 
     public static BuildSettings Create(string folder, BuildVersion version, bool allowUnsupported)
     {

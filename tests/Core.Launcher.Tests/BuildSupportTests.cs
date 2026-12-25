@@ -74,6 +74,32 @@ public sealed class BuildSupportTests
         Assert.False(KnownBuilds.LacksSaveTheWorld(build));
     }
 
+    [Theory]
+    [InlineData(true, true, 5000, false)]
+    [InlineData(true, true, 4999, true)] // the content stops early
+    [InlineData(true, false, 0, true)]
+    [InlineData(false, true, 5000, true)]
+    [InlineData(false, false, 0, true)] // the pak alone has nothing in it
+    public void From1440OnSaveTheWorldIsInTheContainerBesideThePak(bool toc, bool content, int length, bool lacks)
+    {
+        using var folder = new TempFolder();
+        var build = new BuildSettings { Name = "Fortnite", Path = folder.Path, Changelist = KnownBuilds.Fortnite1440 };
+        var paks = Directory.CreateDirectory(ServerAssets.PaksFolder(folder.Path)).FullName;
+        File.WriteAllBytes(Path.Combine(paks, "pakchunk11-WindowsClient.pak"), WholePak());
+        if (toc)
+        {
+            File.WriteAllBytes(Path.Combine(paks, "pakchunk11-WindowsClient.utoc"), BuildCheckTests.Contents(5000));
+        }
+
+        if (content)
+        {
+            File.WriteAllBytes(Path.Combine(paks, "pakchunk11-WindowsClient.ucas"), new byte[length]);
+        }
+
+        Assert.Equal(lacks, KnownBuilds.LacksSaveTheWorld(build));
+        Assert.Contains(".utoc", KnownBuilds.SaveTheWorldMissing(build));
+    }
+
     private static readonly BuildVersion Fortnite11 = new(4, 16, 0, KnownBuilds.Cert, "++Fortnite+Release-Cert");
     private static readonly BuildVersion Fortnite12 = new(4, 16, 0, KnownBuilds.Fortnite12, "++Fortnite+Release-Cert");
     private static readonly BuildVersion Unsupported = new(4, 20, 0, 3968866, "++Fortnite+Release-3.4");
@@ -139,15 +165,15 @@ public sealed class BuildSupportTests
     public void MessagesGiveTheSupportedBuildsAsRangesOfVersions()
     {
         Assert.Equal("Fortnite 1.1 to 14.00 and 14.20", KnownBuilds.SupportedNames);
-        Assert.Equal("Fortnite 14.10 and 14.30", KnownBuilds.InProgressNames);
-        Assert.Equal("Fortnite 1.1 to 14.00 and 14.20, and support for Fortnite 14.10 and 14.30 is in progress", KnownBuilds.SupportSummary);
+        Assert.Equal("Fortnite 14.10, 14.30 and 14.40", KnownBuilds.InProgressNames);
+        Assert.Equal("Fortnite 1.1 to 14.00 and 14.20, and support for Fortnite 14.10, 14.30 and 14.40 is in progress", KnownBuilds.SupportSummary);
 
         var other = KnownBuilds.Create(@"F:\Builds\Other", Unsupported, allowUnsupported: false);
         Assert.Equal(
-            "Core doesn't support Fortnite 3.4 CL-3968866 yet. It supports Fortnite 1.1 to 14.00 and 14.20, and support for Fortnite 14.10 and 14.30 is in progress. Turn on Allow unsupported builds in Settings → Builds to try it.",
+            "Core doesn't support Fortnite 3.4 CL-3968866 yet. It supports Fortnite 1.1 to 14.00 and 14.20, and support for Fortnite 14.10, 14.30 and 14.40 is in progress. Turn on Allow unsupported builds in Settings → Builds to try it.",
             KnownBuilds.NotSupported(other, allowUnsupported: false));
         Assert.Equal(
-            "Fortnite 3.4 CL-3968866 isn't supported and may not work: Core is only tested on Fortnite 1.1 to 14.00 and 14.20, and support for Fortnite 14.10 and 14.30 is in progress.",
+            "Fortnite 3.4 CL-3968866 isn't supported and may not work: Core is only tested on Fortnite 1.1 to 14.00 and 14.20, and support for Fortnite 14.10, 14.30 and 14.40 is in progress.",
             KnownBuilds.UnsupportedWarning(other.Name));
     }
 

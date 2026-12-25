@@ -40,7 +40,11 @@ public static class BuildCheck
             }
 
             // Before any pak is opened: reading a byte of an online-only file makes OneDrive download all of it.
-            var online = paks.Append(build.ExecutablePath).Count(IsOnlineOnly);
+            var containers = KnownBuilds.UsesIoStore(build)
+                ? Directory.EnumerateFiles(folder, "*.*", SearchOption.AllDirectories)
+                    .Where(path => Path.GetExtension(path).ToLowerInvariant() is ".utoc" or ".ucas").ToList()
+                : [];
+            var online = paks.Concat(containers).Append(build.ExecutablePath).Count(IsOnlineOnly);
             if (online > 0)
             {
                 return $"{online} of the files of {build.Name} {(online == 1 ? "is" : "are")} only in the cloud, not on this PC. Right-click the build's folder and choose Always keep on this device, or move the build out of OneDrive.";
@@ -52,14 +56,36 @@ public static class BuildCheck
             var names = cut.Select(path => Path.GetFileName(path)!)
                 .Where(name => !(KnownBuilds.ChecksSaveTheWorld(build) && name.StartsWith("pakchunk11", StringComparison.OrdinalIgnoreCase)))
                 .Order(StringComparer.OrdinalIgnoreCase).ToList();
-            return cut.Count == paks.Count || names.Count == 0 ? null
-                : $"This copy of {build.Name} is damaged: {string.Join(", ", names.Take(NamesShown))}{(names.Count > NamesShown ? $" and {names.Count - NamesShown} more" : "")} in {folder} {(names.Count == 1 ? "is" : "are")} cut short. Copy or download the build again.";
+            if (cut.Count < paks.Count && names.Count > 0)
+            {
+                return $"This copy of {build.Name} is damaged: {List(names)} in {folder} {(names.Count == 1 ? "is" : "are")} cut short. Copy or download the build again.";
+            }
+
+            // The game's packages: each of the build's paks has its container beside it, and global holds what all share.
+            // A pak with files of its own and nothing beside it may be the player's (a mod), so it isn't judged.
+            var broken = !KnownBuilds.UsesIoStore(build) ? []
+                : paks.Select(path => Path.ChangeExtension(path, null)).Append(Path.Combine(folder, "global"))
+                    .Where(path => !Path.GetFileName(path).StartsWith("pakchunk11", StringComparison.OrdinalIgnoreCase))
+                    .Where(path => !IsPlayersPak(path))
+                    .Select(path => IoStore.Problem(path + ".pak")).OfType<string>()
+                    .Order(StringComparer.OrdinalIgnoreCase).ToList();
+            return broken.Count == 0 ? null
+                : $"This copy of {build.Name} isn't complete: {List(broken)} in {folder} {(broken.Count == 1 ? "is" : "are")} missing or cut short. Copy or download the build again.";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return null;
         }
     }
+
+    // The build's paks hold next to nothing (365 bytes) wherever everything is in the container, except these.
+    private static bool IsPlayersPak(string path) =>
+        Path.GetFileName(path) is { } name && !name.Equals("global", StringComparison.OrdinalIgnoreCase)
+        && !name.StartsWith("pakchunk0-", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("pakchunkEarly-", StringComparison.OrdinalIgnoreCase)
+        && !File.Exists(path + ".utoc") && !File.Exists(path + ".ucas") && new FileInfo(path + ".pak").Length > 1024;
+
+    private static string List(List<string> names) =>
+        $"{string.Join(", ", names.Take(NamesShown))}{(names.Count > NamesShown ? $" and {names.Count - NamesShown} more" : "")}";
 
     /// <summary>The build's folder is there without its exe, the file antiviruses take most.</summary>
     public static string ExecutableMissing(BuildSettings build) =>
