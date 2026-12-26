@@ -71,6 +71,17 @@ public static class Snapshots
                     Save(content, Path.Combine(folder, $"settings-tab{tab}.png"), 1180, 820);
                 }
 
+                // The remote admin panel sits below the Backend tab's fold: as it is, then with a sample backend's answer.
+                settings.SelectedTab = 2;
+                foreach (var picture in new[] { "settings-remote-admin-off", "settings-remote-admin" })
+                {
+                    Settle(content, 1180, 820);
+                    Descendants<PasswordBox>(content).FirstOrDefault(box => box.Name == "RemoteAdminPassword")?.BringIntoView(new Rect(0, -120, 100, 330));
+                    Settle(content, 1180, 820);
+                    Save(content, Path.Combine(folder, $"{picture}.png"), 1180, 820);
+                    settings.RemoteAdmin.Show(new(true, true, "helper", [new("viewer", "Viewer"), new("helper", "Helper"), new("manager", "Manager")], true, ["192.168.1.20:5595/admin"]));
+                }
+
                 // Your paks sits below the first tab's fold, at both sizes.
                 settings.SelectedTab = 0;
                 foreach (var (suffix, width, height) in Sizes)

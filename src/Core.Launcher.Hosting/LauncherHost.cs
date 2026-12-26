@@ -52,6 +52,9 @@ public sealed class LauncherHost : IAsyncDisposable
     private bool _started;
     private string? _installProblem;
 
+    /// <summary>For the own backend's remote admin panel (<see cref="BackendRemoteAdmin"/>).</summary>
+    public HttpClient RemoteAdminHttp { get; } = BackendRemoteAdmin.CreateHttpClient();
+
     /// <param name="http">For the downloads; the tests give their own.</param>
     public LauncherHost(LauncherPaths paths, HttpClient? http = null)
     {

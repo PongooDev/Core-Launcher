@@ -172,6 +172,10 @@ Once a client is running, **Launch another client** on Home starts one more with
 
 The sidebar's **Admin panel** opens Core-Backend's admin panel in your browser (while the backend is running).
 
+To let someone else help run it, set a password under **Settings** → **Backend** → **Remote admin panel** and turn it on (remote access
+has to be on too). They open `<your address>:5595/admin` and enter the password. A role decides what they may change, and none reaches
+your files, connections, players' passwords or cheats, or starts a server.
+
 **Home** says in one line whether you can play, and when something is wrong it offers the fix (for example "Use the running backend" when another program has the backend's port). **Servers** shows each hosted server and lets you change how many run, **Islands** exports and imports your Creative islands ([Sharing Creative islands](#sharing-creative-islands)), **Move profile** takes your progress and items between a friend's backend and yours ([Moving your profile](#moving-your-profile)), **Logs** has every log with Copy, Open logs folder, Wrap lines and Jump to newest, and **Settings** holds the rest, with **Copy diagnostics** and **Report a bug** on About. The window reopens at the size and maximized state it was closed at.
 
 Everything goes in `%LOCALAPPDATA%\Core-Launcher`; nothing is installed system-wide.
