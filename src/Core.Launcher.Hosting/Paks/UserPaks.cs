@@ -48,6 +48,7 @@ public sealed partial class UserPaks
     private readonly Action<string> _log;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, int> _uses = new(StringComparer.OrdinalIgnoreCase);
+    private int _adding;
 
     public UserPaks(string root, Action<string> log)
     {
@@ -108,6 +109,11 @@ public sealed partial class UserPaks
             // Copied outside the lock: a big file takes a while, and the list can be read and the game started meanwhile.
             var folder = Directory.CreateDirectory(FolderOf(build)).FullName;
             var temporary = Path.Combine(folder, $"{Guid.NewGuid():N}.tmp");
+            lock (_gate)
+            {
+                _adding++;
+            }
+
             try
             {
                 File.Copy(source, temporary);
@@ -128,6 +134,11 @@ public sealed partial class UserPaks
             }
             finally
             {
+                lock (_gate)
+                {
+                    _adding--;
+                }
+
                 File.Delete(temporary);
             }
         }
@@ -231,6 +242,31 @@ public sealed partial class UserPaks
             {
                 TakeAway(target);
             }
+
+            if (_adding == 0)
+            {
+                DeleteUnfinishedCopies();
+            }
+        }
+    }
+
+    /// <summary>What <see cref="Add"/> had copied when the launcher was closed or crashed: up to the size of the pak, and never used.</summary>
+    private void DeleteUnfinishedCopies()
+    {
+        try
+        {
+            foreach (var copy in Directory.Exists(_root) ? Directory.GetFiles(_root, "*.tmp", SearchOption.AllDirectories) : [])
+            {
+                if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(copy), "N", out _))
+                {
+                    File.SetAttributes(copy, FileAttributes.Normal);
+                    File.Delete(copy);
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _log($"Your paks: couldn't delete an unfinished copy ({exception.Message})");
         }
     }
 

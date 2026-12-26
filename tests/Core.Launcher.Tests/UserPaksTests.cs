@@ -163,6 +163,23 @@ public sealed class UserPaksTests : IDisposable
     }
 
     [Fact]
+    public void A_copy_the_launcher_was_closed_in_the_middle_of_goes()
+    {
+        var build = Build();
+        var root = _temp.Combine("unfinished");
+        var paks = new UserPaks(root, _ => { });
+        Assert.Null(paks.Add(build, Source("skin.pak", Pak("skin"))));
+        var copy = Path.Combine(paks.FolderOf(build), $"{Guid.NewGuid():N}.tmp");
+        File.WriteAllText(copy, "half a pak");
+        File.SetAttributes(copy, FileAttributes.ReadOnly);
+
+        new UserPaks(root, _ => { }).TakeAwayLeftovers();
+
+        Assert.False(File.Exists(copy));
+        Assert.Single(paks.List(build));
+    }
+
+    [Fact]
     public void A_bad_file_is_not_added()
     {
         var build = Build();
