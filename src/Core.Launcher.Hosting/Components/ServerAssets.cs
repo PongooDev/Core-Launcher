@@ -87,8 +87,8 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
 
                 foreach (var build in list.EnumerateObject())
                 {
-                    var changelist = ParseChangelist(build.Name);
-                    builds[changelist] = ParseEntry(schema, changelist, build.Value, containers);
+                    var changelist = ParseChangelist(name, build.Name);
+                    builds[changelist] = ParseEntry(name, schema, changelist, build.Value, containers);
                 }
             }
 
@@ -100,19 +100,19 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
         }
     }
 
-    private static int ParseChangelist(string name) =>
+    private static int ParseChangelist(string list, string name) =>
         name.Length > 0 && name.All(char.IsAsciiDigit) && int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out var changelist) && changelist > 0
             ? changelist
-            : throw new InvalidDataException($"manifest.json: \"{name}\" isn't a changelist");
+            : throw new InvalidDataException($"{list}: \"{name}\" isn't a changelist");
 
-    private static ServerAssetsEntry ParseEntry(int schema, int changelist, JsonElement entry, bool containers)
+    private static ServerAssetsEntry ParseEntry(string list, int schema, int changelist, JsonElement entry, bool containers)
     {
         if (entry.ValueKind != JsonValueKind.Object)
         {
-            throw new InvalidDataException($"manifest.json: CL {changelist} isn't an object");
+            throw new InvalidDataException($"{list}: CL {changelist} isn't an object");
         }
 
-        var pak = ParseFile(changelist, "pak", entry, "pak", ".pak");
+        var pak = ParseFile(list, changelist, "pak", entry, "pak", ".pak");
         ServerAssetsFile? Beside(string what)
         {
             if (!entry.TryGetProperty(what, out var value))
@@ -121,8 +121,8 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
             }
 
             return value.ValueKind == JsonValueKind.Object
-                ? ParseFile(changelist, what, value, "file", "." + what)
-                : throw new InvalidDataException($"manifest.json: CL {changelist}'s {what} isn't an object");
+                ? ParseFile(list, changelist, what, value, "file", "." + what)
+                : throw new InvalidDataException($"{list}: CL {changelist}'s {what} isn't an object");
         }
 
         var (sig, utoc, ucas) = (Beside("sig"), Beside("utoc"), Beside("ucas"));
@@ -149,37 +149,37 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
     /// One downloadable file of an entry (<paramref name="what"/> is "pak", "sig", "utoc" or "ucas"): <paramref name="nameField"/>, a bare
     /// file name ending in <paramref name="extension"/>, and its url, sha256 and size.
     /// </summary>
-    private static ServerAssetsFile ParseFile(int changelist, string what, JsonElement element, string nameField, string extension)
+    private static ServerAssetsFile ParseFile(string list, int changelist, string what, JsonElement element, string nameField, string extension)
     {
         string Text(string name) =>
             element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text
                 ? text
-                : throw new InvalidDataException($"manifest.json: CL {changelist}'s {what} has no {name}");
+                : throw new InvalidDataException($"{list}: CL {changelist}'s {what} has no {name}");
 
         var file = Text(nameField);
         if (!file.EndsWith(extension, StringComparison.OrdinalIgnoreCase) || file.IndexOfAny(['/', '\\', ':']) >= 0 || file.Contains("..", StringComparison.Ordinal))
         {
-            throw new InvalidDataException($"manifest.json: CL {changelist}'s {what} \"{file}\" isn't a {extension} file name");
+            throw new InvalidDataException($"{list}: CL {changelist}'s {what} \"{file}\" isn't a {extension} file name");
         }
 
         // Only Core-ServerAssets' own releases: the manifest lives there, so a file from anywhere else is a mistake.
         var url = Text("url");
+        // A url with .. in it starts like one of theirs and leads elsewhere.
         if (!url.StartsWith(ServerAssets.ReleaseUrlPrefix, StringComparison.Ordinal) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)
-            || !uri.AbsoluteUri.StartsWith(ServerAssets.ReleaseUrlPrefix, StringComparison.Ordinal)
-            || url.Contains("..", StringComparison.Ordinal) || url.Contains("%2e", StringComparison.OrdinalIgnoreCase))
+            || !uri.AbsoluteUri.StartsWith(ServerAssets.ReleaseUrlPrefix, StringComparison.Ordinal) || url.Contains("..", StringComparison.Ordinal) || url.Contains("%2e", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidDataException($"manifest.json: CL {changelist}'s {what} url isn't a {ServerAssets.Repository} release download");
+            throw new InvalidDataException($"{list}: CL {changelist}'s {what} url isn't a {ServerAssets.Repository} release download");
         }
 
         var sha256 = Text("sha256").ToLowerInvariant();
         if (sha256.Length != 64 || !sha256.All(char.IsAsciiHexDigit))
         {
-            throw new InvalidDataException($"manifest.json: CL {changelist}'s {what} sha256 isn't 64 hex digits");
+            throw new InvalidDataException($"{list}: CL {changelist}'s {what} sha256 isn't 64 hex digits");
         }
 
         if (!element.TryGetProperty("size", out var sizeValue) || !sizeValue.TryGetInt64(out var size) || size <= 0)
         {
-            throw new InvalidDataException($"manifest.json: CL {changelist}'s {what} has no size");
+            throw new InvalidDataException($"{list}: CL {changelist}'s {what} has no size");
         }
 
         return new ServerAssetsFile(file, url, sha256, size);
@@ -591,7 +591,7 @@ public sealed class ServerAssets
         {
             case ServerAssetsAction.Remove:
                 Remove(paks);
-                return $"removed {Path.GetFileName(destination)}{(installed?.Sig is null ? "" : $" and {Path.GetFileName(SigPath(destination))}")}: {decision.Reason}";
+                return $"removed {Path.GetFileName(destination)}{(installed?.Sig is null ? "" : $" and {Path.GetFileName(SigPath(destination))}")}{(installed?.Utoc is null && installed?.Ucas is null ? "" : " with its container")}: {decision.Reason}";
             case ServerAssetsAction.Install:
                 var entry = manifest!.For(changelist)!;
                 Publish(new ServerAssetsProgress(ServerAssetsPhase.Downloading, entry.Version, entry.Pak, 0, entry.Size), true);
@@ -611,6 +611,9 @@ public sealed class ServerAssets
 
     /// <summary>The unfinished download of a pak with this SHA-256; the hash in the name keeps a partial of an older entry from being resumed.</summary>
     private static string PartialPath(string path, string sha256) => $"{path}.{sha256[..12]}.download";
+
+    /// <summary>Core's pak and the files that can be next to it, in the order they are taken away.</summary>
+    private static readonly string[] Extensions = [".pak", ".sig", ".utoc", ".ucas"];
 
     /// <summary>The names of an entry's unfinished downloads.</summary>
     private static List<string> Partials(ServerAssetsEntry entry, string destination) =>
@@ -646,31 +649,54 @@ public sealed class ServerAssets
         }
 
         // All verified. The old pak goes before the files next to it, and the new ones come before their pak, so at no point
-        // is a pak installed without the files it needs; one left from an older entry goes when the new one has none.
+        // is a pak installed without the files it needs; one left from an older entry goes when the new one has none. The old
+        // files are only set aside, and come back when a move fails (a server or an antivirus has one open). The name they
+        // get is an unfinished download's, so that a launcher that ended here has them removed by the next check.
         Publish(new ServerAssetsProgress(ServerAssetsPhase.Installing, entry.Version, entry.Pak, entry.Size, entry.Size), true);
-        File.Delete(destination);
-        DeleteBeside(destination);
+        var aside = new List<(string Path, string Aside)>();
+        var placed = new List<string>();
         try
         {
-            foreach (var (_, target, temporary) in beside)
+            foreach (var old in Extensions.Select(extension => Path.ChangeExtension(destination, extension)).Where(File.Exists))
             {
-                File.Move(temporary, target);
+                File.Move(old, old + ".old.download", true);
+                aside.Add((old, old + ".old.download"));
             }
 
-            File.Move(pakTemporary, destination);
+            foreach (var (temporary, target) in beside.Select(item => (item.Temporary, item.Destination)).Append((pakTemporary, destination)))
+            {
+                File.Move(temporary, target);
+                placed.Add(target);
+            }
         }
         catch
         {
-            DeleteBeside(destination);
+            try
+            {
+                placed.ForEach(File.Delete);
+                foreach (var (path, old) in Enumerable.Reverse(aside))
+                {
+                    File.Move(old, path); // the pak last, and not at all when a file it needs can't come back
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _log($"Server assets: couldn't put the installed files back ({exception.Message})");
+            }
+
             throw;
         }
-    }
 
-    private static void DeleteBeside(string destination)
-    {
-        foreach (var extension in new[] { ".sig", ".utoc", ".ucas" })
+        foreach (var (_, old) in aside)
         {
-            File.Delete(Path.ChangeExtension(destination, extension));
+            try
+            {
+                File.Delete(old);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _log($"Server assets: couldn't delete {Path.GetFileName(old)} ({exception.Message}); it isn't used");
+            }
         }
     }
 
@@ -721,7 +747,7 @@ public sealed class ServerAssets
             return 0;
         }
 
-        string[] order = [".pak", ".sig", ".utoc", ".ucas", ".download"];
+        string[] order = [.. Extensions, ".download"];
         var files = Directory.EnumerateFiles(paksFolder, PakPrefix + "*")
             .Select(file => (File: file, Rank: Array.FindIndex(order, ending => Path.GetFileName(file).EndsWith(ending, StringComparison.OrdinalIgnoreCase))))
             .Where(file => file.Rank >= 0 && (!partialsOnly || file.Rank == order.Length - 1) && keep?.Contains(Path.GetFileName(file.File), StringComparer.OrdinalIgnoreCase) != true)

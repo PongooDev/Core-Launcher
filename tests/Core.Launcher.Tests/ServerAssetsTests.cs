@@ -418,6 +418,127 @@ public sealed partial class ServerAssetsTests
         Assert.Equal(["pakchunk0-WindowsClient.pak"], Directory.GetFiles(paks).Select(Path.GetFileName));
     }
 
+    /// <summary>An older pak with its sig and container in the Paks folder.</summary>
+    private static string[] InstallOlder(string paks)
+    {
+        string[] files = [.. new[] { ".pak", ".sig", ".utoc", ".ucas" }.Select(extension => Path.Combine(paks, "pakchunkCoreServerAssets-WindowsClient_P" + extension))];
+        foreach (var file in files)
+        {
+            File.WriteAllText(file, "older " + Path.GetExtension(file));
+        }
+
+        return files;
+    }
+
+    private static Routes ContainerRoutes() => new()
+    {
+        [ServerAssets.ManifestUrl] = Text(NoBuilds), [ServerAssets.ContainersUrl] = Text(Containers()), [PakUrl] = Bytes(PakBytes), [SigUrl] = Bytes(SigBytes), [UtocUrl] = Bytes(UtocBytes), [UcasUrl] = Bytes(UcasBytes),
+    };
+
+    private static void AssertOlder(string paks, string[] files)
+    {
+        Assert.All(files, file => Assert.Equal("older " + Path.GetExtension(file), File.ReadAllText(file)));
+        Assert.Equal(5, Directory.GetFiles(paks).Count(file => !file.EndsWith(".download", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task AFailedOrTamperedContainerDownloadKeepsTheInstalledOne()
+    {
+        using var folder = new TempFolder();
+        var (build, paks) = Build(folder);
+        var older = InstallOlder(paks);
+        var routes = ContainerRoutes();
+        var assets = new ServerAssets(new HttpClient(routes), folder.Combine("Cache"), _ => { }, retryDelay: _ => TimeSpan.Zero);
+
+        routes[UcasUrl] = Bytes([.. UcasBytes[1..], 0]);
+        Assert.StartsWith("skipped", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        AssertOlder(paks, older);
+
+        routes[UcasUrl] = Bytes(UcasBytes[..5]);
+        Assert.StartsWith("skipped", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        AssertOlder(paks, older);
+
+        routes.Remove(UcasUrl);
+        Assert.StartsWith("skipped", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        AssertOlder(paks, older);
+
+        routes[UcasUrl] = Bytes(UcasBytes);
+        Assert.Contains("updating", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        Assert.Equal(UcasBytes, File.ReadAllBytes(older[3]));
+        Assert.Equal(5, Directory.GetFiles(paks).Length);
+    }
+
+    [Fact]
+    public async Task AFileInUseKeepsTheWholeInstalledSet()
+    {
+        using var folder = new TempFolder();
+        var (build, paks) = Build(folder);
+        var older = InstallOlder(paks);
+        var assets = new ServerAssets(new HttpClient(ContainerRoutes()), folder.Combine("Cache"), _ => { });
+
+        // A running server has the container open, as the engine opens it.
+        using (new FileStream(older[3], FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.StartsWith("skipped", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+            AssertOlder(paks, older);
+        }
+
+        Assert.Contains("updating", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        Assert.Equal(PakBytes, File.ReadAllBytes(older[0]));
+        Assert.Equal(5, Directory.GetFiles(paks).Length);
+    }
+
+    [Fact]
+    public async Task AMoveThatFailsPutsTheOldFilesBack()
+    {
+        using var folder = new TempFolder();
+        var (build, paks) = Build(folder);
+        var older = InstallOlder(paks);
+        File.Delete(older[3]);
+        Directory.CreateDirectory(older[3]); // nothing can be moved to this name
+        var assets = new ServerAssets(new HttpClient(ContainerRoutes()), folder.Combine("Cache"), _ => { });
+
+        Assert.StartsWith("skipped", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        Assert.All(older[..3], file => Assert.Equal("older " + Path.GetExtension(file), File.ReadAllText(file)));
+    }
+
+    [Fact]
+    public async Task ABrokenContainersListTouchesNoOtherBuild()
+    {
+        using var folder = new TempFolder();
+        var (build, paks) = Build(folder);
+        var log = new List<string>();
+        var routes = new Routes { [ServerAssets.ManifestUrl] = Text(Manifest()), [ServerAssets.ContainersUrl] = Text("not json"), [PakUrl] = Bytes(PakBytes) };
+        var assets = new ServerAssets(new HttpClient(routes), folder.Combine("Cache"), log.Add);
+        Assert.Contains("installed", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        Assert.DoesNotContain(log, line => line.Contains("container", StringComparison.Ordinal));
+        Assert.Equal(2, Directory.GetFiles(paks).Length);
+    }
+
+    [Fact]
+    public async Task UsesTheCachedContainersWhenTheListIsBroken()
+    {
+        using var folder = new TempFolder();
+        var (build, paks) = Build(folder);
+        var routes = ContainerRoutes();
+        var assets = new ServerAssets(new HttpClient(routes), folder.Combine("Cache"), _ => { });
+        await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(assets.CachedContainers));
+
+        // Cut off, a url elsewhere, half a container: the last good copy is used, and the message names the right list.
+        var log = new List<string>();
+        var again = new ServerAssets(new HttpClient(routes), folder.Combine("Cache"), log.Add);
+        foreach (var bad in new[] { Containers()[..200], Containers().Replace("PongooDev", "someone"), Containers(ucas: false) })
+        {
+            routes[ServerAssets.ContainersUrl] = Text(bad);
+            Assert.Contains("is installed", await again.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        }
+
+        Assert.Equal(3, log.Count(line => line.Contains("using the copy from", StringComparison.Ordinal)));
+        Assert.DoesNotContain(log, line => line.Contains("manifest.json", StringComparison.Ordinal));
+        Assert.Equal(5, Directory.GetFiles(paks).Length);
+    }
+
     [Fact]
     public async Task NeverInstallsAPakWithoutItsSig()
     {
