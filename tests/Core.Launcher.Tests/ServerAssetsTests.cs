@@ -616,7 +616,7 @@ public sealed partial class ServerAssetsTests
         Assert.Equal(["pakchunk0-WindowsClient.pak", "pakchunk0-WindowsClient.sig"], Directory.GetFiles(paks).Select(Path.GetFileName).Order());
     }
 
-    /// <summary>A real Core-ServerAssets manifest.json, from CORE_SERVER_ASSETS_MANIFEST (a path), for checking an edit before it's pushed.</summary>
+    /// <summary>A real Core-ServerAssets manifest.json or containers.json, from CORE_SERVER_ASSETS_MANIFEST (a path), for checking an edit before it's pushed.</summary>
     [Fact]
     public void ParsesTheRealManifest()
     {
@@ -626,7 +626,7 @@ public sealed partial class ServerAssetsTests
             Assert.Skip("Set CORE_SERVER_ASSETS_MANIFEST to a Core-ServerAssets manifest.json to run this");
         }
 
-        var manifest = ServerAssetsManifest.Parse(File.ReadAllText(path));
+        var manifest = ServerAssetsManifest.Parse(File.ReadAllText(path), Path.GetFileName(path) == "containers.json");
         foreach (var entry in manifest.Builds.Values)
         {
             TestContext.Current.SendDiagnosticMessage($"CL-{entry.Changelist} {entry.Version}: {entry.Pak} {entry.Size} {entry.Sha256}, sig {entry.Sig?.File ?? "none"}, {entry.Contents.Count} assets");
