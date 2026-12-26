@@ -334,6 +334,90 @@ public sealed partial class ServerAssetsTests
         Assert.Equal(SigBytes, File.ReadAllBytes(Path.Combine(paks, "pakchunkCoreServerAssets-WindowsClient_P.sig")));
     }
 
+    private const string UtocUrl = ServerAssets.ReleaseUrlPrefix + "cl-3901517/ServerAssets-3.0-CL-3901517.utoc";
+    private const string UcasUrl = ServerAssets.ReleaseUrlPrefix + "cl-3901517/ServerAssets-3.0-CL-3901517.ucas";
+
+    private const string NoBuilds = """{ "schema": 1, "builds": {} }""";
+
+    private static readonly byte[] UtocBytes = Encoding.ASCII.GetBytes("not a real utoc");
+    private static readonly byte[] UcasBytes = Encoding.ASCII.GetBytes("not a real ucas either");
+
+    /// <summary>A containers.json whose entry has a sig and an IoStore container (14.40 on), or only a part of it.</summary>
+    private static string Containers(int schema = 1, bool utoc = true, bool ucas = true)
+    {
+        var beside = Sig();
+        beside += utoc ? $",\n      \"utoc\": {Sig("ServerAssets-3.0-CL-3901517.utoc", UtocUrl, Hash(UtocBytes), UtocBytes.Length)}" : "";
+        beside += ucas ? $",\n      \"ucas\": {Sig("ServerAssets-3.0-CL-3901517.ucas", UcasUrl, Hash(UcasBytes), UcasBytes.Length)}" : "";
+        return Manifest(sig: beside, schema: schema);
+    }
+
+    [Fact]
+    public void ParsesAContainerAndRefusesHalfOfOne()
+    {
+        var entry = ServerAssetsManifest.Parse(Containers(), containers: true).For(3901517)!;
+        Assert.Equal(UtocUrl, entry.Utoc!.Url);
+        Assert.Equal(UcasUrl, entry.Ucas!.Url);
+        Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Containers(ucas: false), containers: true));
+        Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Containers(utoc: false), containers: true));
+        Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Containers(schema: 2), containers: true));
+
+        // manifest.json is read by launchers that would install the pak without its container.
+        Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Containers(schema: 2)));
+    }
+
+    [Fact]
+    public async Task ContainersThatCantBeReadKeepWhatIsInstalled()
+    {
+        using var folder = new TempFolder();
+        var (build, paks) = Build(folder);
+        var pak = Path.Combine(paks, "pakchunkCoreServerAssets-WindowsClient_P.pak");
+        File.WriteAllBytes(pak, PakBytes);
+        var routes = new Routes { [ServerAssets.ManifestUrl] = Text(NoBuilds), [ServerAssets.ContainersUrl] = Text("not json") };
+        var assets = new ServerAssets(new HttpClient(routes), folder.Combine("Cache"), _ => { });
+        await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(pak));
+
+        // Without a containers.json no build has one.
+        routes.Remove(ServerAssets.ContainersUrl);
+        await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken);
+        Assert.False(File.Exists(pak));
+    }
+
+    [Fact]
+    public async Task InstallsThePakWithItsContainer()
+    {
+        using var folder = new TempFolder();
+        var (build, paks) = Build(folder);
+        var routes = new Routes
+        {
+            [ServerAssets.ManifestUrl] = Text(NoBuilds), [ServerAssets.ContainersUrl] = Text(Containers()), [PakUrl] = Bytes(PakBytes), [SigUrl] = Bytes(SigBytes), [UtocUrl] = Bytes(UtocBytes),
+        };
+        var assets = new ServerAssets(new HttpClient(routes), folder.Combine("Cache"), _ => { });
+
+        // The ucas can't be downloaded: nothing is installed.
+        Assert.StartsWith("skipped", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        Assert.Equal(["pakchunk0-WindowsClient.pak"], Directory.GetFiles(paks).Where(file => !file.EndsWith(".download", StringComparison.Ordinal)).Select(Path.GetFileName));
+
+        routes[UcasUrl] = Bytes(UcasBytes);
+        Assert.Contains("installed", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        var name = Path.Combine(paks, "pakchunkCoreServerAssets-WindowsClient_P");
+        Assert.Equal(PakBytes, File.ReadAllBytes(name + ".pak"));
+        Assert.Equal(SigBytes, File.ReadAllBytes(name + ".sig"));
+        Assert.Equal(UtocBytes, File.ReadAllBytes(name + ".utoc"));
+        Assert.Equal(UcasBytes, File.ReadAllBytes(name + ".ucas"));
+        Assert.Equal(5, Directory.GetFiles(paks).Length);
+        Assert.Contains("is installed", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+
+        // The container went missing: all are installed again.
+        File.Delete(name + ".ucas");
+        Assert.Contains("updating", await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken));
+        Assert.Equal(UcasBytes, File.ReadAllBytes(name + ".ucas"));
+
+        // Turned off: only the build's own pak stays.
+        await assets.EnsureAsync(build, 3901517, false, TestContext.Current.CancellationToken);
+        Assert.Equal(["pakchunk0-WindowsClient.pak"], Directory.GetFiles(paks).Select(Path.GetFileName));
+    }
+
     [Fact]
     public async Task NeverInstallsAPakWithoutItsSig()
     {

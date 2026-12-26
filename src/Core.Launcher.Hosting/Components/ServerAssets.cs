@@ -8,13 +8,30 @@ public sealed record ServerAssetsFile(string File, string Url, string Sha256, lo
 
 /// <summary>
 /// One build's server assets pak in the Core-ServerAssets manifest, and its <see cref="Sig"/>: the signature file a
-/// build that signs its paks needs next to every pak (null for builds that don't).
+/// build that signs its paks needs next to every pak (null for builds that don't). From 14.40 the assets themselves are in
+/// an IoStore container next to the pak, <see cref="Utoc"/> and <see cref="Ucas"/>: both or neither.
 /// </summary>
-public sealed record ServerAssetsEntry(int Changelist, string Version, string Pak, string Url, string Sha256, long Size, IReadOnlyList<string> Contents, ServerAssetsFile? Sig = null);
+public sealed record ServerAssetsEntry(int Changelist, string Version, string Pak, string Url, string Sha256, long Size, IReadOnlyList<string> Contents, ServerAssetsFile? Sig = null, ServerAssetsFile? Utoc = null, ServerAssetsFile? Ucas = null)
+{
+    /// <summary>The files installed next to the pak under its name, by extension.</summary>
+    public IEnumerable<(string Extension, ServerAssetsFile File)> Beside
+    {
+        get
+        {
+            foreach (var (extension, file) in new[] { (".sig", Sig), (".utoc", Utoc), (".ucas", Ucas) })
+            {
+                if (file is not null)
+                {
+                    yield return (extension, file);
+                }
+            }
+        }
+    }
+}
 
 /// <summary>
 /// Core-ServerAssets' manifest.json: <c>{ "schema": 1, "builds": { "&lt;changelist&gt;": { "version", "pak", "url",
-/// "sha256", "size", "contents", "sig"? } } }</c>, where the optional <c>sig</c> is <c>{ "file", "url", "sha256", "size" }</c>.
+/// "sha256", "size", "contents", "sig"?, "utoc"?, "ucas"? } } }</c>, where the optional ones are <c>{ "file", "url", "sha256", "size" }</c>.
 /// </summary>
 public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, ServerAssetsEntry> Builds)
 {
@@ -28,23 +45,36 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
     /// <summary>The first schema with <c>sig</c>.</summary>
     public const int SigSchema = 2;
 
+    /// <summary>
+    /// The newest schema of containers.json, the same format for the builds whose assets are in an IoStore container: every
+    /// entry has <c>utoc</c> and <c>ucas</c>. They have a file of their own because launchers before it would install the
+    /// empty pak alone, and a newer schema in manifest.json would cut those launchers off from every other build's assets.
+    /// </summary>
+    public const int SupportedContainersSchema = 1;
+
+    /// <summary>A manifest that lists nothing.</summary>
+    public static ServerAssetsManifest Empty { get; } = new(1, new Dictionary<int, ServerAssetsEntry>());
+
     public ServerAssetsEntry? For(int changelist) => Builds.GetValueOrDefault(changelist);
 
     /// <summary>Reads a manifest, refusing it (<see cref="InvalidDataException"/>) unless every entry is complete and safe to download.</summary>
-    public static ServerAssetsManifest Parse(string json)
+    /// <param name="containers">Whether it is containers.json.</param>
+    public static ServerAssetsManifest Parse(string json, bool containers = false)
     {
+        var name = containers ? "containers.json" : "manifest.json";
+        var supported = containers ? SupportedContainersSchema : SupportedSchema;
         try
         {
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("schema", out var schemaValue) || !schemaValue.TryGetInt32(out var schema))
             {
-                throw new InvalidDataException("manifest.json has no schema");
+                throw new InvalidDataException($"{name} has no schema");
             }
 
-            if (schema < 1 || schema > SupportedSchema)
+            if (schema < 1 || schema > supported)
             {
-                throw new InvalidDataException($"manifest.json is schema {schema}; this launcher reads schemas 1 to {SupportedSchema} (update the launcher)");
+                throw new InvalidDataException($"{name} is schema {schema}; this launcher reads schemas 1 to {supported} (update the launcher)");
             }
 
             var builds = new Dictionary<int, ServerAssetsEntry>();
@@ -52,13 +82,13 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
             {
                 if (list.ValueKind != JsonValueKind.Object)
                 {
-                    throw new InvalidDataException("manifest.json's builds isn't an object");
+                    throw new InvalidDataException($"{name}'s builds isn't an object");
                 }
 
                 foreach (var build in list.EnumerateObject())
                 {
                     var changelist = ParseChangelist(build.Name);
-                    builds[changelist] = ParseEntry(schema, changelist, build.Value);
+                    builds[changelist] = ParseEntry(schema, changelist, build.Value, containers);
                 }
             }
 
@@ -66,7 +96,7 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
         }
         catch (JsonException exception)
         {
-            throw new InvalidDataException($"manifest.json isn't valid JSON: {exception.Message}", exception);
+            throw new InvalidDataException($"{name} isn't valid JSON: {exception.Message}", exception);
         }
     }
 
@@ -75,7 +105,7 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
             ? changelist
             : throw new InvalidDataException($"manifest.json: \"{name}\" isn't a changelist");
 
-    private static ServerAssetsEntry ParseEntry(int schema, int changelist, JsonElement entry)
+    private static ServerAssetsEntry ParseEntry(int schema, int changelist, JsonElement entry, bool containers)
     {
         if (entry.ValueKind != JsonValueKind.Object)
         {
@@ -83,31 +113,40 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
         }
 
         var pak = ParseFile(changelist, "pak", entry, "pak", ".pak");
-        ServerAssetsFile? sig = null;
-        if (entry.TryGetProperty("sig", out var sigValue))
+        ServerAssetsFile? Beside(string what)
         {
-            if (schema < SigSchema)
+            if (!entry.TryGetProperty(what, out var value))
             {
-                throw new InvalidDataException($"manifest.json: CL {changelist} has a sig, which needs schema {SigSchema} (older launchers would install its pak without it)");
+                return null;
             }
 
-            if (sigValue.ValueKind != JsonValueKind.Object)
-            {
-                throw new InvalidDataException($"manifest.json: CL {changelist}'s sig isn't an object");
-            }
+            return value.ValueKind == JsonValueKind.Object
+                ? ParseFile(changelist, what, value, "file", "." + what)
+                : throw new InvalidDataException($"manifest.json: CL {changelist}'s {what} isn't an object");
+        }
 
-            sig = ParseFile(changelist, "sig", sigValue, "file", ".sig");
+        var (sig, utoc, ucas) = (Beside("sig"), Beside("utoc"), Beside("ucas"));
+        if (sig is not null && !containers && schema < SigSchema)
+        {
+            throw new InvalidDataException($"manifest.json: CL {changelist} has a sig, which needs schema {SigSchema} (older launchers would install its pak without it)");
+        }
+
+        if (containers ? utoc is null || ucas is null : utoc is not null || ucas is not null)
+        {
+            throw new InvalidDataException(containers
+                ? $"containers.json: CL {changelist} needs both a utoc and a ucas"
+                : $"manifest.json: CL {changelist} has a container, which belongs in containers.json (older launchers would install its pak without it)");
         }
 
         var version = entry.TryGetProperty("version", out var versionValue) && versionValue.ValueKind == JsonValueKind.String ? versionValue.GetString() ?? "" : "";
         var contents = entry.TryGetProperty("contents", out var contentsValue) && contentsValue.ValueKind == JsonValueKind.Array
             ? contentsValue.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!).ToList()
             : [];
-        return new ServerAssetsEntry(changelist, version, pak.File, pak.Url, pak.Sha256, pak.Size, contents, sig);
+        return new ServerAssetsEntry(changelist, version, pak.File, pak.Url, pak.Sha256, pak.Size, contents, sig, utoc, ucas);
     }
 
     /// <summary>
-    /// One downloadable file of an entry (<paramref name="what"/> is "pak" or "sig"): <paramref name="nameField"/>, a bare
+    /// One downloadable file of an entry (<paramref name="what"/> is "pak", "sig", "utoc" or "ucas"): <paramref name="nameField"/>, a bare
     /// file name ending in <paramref name="extension"/>, and its url, sha256 and size.
     /// </summary>
     private static ServerAssetsFile ParseFile(int changelist, string what, JsonElement element, string nameField, string extension)
@@ -170,8 +209,8 @@ public sealed record ServerAssetsDecision(ServerAssetsAction Action, string Reas
 /// <summary>An installed file's size and SHA-256.</summary>
 public sealed record InstalledFile(long Size, string Sha256);
 
-/// <summary>What is installed in a build's Paks folder under Core's name: the pak's size and SHA-256, and its sig's, if any.</summary>
-public sealed record InstalledPak(long Size, string Sha256, InstalledFile? Sig = null);
+/// <summary>What is installed in a build's Paks folder under Core's name: the pak's size and SHA-256, and those of the files next to it, if any.</summary>
+public sealed record InstalledPak(long Size, string Sha256, InstalledFile? Sig = null, InstalledFile? Utoc = null, InstalledFile? Ucas = null);
 
 /// <summary>
 /// Server-only assets for hosted servers (Core-ServerAssets): before a build's first server starts, reads the manifest,
@@ -185,6 +224,9 @@ public sealed class ServerAssets
     public const string Repository = "PongooDev/Core-ServerAssets";
 
     public const string ManifestUrl = $"https://raw.githubusercontent.com/{Repository}/main/manifest.json";
+
+    /// <summary>The builds whose assets are in an IoStore container (14.40 on); a repository without the file has none.</summary>
+    public const string ContainersUrl = $"https://raw.githubusercontent.com/{Repository}/main/containers.json";
 
     public const string ReleaseUrlPrefix = $"https://github.com/{Repository}/releases/download/";
 
@@ -246,6 +288,9 @@ public sealed class ServerAssets
 
     /// <summary>The last good manifest, used when GitHub can't be reached.</summary>
     public string CachedManifest => Path.Combine(_cacheFolder, "manifest.json");
+
+    /// <summary>The last good containers.json, used likewise.</summary>
+    public string CachedContainers => Path.Combine(_cacheFolder, "containers.json");
 
     /// <summary>What the last check did, for the server logs; empty until one has finished.</summary>
     public string Status
@@ -422,15 +467,18 @@ public sealed class ServerAssets
                 : new(ServerAssetsAction.Remove, $"CL-{changelist} is no longer in the manifest");
         }
 
-        // Up to date only when the pak matches and so does its sig: the manifest's, or none when the manifest has none.
+        // Up to date only when the pak matches and so do the files next to it: the manifest's, or none when it has none.
         if (installed is not null && Matches(installed.Size, installed.Sha256, entry.Size, entry.Sha256)
-            && (entry.Sig is null ? installed.Sig is null : installed.Sig is { } sig && Matches(sig.Size, sig.Sha256, entry.Sig.Size, entry.Sig.Sha256)))
+            && Same(installed.Sig, entry.Sig) && Same(installed.Utoc, entry.Utoc) && Same(installed.Ucas, entry.Ucas))
         {
-            return new(ServerAssetsAction.UpToDate, $"{entry.Pak}{(entry.Sig is null ? "" : $" and {entry.Sig.File}")} for CL-{changelist} is installed");
+            return new(ServerAssetsAction.UpToDate, $"{string.Join(" and ", entry.Beside.Select(beside => beside.File.File).Prepend(entry.Pak))} for CL-{changelist} is installed");
         }
 
         return new(ServerAssetsAction.Install, installed is null ? $"installing {entry.Pak} for CL-{changelist}" : $"updating to {entry.Pak} for CL-{changelist}");
     }
+
+    private static bool Same(InstalledFile? installed, ServerAssetsFile? expected) =>
+        expected is null ? installed is null : installed is not null && Matches(installed.Size, installed.Sha256, expected.Size, expected.Sha256);
 
     private static bool Matches(long size, string sha256, long expectedSize, string expectedSha256) =>
         size == expectedSize && string.Equals(sha256, expectedSha256, StringComparison.OrdinalIgnoreCase);
@@ -526,11 +574,16 @@ public sealed class ServerAssets
         var destination = Path.Combine(paks, PakFileName(paks));
         var installed = await InstalledAsync(destination, cancellation);
         var manifest = enabled && changelist > 0 ? await ManifestAsync(cancellation) : null;
+        if (manifest is not null && manifest.For(changelist) is null)
+        {
+            manifest = await ContainersAsync(cancellation);
+        }
+
         if (installed is null)
         {
-            // No pak: a sig or an unfinished download left behind on its own goes, except the partial pak that the
-            // manifest's entry resumes.
-            Remove(paks, manifest?.For(changelist) is { } wanted ? [Path.GetFileName(PartialPath(destination, wanted.Sha256))] : null);
+            // No pak: a sig, a container or an unfinished download left behind on its own goes, except the partial files
+            // that the manifest's entry resumes.
+            Remove(paks, manifest?.For(changelist) is { } wanted ? Partials(wanted, destination) : null);
         }
 
         var decision = Decide(enabled, changelist, manifest, installed);
@@ -542,14 +595,14 @@ public sealed class ServerAssets
             case ServerAssetsAction.Install:
                 var entry = manifest!.For(changelist)!;
                 Publish(new ServerAssetsProgress(ServerAssetsPhase.Downloading, entry.Version, entry.Pak, 0, entry.Size), true);
-                Remove(paks, [Path.GetFileName(PartialPath(destination, entry.Sha256))], partialsOnly: true);
+                Remove(paks, Partials(entry, destination), partialsOnly: true);
                 using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
                 {
-                    timeout.CancelAfter(DownloadCap(entry.Size));
+                    timeout.CancelAfter(DownloadCap(entry.Size + entry.Beside.Sum(beside => beside.File.Size)));
                     await InstallAsync(entry, destination, timeout.Token);
                 }
 
-                var sig = entry.Sig is null ? "" : $", with {Path.GetFileName(SigPath(destination))} ({entry.Sig.Size} bytes, SHA-256 {entry.Sig.Sha256})";
+                var sig = string.Concat(entry.Beside.Select(beside => $", with {Path.GetFileName(Path.ChangeExtension(destination, beside.Extension))} ({beside.File.Size} bytes, SHA-256 {beside.File.Sha256})"));
                 return $"{decision.Reason}: installed {Path.GetFileName(destination)} ({entry.Size} bytes, SHA-256 {entry.Sha256}{sig}; {string.Join(", ", entry.Contents)})";
             default:
                 return decision.Action == ServerAssetsAction.UpToDate ? $"{decision.Reason} as {Path.GetFileName(destination)}" : $"none: {decision.Reason}";
@@ -558,6 +611,10 @@ public sealed class ServerAssets
 
     /// <summary>The unfinished download of a pak with this SHA-256; the hash in the name keeps a partial of an older entry from being resumed.</summary>
     private static string PartialPath(string path, string sha256) => $"{path}.{sha256[..12]}.download";
+
+    /// <summary>The names of an entry's unfinished downloads.</summary>
+    private static List<string> Partials(ServerAssetsEntry entry, string destination) =>
+        [.. entry.Beside.Select(beside => Path.GetFileName(PartialPath(Path.ChangeExtension(destination, beside.Extension), beside.File.Sha256))), Path.GetFileName(PartialPath(destination, entry.Sha256))];
 
     private DownloadOptions Options(ServerAssetsEntry entry, string file, long size) => new()
     {
@@ -571,48 +628,49 @@ public sealed class ServerAssets
     };
 
     /// <summary>
-    /// Installs the entry's pak, and its sig when it has one, as one: both are downloaded to temporary files and checked
-    /// against the manifest before either is moved into place, so a pak never sits in the Paks folder without its sig
-    /// (on a build that signs its paks, the engine refuses to start with an unsigned pak). A pak that fails to download
-    /// part way stays as a partial file for the next try to resume; one that fails its checks is deleted.
+    /// Installs the entry's pak, and the files next to it when it has any, as one: all are downloaded to temporary files and
+    /// checked against the manifest before any is moved into place, so a pak never sits in the Paks folder without its sig
+    /// (on a build that signs its paks, the engine refuses to start with an unsigned pak) or its container. A file that fails
+    /// to download part way stays as a partial file for the next try to resume; one that fails its checks is deleted.
     /// </summary>
     private async Task InstallAsync(ServerAssetsEntry entry, string destination, CancellationToken cancellation)
     {
-        var sigDestination = SigPath(destination);
         var pakTemporary = PartialPath(destination, entry.Sha256);
-        var sigTemporary = sigDestination + ".download";
+        var beside = entry.Beside.Select(item => (item.File, Destination: Path.ChangeExtension(destination, item.Extension)))
+            .Select(item => (item.File, item.Destination, Temporary: PartialPath(item.Destination, item.File.Sha256))).ToList();
+        await DownloadAsync(entry, entry.Pak, entry.Url, pakTemporary, entry.Size, entry.Sha256, cancellation);
+        foreach (var (file, _, temporary) in beside)
+        {
+            _samples.Clear();
+            await DownloadAsync(entry, file.File, file.Url, temporary, file.Size, file.Sha256, cancellation);
+        }
+
+        // All verified. The old pak goes before the files next to it, and the new ones come before their pak, so at no point
+        // is a pak installed without the files it needs; one left from an older entry goes when the new one has none.
+        Publish(new ServerAssetsProgress(ServerAssetsPhase.Installing, entry.Version, entry.Pak, entry.Size, entry.Size), true);
+        File.Delete(destination);
+        DeleteBeside(destination);
         try
         {
-            await DownloadAsync(entry, entry.Pak, entry.Url, pakTemporary, entry.Size, entry.Sha256, cancellation);
-            if (entry.Sig is { } sig)
+            foreach (var (_, target, temporary) in beside)
             {
-                _samples.Clear();
-                await DownloadAsync(entry, sig.File, sig.Url, sigTemporary, sig.Size, sig.Sha256, cancellation);
+                File.Move(temporary, target);
             }
 
-            // Both verified. The old pak goes before its sig, and the new sig comes before its pak, so at no point is a
-            // pak installed without the sig it needs; a sig left from an older entry goes when the new one has none.
-            Publish(new ServerAssetsProgress(ServerAssetsPhase.Installing, entry.Version, entry.Pak, entry.Size, entry.Size), true);
-            File.Delete(destination);
-            File.Delete(sigDestination);
-            if (entry.Sig is not null)
-            {
-                File.Move(sigTemporary, sigDestination);
-            }
-
-            try
-            {
-                File.Move(pakTemporary, destination);
-            }
-            catch
-            {
-                File.Delete(sigDestination);
-                throw;
-            }
+            File.Move(pakTemporary, destination);
         }
-        finally
+        catch
         {
-            File.Delete(sigTemporary);
+            DeleteBeside(destination);
+            throw;
+        }
+    }
+
+    private static void DeleteBeside(string destination)
+    {
+        foreach (var extension in new[] { ".sig", ".utoc", ".ucas" })
+        {
+            File.Delete(Path.ChangeExtension(destination, extension));
         }
     }
 
@@ -637,15 +695,22 @@ public sealed class ServerAssets
             return null;
         }
 
-        var sig = SigPath(path);
+        async Task<InstalledFile?> Beside(string extension)
+        {
+            var file = Path.ChangeExtension(path, extension);
+            return File.Exists(file) ? new InstalledFile(new FileInfo(file).Length, await Downloads.Sha256Async(file, cancellation)) : null;
+        }
+
         return new InstalledPak(
             new FileInfo(path).Length,
             await Downloads.Sha256Async(path, cancellation),
-            File.Exists(sig) ? new InstalledFile(new FileInfo(sig).Length, await Downloads.Sha256Async(sig, cancellation)) : null);
+            await Beside(".sig"),
+            await Beside(".utoc"),
+            await Beside(".ucas"));
     }
 
     /// <summary>
-    /// Deletes Core's pak and sig (any platform) and unfinished downloads of them from <paramref name="paksFolder"/>, and
+    /// Deletes Core's pak, sig and container (any platform) and unfinished downloads of them from <paramref name="paksFolder"/>, and
     /// nothing else, except the file names in <paramref name="keep"/> (a partial download to resume); with
     /// <paramref name="partialsOnly"/>, only unfinished downloads. Paks go before sigs, so a failure part way never leaves a pak without its sig.
     /// </summary>
@@ -656,10 +721,10 @@ public sealed class ServerAssets
             return 0;
         }
 
-        string[] order = [".pak", ".sig", ".download"];
+        string[] order = [".pak", ".sig", ".utoc", ".ucas", ".download"];
         var files = Directory.EnumerateFiles(paksFolder, PakPrefix + "*")
             .Select(file => (File: file, Rank: Array.FindIndex(order, ending => Path.GetFileName(file).EndsWith(ending, StringComparison.OrdinalIgnoreCase))))
-            .Where(file => file.Rank >= 0 && (!partialsOnly || file.Rank == 2) && keep?.Contains(Path.GetFileName(file.File), StringComparer.OrdinalIgnoreCase) != true)
+            .Where(file => file.Rank >= 0 && (!partialsOnly || file.Rank == order.Length - 1) && keep?.Contains(Path.GetFileName(file.File), StringComparer.OrdinalIgnoreCase) != true)
             .OrderBy(file => file.Rank)
             .ToList();
         foreach (var (file, _) in files)
@@ -690,45 +755,55 @@ public sealed class ServerAssets
     }
 
     /// <summary>The manifest from GitHub, cached when it parses; the cached copy when GitHub can't be reached; null without either.</summary>
-    public async Task<ServerAssetsManifest?> ManifestAsync(CancellationToken cancellation)
+    public Task<ServerAssetsManifest?> ManifestAsync(CancellationToken cancellation) => ReadAsync(ManifestUrl, CachedManifest, false, cancellation);
+
+    /// <summary>containers.json, likewise; empty when the repository has none.</summary>
+    public Task<ServerAssetsManifest?> ContainersAsync(CancellationToken cancellation) => ReadAsync(ContainersUrl, CachedContainers, true, cancellation);
+
+    private async Task<ServerAssetsManifest?> ReadAsync(string url, string cache, bool containers, CancellationToken cancellation)
     {
+        var name = containers ? "container manifest" : "manifest";
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             timeout.CancelAfter(ManifestTimeout);
-            var json = await _http.GetStringAsync(ManifestUrl, timeout.Token);
-            var manifest = ServerAssetsManifest.Parse(json);
+            var json = await _http.GetStringAsync(url, timeout.Token);
+            var manifest = ServerAssetsManifest.Parse(json, containers);
             try
             {
                 Directory.CreateDirectory(_cacheFolder);
-                await File.WriteAllTextAsync(CachedManifest + ".tmp", json, cancellation);
-                File.Move(CachedManifest + ".tmp", CachedManifest, true);
+                await File.WriteAllTextAsync(cache + ".tmp", json, cancellation);
+                File.Move(cache + ".tmp", cache, true);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                _log($"Server assets: couldn't cache the manifest ({exception.Message})");
+                _log($"Server assets: couldn't cache the {name} ({exception.Message})");
             }
 
             return manifest;
         }
+        catch (HttpRequestException exception) when (containers && exception.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return ServerAssetsManifest.Empty;
+        }
         catch (Exception exception) when (!cancellation.IsCancellationRequested && exception is HttpRequestException or OperationCanceledException or InvalidDataException or IOException)
         {
             var why = exception is OperationCanceledException ? $"no answer in {ManifestTimeout.TotalSeconds:0} s" : exception.Message;
-            if (File.Exists(CachedManifest))
+            if (File.Exists(cache))
             {
                 try
                 {
-                    var cached = ServerAssetsManifest.Parse(await File.ReadAllTextAsync(CachedManifest, cancellation));
-                    _log($"Server assets: couldn't read the manifest ({why}); using the copy from {File.GetLastWriteTime(CachedManifest):yyyy-MM-dd HH:mm}");
+                    var cached = ServerAssetsManifest.Parse(await File.ReadAllTextAsync(cache, cancellation), containers);
+                    _log($"Server assets: couldn't read the {name} ({why}); using the copy from {File.GetLastWriteTime(cache):yyyy-MM-dd HH:mm}");
                     return cached;
                 }
                 catch (Exception cacheException) when (cacheException is IOException or InvalidDataException)
                 {
-                    _log($"Server assets: the cached manifest is unreadable too ({cacheException.Message})");
+                    _log($"Server assets: the cached {name} is unreadable too ({cacheException.Message})");
                 }
             }
 
-            _log($"Server assets: couldn't read the manifest ({why})");
+            _log($"Server assets: couldn't read the {name} ({why})");
             return null;
         }
     }
