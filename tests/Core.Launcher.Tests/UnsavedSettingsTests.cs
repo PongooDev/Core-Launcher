@@ -70,6 +70,23 @@ public sealed class UnsavedSettingsTests : IDisposable
     }
 
     [Fact]
+    public void DontAskAgainOnAPromptOverThePageOutlivesItsSave()
+    {
+        var page = Open();
+        var updated = SettingsStore.Clone(_host.Settings);
+        updated.AskToOpenFirewall = false;
+        updated.AskToTrustLocalHttps = false;
+        _host.SaveSettings(updated);
+
+        page.EditOnRelease = true;
+        page.SaveCommand.Execute(null);
+
+        Assert.True(_host.Settings.EditOnRelease);
+        Assert.False(_host.Settings.AskToOpenFirewall);
+        Assert.False(_host.Settings.AskToTrustLocalHttps);
+    }
+
+    [Fact]
     public void EveryKindOfEditIsAChange()
     {
         Action<SettingsViewModel>[] edits =

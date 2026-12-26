@@ -649,6 +649,17 @@ public sealed partial class SettingsViewModel : ObservableObject
             Settings.SelectedBuild = SelectedBuild.Settings.Name;
         }
 
+        // "Don't ask again" on a prompt that came up over this page was saved without it.
+        if (Settings.AskToOpenFirewall == _opened.AskToOpenFirewall)
+        {
+            Settings.AskToOpenFirewall = _host.Settings.AskToOpenFirewall;
+        }
+
+        if (Settings.AskToTrustLocalHttps == _opened.AskToTrustLocalHttps)
+        {
+            Settings.AskToTrustLocalHttps = _host.Settings.AskToTrustLocalHttps;
+        }
+
         try
         {
             _host.SaveSettings(Settings);
