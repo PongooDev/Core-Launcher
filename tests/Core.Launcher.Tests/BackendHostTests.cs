@@ -9,6 +9,78 @@ namespace Core.Launcher.Tests;
 
 public sealed class BackendHostTests
 {
+    /// <summary>GitHub with a Core-Backend whose npm install never ends.</summary>
+    private sealed class StuckInstall(byte[] archive) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                RequestMessage = request,
+                Content = request.RequestUri!.AbsolutePath.EndsWith("/releases/latest", StringComparison.Ordinal)
+                    ? new StringContent("""{"tag_name":"v9.9.9"}""")
+                    : new ByteArrayContent(archive),
+            });
+    }
+
+    [Fact]
+    public async Task ClosingTheLauncherEndsAnInstallThatNothingElseCanStop()
+    {
+        var node = NodeOnPath() ?? "";
+        if (node.Length == 0)
+        {
+            Assert.Skip("Node.js isn't on the PATH");
+        }
+
+        using var folder = new TempFolder();
+        using var zip = new MemoryStream();
+        using (var archive = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, text) in new[]
+            {
+                ("backend/src/main.js", ""),
+                ("backend/package.json", """{"name":"stuck","version":"1.0.0","scripts":{"preinstall":"node stuck.js"}}"""),
+                ("backend/stuck.js", "require('fs').writeFileSync('pid.txt', process.pid + '.'); setTimeout(() => {}, 60000);"),
+            })
+            {
+                using var writer = new StreamWriter(archive.CreateEntry(name).Open());
+                writer.Write(text);
+            }
+        }
+
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        Directory.CreateDirectory(paths.Runtime);
+        File.WriteAllText(Path.Combine(paths.Runtime, "node.json"), System.Text.Json.JsonSerializer.Serialize(new { Version = "v0.0.0", Folder = Path.GetDirectoryName(node) }));
+        var host = new LauncherHost(paths, new HttpClient(new StuckInstall(zip.ToArray())));
+        var settings = SettingsStore.Clone(host.Settings);
+        settings.Dlls.Source = DllSource.Local;
+        host.SaveSettings(settings);
+
+        var install = host.UpdateComponentsAsync(null, checkLauncher: false, CancellationToken.None);
+        var pidFile = Path.Combine(paths.BackendVersions, "v9.9.9.staging", "pid.txt");
+        var pid = "";
+        for (var wait = 0; wait < 300 && !pid.EndsWith('.') && !install.IsCompleted; wait++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            pid = File.Exists(pidFile) ? Hosting.Logging.CoreLogFiles.ReadShared(pidFile) ?? "" : "";
+        }
+
+        Assert.EndsWith(".", pid);
+        using var npm = System.Diagnostics.Process.GetProcessById(int.Parse(pid.TrimEnd('.')));
+        try
+        {
+            await host.DisposeAsync();
+            Assert.True(npm.WaitForExit(5000), "npm runs on");
+            Assert.False(await install);
+        }
+        finally
+        {
+            if (!npm.HasExited)
+            {
+                npm.Kill(true);
+            }
+        }
+    }
+
     private static BackendTarget Folder(string folder) => new(true, "node", folder, Path.Combine(folder, "data"), 5595);
 
     [Fact]

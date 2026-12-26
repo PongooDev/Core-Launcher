@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using Core.Launcher.Hosting.Native;
 
 namespace Core.Launcher.Hosting.Components;
 
@@ -170,11 +171,15 @@ public sealed class BackendPackage
         info.ArgumentList.Add("--no-fund");
         info.Environment["npm_config_update_notifier"] = "false";
 
+        // In a job of its own: a package's install script isn't reached by killing npm's process tree (npm takes the cmd.exe
+        // between them with it), and this way npm also ends when the launcher crashes.
+        using var job = new JobObject();
         using var process = new Process { StartInfo = info };
         var output = new StringBuilder();
         process.OutputDataReceived += (_, line) => Append(output, line.Data);
         process.ErrorDataReceived += (_, line) => Append(output, line.Data);
         process.Start();
+        job.Assign(process.SafeHandle);
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         try
@@ -183,7 +188,8 @@ public sealed class BackendPackage
         }
         catch (OperationCanceledException)
         {
-            process.Kill(true);
+            job.Dispose();
+            process.WaitForExit(TimeSpan.FromSeconds(5));
             throw;
         }
 

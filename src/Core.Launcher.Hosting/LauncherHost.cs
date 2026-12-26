@@ -31,7 +31,7 @@ public sealed class LauncherHost : IAsyncDisposable
 
     private readonly SettingsStore _store;
     private readonly JobObject _job = new();
-    private readonly HttpClient _http = GitHubClient.CreateHttpClient();
+    private readonly HttpClient _http;
     private readonly BackendSessions _sessions = new(BackendSessions.CreateHttpClient(), TimeProvider.System);
     private readonly HttpClient _remoteCheck = RemoteBackendCheck.CreateHttpClient();
     private readonly BackendRegion _region = new(RemoteBackendCheck.CreateHttpClient(), TimeProvider.System);
@@ -52,8 +52,10 @@ public sealed class LauncherHost : IAsyncDisposable
     private bool _started;
     private string? _installProblem;
 
-    public LauncherHost(LauncherPaths paths)
+    /// <param name="http">For the downloads; the tests give their own.</param>
+    public LauncherHost(LauncherPaths paths, HttpClient? http = null)
     {
+        _http = http ?? GitHubClient.CreateHttpClient();
         Paths = paths;
         _store = new SettingsStore(paths.Settings);
         Log = new LogChannel("Launcher", Path.Combine(paths.Logs, "Launcher.log"), timestamp: true);
@@ -305,6 +307,9 @@ public sealed class LauncherHost : IAsyncDisposable
     /// </summary>
     public async Task<bool> UpdateComponentsAsync(IProgress<ComponentProgress>? progress, bool checkLauncher, CancellationToken cancellation)
     {
+        // Closing the launcher ends it whoever asked for it: setup's install had no way to be stopped, and its npm ran on.
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellation, _shutdown.Token);
+        cancellation = stopping.Token;
         await _updating.WaitAsync(cancellation);
         try
         {
@@ -1065,6 +1070,11 @@ public sealed class LauncherHost : IAsyncDisposable
         _shutdown.Cancel();
         await RichPresence.DisposeAsync();
         await _updates;
+        if (await _updating.WaitAsync(ShutdownTimeout))
+        {
+            _updating.Release();
+        }
+
         await Servers.StopAllAsync(ShutdownTimeout);
         var clients = Clients;
         foreach (var client in clients)

@@ -323,6 +323,10 @@ public sealed partial class SetupViewModel : ObservableObject
             Installed = backendReady;
             Message = backendReady ? "" : "Core-Backend couldn't be installed: the step above says why. Put that right and try again.";
         }
+        catch (OperationCanceledException)
+        {
+            // Setup was closed.
+        }
         finally
         {
             Installing = false;
