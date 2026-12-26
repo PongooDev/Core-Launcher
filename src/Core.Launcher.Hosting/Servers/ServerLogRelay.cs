@@ -1,5 +1,4 @@
 using System.IO;
-using System.Net;
 using System.Text;
 using System.Text.Json;
 using Core.Launcher.Hosting.Backend;
@@ -10,7 +9,7 @@ namespace Core.Launcher.Hosting.Servers;
 /// <summary>
 /// Sends this PC's servers' logs to this PC's Core-Backend, whose admin panel shows them (Core-Backend,
 /// src/admin/serverlogs.js). The backend keeps them in memory only and hides addresses, ids and tokens from other devices.
-/// A friend's backend gets nothing, and a backend too old to take them is left alone.
+/// A friend's backend gets nothing, and a backend that refuses them (an older one) is left alone.
 /// </summary>
 public sealed class ServerLogRelay(HttpClient http, Func<BackendEndpoint?> ownBackend) : IAsyncDisposable
 {
@@ -37,7 +36,7 @@ public sealed class ServerLogRelay(HttpClient http, Func<BackendEndpoint?> ownBa
     private Task _loop = Task.CompletedTask;
     private BackendEndpoint? _backend;
     private string? _startedAt;
-    private bool _tooOld;
+    private bool _refused;
 
     public void Start() => _loop = Task.Run(async () =>
     {
@@ -81,11 +80,11 @@ public sealed class ServerLogRelay(HttpClient http, Func<BackendEndpoint?> ownBa
         var backend = ownBackend();
         if (backend != _backend)
         {
-            (_backend, _startedAt, _tooOld) = (backend, null, false);
+            (_backend, _startedAt, _refused) = (backend, null, false);
             SendWholeLogs();
         }
 
-        if (backend is null || _tooOld)
+        if (backend is null || _refused)
         {
             return;
         }
@@ -132,9 +131,11 @@ public sealed class ServerLogRelay(HttpClient http, Func<BackendEndpoint?> ownBa
             var body = JsonSerializer.Serialize(new { servers = new[] { new { id = feed.Server, name = feed.Channel.Name, reset = whole, lines } } });
             using var content = new StringContent(body, Encoding.UTF8, "application/json");
             using var response = await http.PostAsync(backend.Url + Path, content, cancellation);
-            if (response.StatusCode == HttpStatusCode.NotFound)
+            if ((int)response.StatusCode is >= 400 and < 500)
             {
-                _tooOld = true;
+                // An older one: 404, or 413 for a long log, which its body limit meets before the missing route. Asking again
+                // every two seconds would only fill its log.
+                _refused = true;
                 return false;
             }
 

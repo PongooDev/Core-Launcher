@@ -97,6 +97,20 @@ public sealed class ServerLogRelayTests
         Assert.Single(_backend.Take());
     }
 
+    /// <summary>A backend without the route answers 413 to a long log: its body limit comes first.</summary>
+    [Fact]
+    public async Task ABackendThatRefusesALongLogIsLeftAlone()
+    {
+        await using var relay = new ServerLogRelay(new HttpClient(_backend), () => _own);
+        using var one = new LogChannel("Server 1");
+        relay.Follow(1, one);
+        one.Write("a");
+        _backend.Status = HttpStatusCode.RequestEntityTooLarge;
+        await relay.SendAsync(TestContext.Current.CancellationToken);
+        await relay.SendAsync(TestContext.Current.CancellationToken);
+        Assert.Single(_backend.Take());
+    }
+
     [Fact]
     public async Task OnlyTheNewestLinesOfALongLogAreSent()
     {
