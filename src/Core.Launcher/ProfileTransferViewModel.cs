@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Net.Http;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,6 +19,10 @@ namespace Core.Launcher;
 public sealed partial class ProfileTransferViewModel : ObservableObject
 {
     private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(3);
+
+    /// <summary>How often in a row, and for how long, a friend's backend may not answer before the request is given up.</summary>
+    private const int LooksWithoutAnswer = 20;
+    private static readonly TimeSpan WithoutAnswer = TimeSpan.FromMinutes(2);
 
     private readonly Func<BackendEndpoint?> _own;
     private readonly Func<LauncherSettings> _settings;
@@ -389,7 +394,7 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
         while (true)
         {
             await Delay(PollEvery, cancellation);
-            request = await BackendProfileTransfer.StateAsync(_http, friend.Backend, friend.Token, request, cancellation);
+            request = await LookAsync(friend, request, cancellation);
             switch (request.State)
             {
                 case ProfileRequestState.Waiting:
@@ -402,6 +407,26 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
                     throw new ProfileTransferException("The request was replaced by a newer one from the same account. Nothing was changed.");
                 default:
                     throw new ProfileTransferException("Your friend didn't answer in time. Nothing was changed; ask again when they are there.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The request as it is now. A friend takes up to half an hour to answer, so a connection that is gone for a moment is
+    /// waited out instead of giving the request up.
+    /// </summary>
+    private async Task<ProfileRequest> LookAsync(SignedIn friend, ProfileRequest request, CancellationToken cancellation)
+    {
+        var since = Stopwatch.StartNew();
+        for (var look = 1; ; ++look)
+        {
+            try
+            {
+                return await BackendProfileTransfer.StateAsync(_http, friend.Backend, friend.Token, request, cancellation);
+            }
+            catch (ProfileTransferException exception) when (exception.StatusCode is 0 or >= 500 && look < LooksWithoutAnswer && since.Elapsed < WithoutAnswer)
+            {
+                await Delay(PollEvery, cancellation);
             }
         }
     }
@@ -420,7 +445,7 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
             {
                 Status = "Allowed, but your account is in the game. Close Fortnite: it goes on by itself, up to two minutes later.";
                 await Delay(PollEvery, cancellation);
-                if ((await BackendProfileTransfer.StateAsync(_http, friend.Backend, friend.Token, request, cancellation)).State != ProfileRequestState.Allowed)
+                if ((await LookAsync(friend, request, cancellation)).State != ProfileRequestState.Allowed)
                 {
                     throw new ProfileTransferException("Your friend's yes ran out while your game was open. Nothing was changed; ask again.");
                 }

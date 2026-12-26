@@ -119,6 +119,19 @@ public sealed class ProfileTransferTests
         Assert.DoesNotContain(_backends.Sent, sent => sent.EndsWith("/profile", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(5, true)]
+    [InlineData(1000, false)]
+    public async Task AFriendsBackendThatDoesntAnswerForAMomentIsWaitedFor(int unanswered, bool moves)
+    {
+        var model = await OpenedAsync(onWait: () => _backends.State = "allowed");
+        _backends.FriendLooksWithoutAnswer = unanswered;
+        await model.MoveAsync(ProfileTransferKind.Retrieve);
+        Assert.Equal(moves ? FakeBackends.FriendProfile : null, _backends.OwnReceived);
+        Assert.Equal(moves ? "" : "Couldn't reach friend.test:5700: No connection could be made.", model.Error);
+        Assert.False(model.Busy);
+    }
+
     [Fact]
     public async Task CancelWithdrawsTheRequest()
     {
@@ -439,6 +452,9 @@ public sealed class ProfileTransferTests
 
         public int FriendVersion { get; set; } = 1;
 
+        /// <summary>How many looks at the request get no connection.</summary>
+        public int FriendLooksWithoutAnswer { get; set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var own = request.RequestUri!.Port == Own.Port;
@@ -464,6 +480,12 @@ public sealed class ProfileTransferTests
             if (own ? OwnIsOld : FriendIsOld)
             {
                 return Json(HttpStatusCode.NotFound, """{"errorCode":"errors.com.epicgames.common.not_found","errorMessage":"Sorry the resource you were trying to find could not be found"}""");
+            }
+
+            if (!own && request.Method == HttpMethod.Get && path == "/requests/r1" && FriendLooksWithoutAnswer > 0)
+            {
+                --FriendLooksWithoutAnswer;
+                throw new HttpRequestException("No connection could be made.");
             }
 
             if (hosted)
