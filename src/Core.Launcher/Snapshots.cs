@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Core.Launcher.Hosting.Builds;
+using Core.Launcher.Hosting.Logging;
 using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher;
@@ -59,6 +60,18 @@ public static class Snapshots
             {
                 Settle(content, width, height);
                 Save(content, Path.Combine(folder, $"{name}{suffix}.png"), width, height);
+            }
+
+            if (page == LauncherPage.Logs)
+            {
+                var (shown, server) = (model.SelectedLog, new LogTabViewModel(new LogChannel("Server 1"), 1));
+                server.Channel.Write("Server ready: (a sample line)");
+                model.Logs.Add(server);
+                model.SelectedLog = server;
+                Settle(content, 1180, 820);
+                Save(content, Path.Combine(folder, "logs-server.png"), 1180, 820);
+                model.SelectedLog = shown;
+                model.Logs.Remove(server);
             }
 
             // Settings is five pages behind one tab strip: draw each one, not just the one it opens on.

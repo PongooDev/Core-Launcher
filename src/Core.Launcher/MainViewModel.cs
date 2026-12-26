@@ -461,7 +461,58 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool HasUpdate { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanTypeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SendServerCommandCommand))]
     public partial LogTabViewModel? SelectedLog { get; set; }
+
+    /// <summary>What is typed under a server's log.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SendServerCommandCommand))]
+    public partial string ServerCommand { get; set; } = "";
+
+    /// <summary>The Logs page shows the command box on a server's tab.</summary>
+    public bool CanTypeCommand => SelectedLog?.Server is not null;
+
+    private readonly List<string> _sentCommands = [];
+    private int _sentCommand;
+
+    /// <summary>Up and Down in the command box: earlier commands, as in a terminal.</summary>
+    internal void RecallCommand(int step)
+    {
+        if (_sentCommands.Count == 0)
+        {
+            return;
+        }
+
+        _sentCommand = Math.Clamp(_sentCommand + step, 0, _sentCommands.Count);
+        ServerCommand = _sentCommand < _sentCommands.Count ? _sentCommands[_sentCommand] : "";
+    }
+
+    private bool CanSendServerCommand => CanTypeCommand && !string.IsNullOrWhiteSpace(ServerCommand);
+
+    /// <summary>Runs the typed command on the selected server, as its host (<see cref="ServerCommands"/>).</summary>
+    [RelayCommand(CanExecute = nameof(CanSendServerCommand))]
+    private async Task SendServerCommandAsync()
+    {
+        if (SelectedLog is not { Server: { } instance } log)
+        {
+            return;
+        }
+
+        var command = ServerCommand.Trim();
+        var server = _host.Servers.Slots.FirstOrDefault(slot => slot.Instance == instance);
+        var problem = server?.ProcessId is { } id ? await ServerCommands.SendAsync(id, command) : "This server isn't running";
+        if (problem is not null)
+        {
+            log.Channel.Write($"(launcher) {problem}");
+            return;
+        }
+
+        _sentCommands.Remove(command);
+        _sentCommands.Add(command);
+        _sentCommand = _sentCommands.Count;
+        ServerCommand = "";
+    }
 
     private void QueueRefresh()
     {
@@ -1022,13 +1073,13 @@ public sealed partial class MainViewModel : ObservableObject
         _statusAction = action;
     }
 
-    private void EnsureServerLog(int instance) => EnsureLog(_host.ServerLog(instance));
+    private void EnsureServerLog(int instance) => EnsureLog(_host.ServerLog(instance), instance);
 
-    private void EnsureLog(LogChannel channel)
+    private void EnsureLog(LogChannel channel, int? server = null)
     {
         if (Logs.All(tab => tab.Channel != channel))
         {
-            Logs.Add(new LogTabViewModel(channel));
+            Logs.Add(new LogTabViewModel(channel, server));
         }
     }
 
@@ -1995,8 +2046,11 @@ public sealed partial class ClientRowViewModel(LauncherHost host, Action<string>
     private void ViewLog() => showLog(Login);
 }
 
-public sealed class LogTabViewModel(LogChannel channel)
+public sealed class LogTabViewModel(LogChannel channel, int? server = null)
 {
+    /// <summary>The server slot whose log this is, which takes commands; null for the other tabs.</summary>
+    public int? Server { get; } = server;
+
     public LogChannel Channel { get; } = channel;
 
     public string Name => Channel.Name;

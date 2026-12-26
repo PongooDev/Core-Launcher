@@ -2,6 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Core.Launcher">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -97,6 +100,27 @@
             <CheckBox Style="{StaticResource Switch}" Content="Wrap lines" IsChecked="{Binding LogWrap}" FontSize="12"
                       Margin="16,0,0,0" VerticalAlignment="Center" ToolTip="Wrap long lines instead of scrolling sideways" />
         </StackPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding CanTypeCommand, Converter={StaticResource Visible}}">
+            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Send" Command="{Binding SendServerCommandCommand}" />
+            <Grid>
+                <TextBox x:Name="CommandBox" Text="{Binding ServerCommand, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" FontSize="13" PreviewKeyDown="OnCommandKeyDown"
+                         AutomationProperties.Name="Server command"
+                         ToolTip="Runs on this server as its host, whoever may cheat. End it with /Name/ for one player or /all/ for everyone; without one it runs on the first player. &quot;players&quot; lists them and &quot;corecheats&quot; lists the commands." />
+                <TextBlock Text="Command for this server, e.g. giveweapon Scar /all/" Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Subtle}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ServerCommand}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DockPanel>
 
         <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="2">
             <local:LogView Channel="{Binding SelectedLog.Channel}" Filter="{Binding LogFilter}" Wrap="{Binding LogWrap}" />
