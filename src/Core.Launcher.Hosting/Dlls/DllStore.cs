@@ -110,13 +110,13 @@ public sealed class DllStore
             return;
         }
 
-        // Once downloaded (the marker is there, readable or not), a DLL is only fetched when it is gone: one that is there
-        // may be loaded by a running server, or be a build the host put in its place.
+        // Once downloaded (the marker is there, readable or not), a DLL is only fetched when it is gone or empty: one that is
+        // there may be loaded by a running server, or be a build the host put in its place.
         var downloaded = File.Exists(Path.Combine(folder, MarkerName));
-        var gone = downloaded ? assets.Where(asset => !File.Exists(Path.Combine(folder, asset.Name))).Select(asset => asset.Name).ToList() : null;
+        var gone = downloaded ? assets.Where(asset => IsGone(Path.Combine(folder, asset.Name))).Select(asset => asset.Name).ToList() : null;
         if (gone is { Count: > 0 })
         {
-            _log($"{string.Join(", ", gone)} of release {release.Tag} is gone from {folder}, probably removed by an antivirus; downloading it again");
+            _log($"{string.Join(", ", gone)} of release {release.Tag} is gone from {folder} or empty, probably an antivirus or a crash of Windows; downloading it again");
         }
 
         Directory.CreateDirectory(folder);
@@ -183,9 +183,30 @@ public sealed class DllStore
             .FirstOrDefault();
     }
 
-    /// <summary>The DLLs that were downloaded into <paramref name="folder"/> and aren't there any more.</summary>
+    /// <summary>
+    /// Whether the DLL isn't there, or has no content: a bluescreen or power cut soon after its download leaves it empty or
+    /// full of zeroes, and it stayed so until the next release.
+    /// </summary>
+    private static bool IsGone(string path)
+    {
+        try
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return file.ReadByte() is -1 or 0;
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The DLLs that were downloaded into <paramref name="folder"/> and aren't there any more (<see cref="IsGone"/>).</summary>
     private static List<string> Gone(string folder, ReleaseMarker marker) =>
-        [.. (marker.Assets ?? []).Where(name => !File.Exists(Path.Combine(folder, name)))];
+        [.. (marker.Assets ?? []).Where(name => IsGone(Path.Combine(folder, name)))];
 
     private static ReleaseMarker? ReadMarker(string folder)
     {
@@ -223,13 +244,13 @@ public sealed class DllStore
         }
 
         var path = Path.Combine(_releaseFolder, name);
-        if (File.Exists(path))
+        if (!IsGone(path))
         {
             return path;
         }
 
         throw new DllException(ReadMarker(_releaseFolder) is { } marker && Gone(_releaseFolder, marker).Contains(name, StringComparer.OrdinalIgnoreCase)
-            ? $"{name} is gone from {_releaseFolder}, probably removed by an antivirus: allow that folder there, then Check for updates downloads it again"
+            ? $"{name} is gone from {_releaseFolder} or empty, probably because of an antivirus: allow that folder there, then Check for updates downloads it again"
             : $"Release {ReleaseTag} has no {name}");
     }
 

@@ -145,6 +145,26 @@ public sealed class DllStoreTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(4096)]
+    public async Task ADllAPowerCutLeftEmptyIsDownloadedAgain(int zeroes)
+    {
+        using var folder = new TempFolder();
+        var release = folder.Combine("Launcher", "Dlls", "Release", "v0.1.0");
+        Directory.CreateDirectory(release);
+        File.WriteAllBytes(Path.Combine(release, "Core.dll"), new byte[zeroes]);
+        File.WriteAllText(Path.Combine(release, "CoreClient.dll"), "client");
+        File.WriteAllText(Path.Combine(release, "release.json"), """{"Tag":"v0.1.0","PublishedAt":"2026-10-20T10:00:00Z","Assets":["Core.dll","CoreClient.dll"]}""");
+        var store = Store(folder, new Files(new() { ["/releases/latest"] = ReleaseJson, ["/Core.dll"] = "test" }));
+        store.Configure(new DllSettings());
+
+        await store.RefreshAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Equal("test", File.ReadAllText(Path.Combine(release, "Core.dll")));
+        Assert.Equal("client", File.ReadAllText(Path.Combine(release, "CoreClient.dll")));
+    }
+
+    [Theory]
     [InlineData("""{"Tag":"v0.1.0","PublishedAt":"2026-10-20T10:00:00Z","Assets":["Core.dll","CoreClient.dll"]}""")]
     [InlineData("")]
     public async Task ADllTheHostPutInAReleasesPlaceIsKept(string marker)
