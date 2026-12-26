@@ -92,6 +92,10 @@ public sealed class SetupIniTests
     }
 
     [Fact]
+    public void TheHostNamesTheVersionThatRuns() =>
+        Assert.Equal($"v{Hosting.Components.LauncherUpdater.RunningVersion.ToString(3)}", Core.Server.Cli.Interface.Logo.Version);
+
+    [Fact]
     public void PopulatesDefaults()
     {
         var ini = new SetupIni();

@@ -1,4 +1,5 @@
 using System.Text;
+using Core.Launcher.Hosting.Components;
 
 namespace Core.Server.Cli.Interface;
 
@@ -6,7 +7,7 @@ internal sealed record LogoArt(int Width, IReadOnlyList<string> Rows, string Bad
 
 internal static class Logo
 {
-    private const string Version = "v0.1.0";
+    internal static readonly string Version = $"v{LauncherUpdater.RunningVersion.ToString(3)}";
 
     private static readonly LogoArt Art = new(75,
     [

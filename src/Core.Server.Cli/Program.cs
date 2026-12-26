@@ -52,7 +52,7 @@ public static class Program
 
         if (config.VersionRequested)
         {
-            ConsoleEx.WriteLine("CoreServerHost v0.1.0");
+            ConsoleEx.WriteLine($"CoreServerHost {Logo.Version}");
             return 0;
         }
 
