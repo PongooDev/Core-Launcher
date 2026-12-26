@@ -312,7 +312,7 @@ public sealed partial class ServerAssetsTests
         var (build, paks) = Build(folder);
         var server = new RangeServer(BigBody) { Plan = index => index == 0 ? (StallAfter: 200_000, CutAfter: null) : (null, null), ChunkSize = 100_000, ManifestJson = Manifest(Hash(BigBody), BigBody.Length) };
         var log = new List<string>();
-        var assets = new ServerAssets(new HttpClient(server), folder.Combine("Cache"), log.Add, stallTimeout: TimeSpan.FromMilliseconds(300), retryDelay: _ => TimeSpan.Zero);
+        var assets = new ServerAssets(new HttpClient(server), folder.Combine("Cache"), log.Add, stallTimeout: TimeSpan.FromSeconds(2), retryDelay: _ => TimeSpan.Zero);
 
         var result = await assets.EnsureAsync(build, 3901517, true, TestContext.Current.CancellationToken);
 
