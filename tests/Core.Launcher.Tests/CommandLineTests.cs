@@ -234,7 +234,8 @@ public sealed partial class CommandLineTests
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1420));
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1430));
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1440));
-        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1450));
+        Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1450));
+        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1460));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1340));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1400));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1410));
@@ -242,6 +243,7 @@ public sealed partial class CommandLineTests
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1430));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1440));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1450));
+        Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1460));
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1420FolderName));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1420FolderName));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1420FolderName));
@@ -252,6 +254,7 @@ public sealed partial class CommandLineTests
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1430));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1440));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1450));
+        Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1460));
         Assert.Null(KnownBuilds.NameOf(12236980));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite941));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite941));

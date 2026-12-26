@@ -50,13 +50,14 @@ public sealed class CreativeServerTests
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1430));
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1440));
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1450));
+        Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1460));
         Assert.Equal([KnownBuilds.TheCombine, KnownBuilds.Creative], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1241));
 
         // 11.x's paks have no Creative_NoApollo_Terrain: Creative stays on the Battle Royale servers.
         Assert.DoesNotContain(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1150));
         Assert.DoesNotContain(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1131));
         Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite700));
-        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1450 + 1));
+        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1460 + 1));
         Assert.Equal("Playlist_PlaygroundV2", KnownBuilds.Creative.Playlist);
         Assert.True(new ServerSettings().HostCreative);
     }

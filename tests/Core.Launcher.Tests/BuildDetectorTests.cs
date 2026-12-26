@@ -61,15 +61,15 @@ public sealed class BuildDetectorTests
     {
         using var folder = new TempFolder();
         var exe = ExeWith(
-            (1000, @"++Fortnite+Release-14.60+Full\Sync\Engine\Source\Runtime\Engine\Private\"),
-            (5000, "++Fortnite+Release-14.60"),
-            (9000, "++Fortnite+Release-14.60-CL-14786821"));
+            (1000, @"++Fortnite+Release-15.00+Full\Sync\Engine\Source\Runtime\Engine\Private\"),
+            (5000, "++Fortnite+Release-15.00"),
+            (9000, "++Fortnite+Release-15.00-CL-15014719"));
         var root = SharedBuild(folder, "build", exe);
 
         var build = BuildDetector.Detect(root)!;
 
-        Assert.Equal((14786821, "++Fortnite+Release-14.60", "FortniteClient-Win64-Shipping.exe"), (build.Version.Changelist, build.Version.BranchName, build.Source));
-        Assert.Equal("Fortnite 14.60 CL-14786821", KnownBuilds.Create(build.Folder, build.Version, allowUnsupported: false).Name);
+        Assert.Equal((15014719, "++Fortnite+Release-15.00", "FortniteClient-Win64-Shipping.exe"), (build.Version.Changelist, build.Version.BranchName, build.Source));
+        Assert.Equal("Fortnite 15.00 CL-15014719", KnownBuilds.Create(build.Folder, build.Version, allowUnsupported: false).Name);
     }
 
     [Fact]
@@ -102,20 +102,20 @@ public sealed class BuildDetectorTests
     public void FallsBackToTheFolderName()
     {
         using var folder = new TempFolder();
-        var root = SharedBuild(folder, Path.Combine("14.60-CL-14786821", "14.60-CL-14786821"));
+        var root = SharedBuild(folder, Path.Combine("15.00-CL-15014719", "15.00-CL-15014719"));
 
         var build = BuildDetector.Detect(root)!;
 
-        Assert.Equal((14786821, "++Fortnite+Release-14.60", "the folder name"), (build.Version.Changelist, build.Version.BranchName, build.Source));
+        Assert.Equal((15014719, "++Fortnite+Release-15.00", "the folder name"), (build.Version.Changelist, build.Version.BranchName, build.Source));
     }
 
     [Fact]
     public void FindsTheBuildInsideAndAboveThePickedFolder()
     {
         using var folder = new TempFolder();
-        var root = SharedBuild(folder, Path.Combine("14.60-CL-14786821", "14.60-CL-14786821"));
+        var root = SharedBuild(folder, Path.Combine("15.00-CL-15014719", "15.00-CL-15014719"));
 
-        Assert.Equal(root, BuildDetector.Detect(folder.Combine("14.60-CL-14786821"))!.Folder);
+        Assert.Equal(root, BuildDetector.Detect(folder.Combine("15.00-CL-15014719"))!.Folder);
         Assert.Equal(root, BuildDetector.Detect(Path.Combine(root, "FortniteGame"))!.Folder);
         Assert.Equal(root, BuildDetector.Detect(Path.Combine(root, "FortniteGame", "Binaries", "Win64"))!.Folder);
         Assert.Null(BuildDetector.Detect(folder.Path));
@@ -164,7 +164,7 @@ public sealed class BuildDetectorTests
     [Theory]
     [InlineData("++Fortnite+Release-26.20-CL-28096793", "++Fortnite+Release-26.20", 28096793)]
     [InlineData("Ship-++Fortnite+Release-26.20-CL-28096793", "++Fortnite+Release-26.20", 28096793)]
-    [InlineData("++Fortnite+Release-14.60-CL-14786821-Windows", "++Fortnite+Release-14.60", 14786821)]
+    [InlineData("++Fortnite+Release-15.00-CL-15014719-Windows", "++Fortnite+Release-15.00", 15014719)]
     [InlineData("++Fortnite+Release-Cert-CL-3532353", "++Fortnite+Release-Cert", 3532353)]
     public void ParsesBuildStrings(string text, string branch, int changelist)
     {
@@ -173,15 +173,15 @@ public sealed class BuildDetectorTests
 
     [Theory]
     [InlineData(@"++Fortnite+Release-Cert+Full\Sync\Engine")]
-    [InlineData("++Fortnite+Release-14.60")]
-    [InlineData("14.60")]
+    [InlineData("++Fortnite+Release-15.00")]
+    [InlineData("15.00")]
     public void IgnoresStringsWithoutAChangelist(string text)
     {
         Assert.Null(BuildVersion.FromBuildString(text));
     }
 
     [Theory]
-    [InlineData("14.60-CL-14786821", "14.60", 14786821)]
+    [InlineData("15.00-CL-15014719", "15.00", 15014719)]
     [InlineData("Fortnite 7.40 CL-5046157", "7.40", 5046157)]
     [InlineData("Fortnite 8.00 CL-5203069", "8.00", 5203069)]
     [InlineData("CL-3532353", "", 3532353)]
@@ -194,11 +194,11 @@ public sealed class BuildDetectorTests
     [Fact]
     public void UnsupportedBuildsCanNeitherPlayNorHost()
     {
-        var unsupported = KnownBuilds.Create(@"C:\14.60", new BuildVersion(0, 0, 0, 14786821, "++Fortnite+Release-14.60"), allowUnsupported: false);
+        var unsupported = KnownBuilds.Create(@"C:\15.00", new BuildVersion(0, 0, 0, 15014719, "++Fortnite+Release-15.00"), allowUnsupported: false);
         Assert.False(KnownBuilds.CanPlay(unsupported));
         Assert.False(KnownBuilds.CanHost(unsupported));
         Assert.Equal(
-            "Core doesn't support Fortnite 14.60 CL-14786821 yet. It supports Fortnite 1.1 to 14.40, and support for Fortnite 14.50 is in progress. Turn on Allow unsupported builds in Settings → Builds to try it.",
+            "Core doesn't support Fortnite 15.00 CL-15014719 yet. It supports Fortnite 1.1 to 14.50, and support for Fortnite 14.60 is in progress. Turn on Allow unsupported builds in Settings → Builds to try it.",
             KnownBuilds.NotSupported(unsupported, allowUnsupported: false));
 
         var cert = KnownBuilds.Create(@"C:\Cert", new BuildVersion(4, 16, 0, KnownBuilds.Cert, "++Fortnite+Release-Cert"), allowUnsupported: false);

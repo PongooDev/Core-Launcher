@@ -410,7 +410,7 @@ public sealed class RemoteBackendTests
         Assert.Equal(older, KnownBuilds.OlderBackend(build, status, friends: true)?.EndsWith("Ask your friend to update Core-Backend.", StringComparison.Ordinal) ?? false);
         // 14.40 and older were in every backend that doesn't name its newest build; an unknown build has its own warning.
         Assert.Null(KnownBuilds.OlderBackend(new BuildSettings { Name = "Fortnite 14.40", Changelist = KnownBuilds.Fortnite1440 }, status, friends: false));
-        Assert.Null(KnownBuilds.OlderBackend(new BuildSettings { Name = "?", Changelist = KnownBuilds.Fortnite1450 + 1 }, status, friends: false));
+        Assert.Null(KnownBuilds.OlderBackend(new BuildSettings { Name = "?", Changelist = KnownBuilds.Fortnite1460 + 1 }, status, friends: false));
         Assert.Null(KnownBuilds.OlderBackend(build, null, friends: false));
     }
 

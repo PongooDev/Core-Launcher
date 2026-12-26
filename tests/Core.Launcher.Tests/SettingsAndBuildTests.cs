@@ -402,7 +402,7 @@ public sealed class SettingsAndBuildTests
         Assert.Contains("Core DLLs turned off", KnownBuilds.NotSupported(build, allowUnsupported: true));
         Assert.DoesNotContain("doesn't support", KnownBuilds.NotSupported(build, allowUnsupported: true));
         Assert.Equal(
-            "Fortnite 3.4 CL-3968866 isn't supported and may not work: Core is only tested on Fortnite 1.1 to 14.40, and support for Fortnite 14.50 is in progress.",
+            "Fortnite 3.4 CL-3968866 isn't supported and may not work: Core is only tested on Fortnite 1.1 to 14.50, and support for Fortnite 14.60 is in progress.",
             KnownBuilds.UnsupportedWarning(build.Name));
     }
 
@@ -411,7 +411,7 @@ public sealed class SettingsAndBuildTests
     {
         var untouched = KnownBuilds.Create(@"F:\Builds\Other", Unsupported, allowUnsupported: false);
         untouched.ServerArguments += " -mcpregion=EU";
-        var byHand = Other(@"F:\Builds\Mine", 14786821, allowUnsupported: false);
+        var byHand = Other(@"F:\Builds\Mine", 15014719, allowUnsupported: false);
         byHand.ClientDlls = [DllRole.Redirect];
         var byHandBefore = Json(byHand);
         var cert = Cert(allowUnsupported: false);
@@ -439,7 +439,7 @@ public sealed class SettingsAndBuildTests
     {
         var added = KnownBuilds.Create(@"F:\Builds\Other", Unsupported, allowUnsupported: false);
         var addedBefore = Json(added);
-        var changedSince = Other(@"F:\Builds\Mine", 14786821, allowUnsupported: true);
+        var changedSince = Other(@"F:\Builds\Mine", 15014719, allowUnsupported: true);
         var byHand = Other(@"F:\Builds\Third", 5046157, allowUnsupported: false);
         byHand.UseHttpProxy = true;
         byHand.ClientDlls = [DllRole.Redirect, DllRole.Client];
