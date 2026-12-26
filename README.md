@@ -173,7 +173,8 @@ Once a client is running, **Launch another client** on Home starts one more with
 The sidebar's **Admin panel** opens Core-Backend's admin panel in your browser (while the backend is running).
 
 To let someone else help run it, set a password under **Settings** → **Backend** → **Remote admin panel** and turn it on (remote access
-has to be on too). They open `<your address>:5595/admin` and enter the password. A role decides what they may change, and none reaches
+has to be on too). They open `<your address>:5595/admin` in a browser, or press
+**Admin panel** in their own launcher while it plays on your backend, and sign in. A role decides what they may change, and none reaches
 your files, connections, players' passwords or cheats, or starts a server.
 
 **Home** says in one line whether you can play, and when something is wrong it offers the fix (for example "Use the running backend" when another program has the backend's port). **Servers** shows each hosted server and lets you change how many run, **Islands** exports and imports your Creative islands ([Sharing Creative islands](#sharing-creative-islands)), **Move profile** takes your progress and items between a friend's backend and yours ([Moving your profile](#moving-your-profile)), **Logs** has every log with Copy, Open logs folder, Wrap lines and Jump to newest, and **Settings** holds the rest, with **Copy diagnostics** and **Report a bug** on About. The window reopens at the size and maximized state it was closed at.
@@ -208,7 +209,8 @@ backend instead of running their own.
    only as a salted hash for its hardware bans (Core-Backend #390). If you're banned, the launcher shows the host's
    reason and, for a timed ban, when it ends.
 
-While you play on a friend's backend the launcher runs no backend, and the admin panel stays on the host's PC. You need
+While you play on a friend's backend the launcher runs no backend, and **Admin panel** opens the host's, if they turned on their
+remote admin panel and gave you a sign-in. You need
 the same Fortnite build as the host. Choose **My own backend** to go back.
 
 **A backend behind an https domain** (a reverse proxy such as Caddy, nginx or a Cloudflare tunnel with a real
@@ -421,6 +423,10 @@ Under a server's log you can type commands for that server, as its host: Core's 
 `/Name/` for one player or `/all/` for everyone; without either it runs on the first player in the match. `players` lists who is in it
 and `corecheats` the commands. The answer is in the log. This works on this PC only, never through the admin panel, and needs a CoreV2
 that takes host commands.
+
+The launcher also passes its servers' logs to your own Core-Backend, whose admin panel shows them under **Logs**. The backend keeps the
+last 2,000 lines of each in memory. A helper on another device sees them without addresses, folders, ids and tokens. Servers you host for
+a friend's backend aren't passed on.
 
 **Copy** on the Logs page copies the complete log, though the page shows only the last 5,000 lines: for a server or client tab, the whole log of the process it follows (or followed last), for Launcher and Backend everything since the launcher started.
 

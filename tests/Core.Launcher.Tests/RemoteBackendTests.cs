@@ -329,7 +329,8 @@ public sealed class RemoteBackendTests
         host.Start();
         Assert.True(await host.WaitReadyAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), string.Join('\n', log.Snapshot()));
         Assert.Equal(new BackendEndpoint("203.0.113.7", 5600), host.Endpoint);
-        Assert.Null(host.AdminPanelUrl);
+        Assert.Equal("http://203.0.113.7:5600/admin", host.AdminPanelUrl);
+        Assert.Null(host.LocalEndpoint);
         Assert.Equal("0.1.0", host.RemoteStatus?.Version);
         Assert.Equal("3648da8", host.RemoteStatus?.Commit);
         Assert.Equal("http://203.0.113.7:5600/core/api/status", routes.LastUrl);

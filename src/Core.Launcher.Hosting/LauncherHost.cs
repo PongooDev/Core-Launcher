@@ -55,6 +55,8 @@ public sealed class LauncherHost : IAsyncDisposable
     /// <summary>For the own backend's remote admin panel (<see cref="BackendRemoteAdmin"/>).</summary>
     public HttpClient RemoteAdminHttp { get; } = BackendRemoteAdmin.CreateHttpClient();
 
+    private readonly ServerLogRelay _serverLogRelay;
+
     /// <param name="http">For the downloads; the tests give their own.</param>
     public LauncherHost(LauncherPaths paths, HttpClient? http = null)
     {
@@ -85,6 +87,7 @@ public sealed class LauncherHost : IAsyncDisposable
             () => Settings.Backend.DataFolder);
         Updater = new LauncherUpdater(github, LauncherUpdater.RunningVersion, LauncherUpdater.PublishedExecutable(typeof(LauncherHost).Assembly), Log.Write);
         Backend = new BackendHost(_job, BackendLog, Log);
+        _serverLogRelay = new ServerLogRelay(RemoteAdminHttp, () => Backend.LocalEndpoint);
         _decryptor = new BuildDecryptor(Log.Write);
         _launcher = new GameLauncher(_job, Dlls, paths, Log, _decryptor);
         UserPaks = new UserPaks(paths.UserPaks, Log.Write);
@@ -240,6 +243,7 @@ public sealed class LauncherHost : IAsyncDisposable
             {
                 channel = new LogChannel($"Server {instance}");
                 _serverLogs[instance] = channel;
+                _serverLogRelay.Follow(instance, channel);
             }
 
             return channel;
@@ -256,6 +260,7 @@ public sealed class LauncherHost : IAsyncDisposable
         _started = true;
         Apply(Settings, previous: null);
         Servers.StartTimer();
+        _serverLogRelay.Start();
         CheckForUpdates(startBackend: true);
     }
 
@@ -1091,6 +1096,7 @@ public sealed class LauncherHost : IAsyncDisposable
             _clients.RemoveAll(client => client.Game.Finished.IsCompleted);
         }
 
+        await _serverLogRelay.DisposeAsync();
         await Backend.DisposeAsync();
         Servers.Dispose();
         _sessions.Dispose();

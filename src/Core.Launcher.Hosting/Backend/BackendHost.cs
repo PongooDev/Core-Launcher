@@ -128,7 +128,7 @@ public sealed partial class BackendHost : IAsyncDisposable
     /// <summary>The program that held the port when the backend last couldn't listen on it ("node.exe (pid 1234)"), if Windows said.</summary>
     public string? PortHolder { get; private set; }
 
-    /// <summary>Core-Backend's admin panel (loopback only), served by the backend itself.</summary>
+    /// <summary>Core-Backend's admin panel, served by the backend itself; another PC has to sign in, once its host allows it.</summary>
     public const string AdminPath = "/admin";
 
     /// <summary>Core-Backend's registration portal page path.</summary>
@@ -137,8 +137,8 @@ public sealed partial class BackendHost : IAsyncDisposable
     /// <summary>Core-Backend's player self-service portal page path.</summary>
     public const string PortalPath = "/portal";
 
-    /// <summary>The admin panel of the backend in use (started here or already running), or null while it isn't reachable.</summary>
-    public string? AdminPanelUrl => State == BackendState.Ready && Port is { } port && !Target.Remote ? $"http://127.0.0.1:{port}{AdminPath}" : null;
+    /// <summary>The admin panel of the backend in use (started here, already running or a friend's), or null while it isn't reachable.</summary>
+    public string? AdminPanelUrl => State == BackendState.Ready ? PageUrl(AdminPath) : null;
 
     /// <summary>This PC's backend in use (started here or already running) while it is ready; null for a friend's.</summary>
     public BackendEndpoint? LocalEndpoint => State == BackendState.Ready && Port is { } port && !Target.Remote ? BackendEndpoint.Local(port) : null;

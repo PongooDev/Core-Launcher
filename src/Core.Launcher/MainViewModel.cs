@@ -759,9 +759,13 @@ public sealed partial class MainViewModel : ObservableObject
         BackendRunning = backend.Running;
         RegisterUrl = _host.RegisterUrl;
         CanOpenAdminPanel = backend.AdminPanelUrl is not null;
-        AdminPanelHint = backend.AdminPanelUrl is { } url ? $"Open Core-Backend's admin panel ({url})"
-            : _host.Settings.Backend.UseRemote ? "A friend's admin panel only opens on their PC"
-            : "The admin panel opens once Core-Backend is running";
+        AdminPanelHint = (backend.AdminPanelUrl, _host.Settings.Backend.UseRemote) switch
+        {
+            ({ } url, true) => $"Open your friend's admin panel ({url}). It asks for the sign-in they gave you, and opens only if they turned it on",
+            ({ } url, false) => $"Open Core-Backend's admin panel ({url})",
+            (null, true) => "Your friend's admin panel opens once their backend answers",
+            _ => "The admin panel opens once Core-Backend is running",
+        };
         var remote = _host.Settings.Backend.UseRemote;
         (BackendSummary, BackendBrush) = (remote, backend.State) switch
         {
