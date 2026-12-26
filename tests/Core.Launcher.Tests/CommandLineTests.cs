@@ -362,6 +362,31 @@ public sealed partial class CommandLineTests
         Assert.DoesNotContain("-McpRegion", LaunchArguments.Client(Cert(), 5595, "Player"));
     }
 
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("-epicapp=Fortnite -SkipPatchCheck", true)]
+    [InlineData("-epicportals", true)]
+    [InlineData("-EpicPortal -SkipPatchCheck", false)]
+    [InlineData("-SkipPatchCheck -NoEpicPortal", false)]
+    public void AGameNeverOpensTheEpicGamesLauncherInstead(string arguments, bool added)
+    {
+        var build = Cert();
+        (build.ClientArguments, build.ServerArguments) = (arguments, arguments);
+        foreach (var line in new[] { LaunchArguments.Client(build, 5595, "Player"), LaunchArguments.Server(build, 5595, "CoreServer1") })
+        {
+            Assert.Equal(added ? 1 : 0, Split("x.exe " + line).Count(argument => argument == "-epicportal"));
+        }
+    }
+
+    [Fact]
+    public void AnUneditedBuildsCommandLineIsLeftAsItIs()
+    {
+        var build = KnownBuilds.Create("", BuildVersion.Unknown with { Changelist = KnownBuilds.Fortnite1440 }, false);
+        Assert.Equal("-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck -httpproxy=127.0.0.1:5595 -CoreBackend=http://127.0.0.1:5595 "
+            + "-AUTH_LOGIN=Player -AUTH_PASSWORD=Core -AUTH_TYPE=epic", LaunchArguments.Client(build, 5595, "Player"));
+        Assert.StartsWith($"{build.ServerArguments} -httpproxy=127.0.0.1:5595 ", LaunchArguments.Server(build, 5595, "CoreServer1"));
+    }
+
     [Fact]
     public void ServersAlwaysRunNullRhiAndUnattendedAndClientsNever()
     {

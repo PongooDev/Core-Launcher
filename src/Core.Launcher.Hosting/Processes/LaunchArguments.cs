@@ -19,7 +19,7 @@ public static class LaunchArguments
     /// <summary>A client of the backend at <paramref name="backend"/>: this PC's, or a friend's.</summary>
     /// <param name="options">The player's switches for CoreClient.dll (<see cref="ClientOptions.Switches"/>).</param>
     public static string Client(BuildSettings build, BackendEndpoint backend, string playerName, string? password = null, IReadOnlyList<string>? options = null) =>
-        CommandLine.Join([build.ClientArguments, .. Common(build, build.ClientDlls, backend, playerName, password), .. options ?? []]);
+        CommandLine.Join([build.ClientArguments, .. Portal(build.ClientArguments), .. Common(build, build.ClientDlls, backend, playerName, password), .. options ?? []]);
 
     /// <summary>
     /// Switches every server needs, whatever its build's arguments say. -nullrhi: the engine's own null-RHI decision for
@@ -41,9 +41,16 @@ public static class LaunchArguments
 
     /// <summary>A server for the backend at <paramref name="backend"/>: this PC's, or a friend's that trusts this PC's IP.</summary>
     public static string Server(BuildSettings build, BackendEndpoint backend, string login, bool battleRoyale = false, string? region = null, PlaylistServer? playlist = null) =>
-        CommandLine.Join([KnownBuilds.WithServerRegion(build.ServerArguments, region), .. Common(build, build.ServerDlls, backend, login),
+        CommandLine.Join([KnownBuilds.WithServerRegion(build.ServerArguments, region), .. Portal(build.ServerArguments), .. Common(build, build.ServerDlls, backend, login),
             .. ServerSwitches.Where(name => !HasSwitch(build.ServerArguments, name)), .. battleRoyale ? [KnownBuilds.BattleRoyaleServerArguments] : Array.Empty<string>(),
             .. battleRoyale && playlist is not null ? [CommandLine.Switch("CoreMap", playlist.MapUrl)] : Array.Empty<string>()]);
+
+    /// <summary>
+    /// -epicportal, for a build whose edited arguments have lost it: without it or -noepicportal the game opens the Epic
+    /// Games Launcher (com.epicgames.launcher://) instead of starting (14.40 0x52B2150).
+    /// </summary>
+    private static string[] Portal(string arguments) =>
+        HasSwitch(arguments, "-epicportal") || HasSwitch(arguments, "-noepicportal") ? [] : ["-epicportal"];
 
     private static bool HasSwitch(string arguments, string name) =>
         arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(argument => argument.Equals(name, StringComparison.OrdinalIgnoreCase));
