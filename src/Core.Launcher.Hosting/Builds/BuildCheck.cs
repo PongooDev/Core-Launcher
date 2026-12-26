@@ -51,7 +51,7 @@ public static class BuildCheck
             }
 
             // Every pak without a footer means a pak version this launcher doesn't read, not that all are damaged. Save
-            // the World's pak has its own warning (KnownBuilds.LacksSaveTheWorld): every shared 14.30 is cut short there.
+            // the World's pak isn't judged: no other mode needs it, and every shared 14.30 is cut short there.
             var cut = paks.Where(KnownBuilds.IsCutShort).ToList();
             var names = cut.Select(path => Path.GetFileName(path)!)
                 .Where(name => !(KnownBuilds.ChecksSaveTheWorld(build) && name.StartsWith("pakchunk11", StringComparison.OrdinalIgnoreCase)))

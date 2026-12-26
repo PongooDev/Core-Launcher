@@ -33,15 +33,7 @@ public sealed class BuildSupportTests
         }
 
         Assert.Equal(lacks, KnownBuilds.LacksSaveTheWorld(build));
-        Assert.Contains("complete copy", KnownBuilds.SaveTheWorldMissing(build), StringComparison.Ordinal);
-
-        // Only for a server that hosts Save the World.
-        var settings = new LauncherSettings { Builds = [build], SelectedBuild = build.Name };
-        settings.Servers.BattleRoyaleInstances = 2;
-        settings.Servers.Instances = 1;
-        Assert.Equal(lacks, ServerPlan.SaveTheWorldWarning(settings) is not null);
-        settings.Servers.Instances = 0;
-        Assert.Null(ServerPlan.SaveTheWorldWarning(settings));
+        Assert.Equal("Save the World's missions aren't in this copy of Fortnite.", KnownBuilds.SaveTheWorldMissing(build));
     }
 
     /// <summary>A made-up pak: its content, then version 11's footer, whose magic is 204 bytes before the end.</summary>
@@ -97,7 +89,7 @@ public sealed class BuildSupportTests
         }
 
         Assert.Equal(lacks, KnownBuilds.LacksSaveTheWorld(build));
-        Assert.Contains(".utoc", KnownBuilds.SaveTheWorldMissing(build));
+        Assert.DoesNotContain("pakchunk11", BuildCheck.Problem(build) ?? "", StringComparison.OrdinalIgnoreCase);
     }
 
     private static readonly BuildVersion Fortnite11 = new(4, 16, 0, KnownBuilds.Cert, "++Fortnite+Release-Cert");

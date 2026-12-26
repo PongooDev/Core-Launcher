@@ -43,7 +43,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     private readonly LauncherHost _host;
     private readonly DispatcherTimer _clock;
-    private LauncherSettings? _saveTheWorldCheckedFor;
     private BuildSettings? _buildCheckedFor;
     private DateTime _buildCheckedAt;
     private string? _buildProblem;
@@ -210,13 +209,6 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string? HostingRefusal { get; set; }
 
     public bool HostingRefused => HostingRefusal is not null;
-
-    /// <summary>A hosted build's copy has no Save the World (Core-Backend #585); null otherwise. Its servers run anyway.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LacksSaveTheWorld))]
-    public partial string? SaveTheWorldWarning { get; set; }
-
-    public bool LacksSaveTheWorld => SaveTheWorldWarning is not null;
 
     [ObservableProperty]
     public partial string HostingOffText { get; set; } = "";
@@ -663,7 +655,6 @@ public sealed partial class MainViewModel : ObservableObject
 
         HostingRefusal = refusal;
         RemoteHosting = UsingRemote && _host.Servers.Enabled;
-        CheckSaveTheWorld();
         var assets = _host.ServerAssets.Progress;
         AssetsVisible = _host.Servers.Enabled && assets.Visible;
         AssetsFailed = assets.Phase == ServerAssetsPhase.Failed;
@@ -687,35 +678,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Looks for Save the World's paks once per saved settings (each save, turning hosting on too, makes a new object),
-    /// not at every refresh, and off the window's thread: a sleeping disk takes seconds to answer.
-    /// </summary>
-    private async void CheckSaveTheWorld()
-    {
-        var settings = _host.Servers.Enabled ? _host.Settings : null;
-        if (ReferenceEquals(settings, _saveTheWorldCheckedFor))
-        {
-            return;
-        }
-
-        _saveTheWorldCheckedFor = settings;
-        var lacking = settings is null ? null : await Task.Run(() => ServerPlan.SaveTheWorldWarning(settings));
-        if (!ReferenceEquals(settings, _saveTheWorldCheckedFor))
-        {
-            return;
-        }
-
-        if (lacking is not null && SaveTheWorldWarning is null)
-        {
-            Toast(lacking, "BusyBrush");
-        }
-
-        SaveTheWorldWarning = lacking;
-    }
-
-    /// <summary>
-    /// Looks for a damaged or incomplete copy (<see cref="BuildCheck"/>) once per saved settings, off the window's thread like
-    /// <see cref="CheckSaveTheWorld"/>, and again now and then while there is one, as the player may be putting it right.
+    /// Looks for a damaged or incomplete copy (<see cref="BuildCheck"/>) once per saved settings, off the window's thread (a
+    /// sleeping disk takes seconds to answer), and again now and then while there is one, as the player may be putting it right.
     /// </summary>
     private async void CheckBuild()
     {

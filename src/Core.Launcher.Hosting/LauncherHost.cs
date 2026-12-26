@@ -1343,7 +1343,6 @@ public sealed class LauncherHost : IAsyncDisposable
             if (!battleRoyale && KnownBuilds.LacksSaveTheWorld(build))
             {
                 output.Write($"(launcher) {KnownBuilds.SaveTheWorldMissing(build)}");
-                host.Log.Write($"Server {instance}: {KnownBuilds.SaveTheWorldMissing(build)}");
             }
 
             WriteServerConfig();

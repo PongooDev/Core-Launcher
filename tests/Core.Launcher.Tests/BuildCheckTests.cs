@@ -80,7 +80,7 @@ public sealed class BuildCheckTests
 
         Pak(folder.Path, "pakchunk0-WindowsClient.pak");
         Pak(folder.Path, "pakchunk10-WindowsClient.pak");
-        Pak(folder.Path, "pakchunk11-WindowsClient.pak"); // has its own warning
+        Pak(folder.Path, "pakchunk11-WindowsClient.pak"); // Save the World's, never judged
         Pak(folder.Path, "pakchunkCoreConfig-WindowsClient_P.pak"); // Core's, without a container
         var build = Build(folder.Path, KnownBuilds.Fortnite1440);
         Container("pakchunk0-WindowsClient");
@@ -131,7 +131,7 @@ public sealed class BuildCheckTests
     }
 
     [Fact]
-    public void ACutOffSaveTheWorldPakIsLeftToItsOwnWarning()
+    public void ACutOffSaveTheWorldPakIsNoProblem()
     {
         using var folder = new TempFolder();
         Exe(folder.Path);

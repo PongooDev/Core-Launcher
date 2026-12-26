@@ -838,9 +838,11 @@ public static partial class KnownBuilds
     /// <summary>Whether <see cref="LacksSaveTheWorld"/> looks at this build's pakchunk11.</summary>
     internal static bool ChecksSaveTheWorld(BuildSettings build) => build.Changelist >= Fortnite1300 && IsKnown(build.Changelist);
 
-    /// <summary>The warning for a Save the World server on <see cref="LacksSaveTheWorld"/>; the server starts anyway.</summary>
-    public static string SaveTheWorldMissing(BuildSettings build) =>
-        $"This copy of {build.Name} has no Save the World ({(UsesIoStore(build) ? "pakchunk11-WindowsClient's .pak, .utoc or .ucas" : "pakchunk11-WindowsClient.pak")} in FortniteGame\\Content\\Paks is missing or cut short), so its missions can't start. You need a complete copy of the build. Battle Royale is not affected.";
+    /// <summary>
+    /// The line in the log of a Save the World server on <see cref="LacksSaveTheWorld"/>. Nothing else says it: the server
+    /// starts anyway, and no other mode needs these files.
+    /// </summary>
+    public static string SaveTheWorldMissing(BuildSettings build) => $"Save the World's missions aren't in this copy of {build.Name}.";
 
     public static BuildSettings Create(string folder, BuildVersion version, bool allowUnsupported)
     {
