@@ -82,6 +82,8 @@ public sealed partial class ServerAssetsTests
         Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Manifest(sha256: "abc")));
         Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Manifest(size: 0)));
         Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Manifest(url: "https://example.com/ServerAssets.pak")));
+        Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Manifest(url: ServerAssets.ReleaseUrlPrefix + "../../../../someone/else/releases/download/x.pak")));
+        Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Manifest(url: ServerAssets.ReleaseUrlPrefix + "%2e%2e/%2E%2E/x.pak")));
         Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Manifest(url: "http://github.com/PongooDev/Core-ServerAssets/releases/download/x.pak")));
         Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Manifest().Replace("\"ServerAssets-3.0-CL-3901517.pak\"", "\"..\\\\evil.pak\"")));
         Assert.Throws<InvalidDataException>(() => ServerAssetsManifest.Parse(Manifest().Replace("\"ServerAssets-3.0-CL-3901517.pak\"", "\"ServerAssets.exe\"")));

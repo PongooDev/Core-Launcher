@@ -125,7 +125,9 @@ public sealed record ServerAssetsManifest(int Schema, IReadOnlyDictionary<int, S
 
         // Only Core-ServerAssets' own releases: the manifest lives there, so a file from anywhere else is a mistake.
         var url = Text("url");
-        if (!url.StartsWith(ServerAssets.ReleaseUrlPrefix, StringComparison.Ordinal) || !Uri.TryCreate(url, UriKind.Absolute, out _))
+        if (!url.StartsWith(ServerAssets.ReleaseUrlPrefix, StringComparison.Ordinal) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            || !uri.AbsoluteUri.StartsWith(ServerAssets.ReleaseUrlPrefix, StringComparison.Ordinal)
+            || url.Contains("..", StringComparison.Ordinal) || url.Contains("%2e", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException($"manifest.json: CL {changelist}'s {what} url isn't a {ServerAssets.Repository} release download");
         }
