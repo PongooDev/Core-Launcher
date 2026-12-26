@@ -60,10 +60,11 @@ public sealed partial class ServerAssetsTests
     {
         using var folder = new TempFolder();
         var body = BigBody[..2000];
-        var server = new RangeServer(body) { ChunkSize = 500, ReadDelay = TimeSpan.FromMilliseconds(120) };
+        // 20 reads take longer than the stall timeout together; one alone stays far below it, also on a busy build machine.
+        var server = new RangeServer(body) { ChunkSize = 100, ReadDelay = TimeSpan.FromMilliseconds(120) };
 
         await Downloads.VerifiedAsync(new HttpClient(server), "https://example.test/pak", folder.Combine("pak.download"), "pak", body.Length, Hash(body), null,
-            TestContext.Current.CancellationToken, Quick(stall: TimeSpan.FromMilliseconds(400)));
+            TestContext.Current.CancellationToken, Quick(stall: TimeSpan.FromSeconds(2)));
 
         Assert.Equal(body, File.ReadAllBytes(folder.Combine("pak.download")));
     }
