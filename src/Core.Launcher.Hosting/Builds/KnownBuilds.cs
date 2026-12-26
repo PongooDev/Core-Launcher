@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Components;
 using Core.Launcher.Hosting.Dlls;
 using Core.Launcher.Hosting.Paks;
@@ -779,6 +780,16 @@ public static partial class KnownBuilds
         BuildSupport.InProgress => InProgressWarning(build.Changelist),
         _ => UnsupportedWarning(build.Name),
     };
+
+    /// <summary>
+    /// What the player is told when the backend in use doesn't know this build yet, or null. Core-Backend says which build is
+    /// its newest since 14.50; one that doesn't say is older. The game still logs in (an older backend answers it as its
+    /// season's latest build), so Play isn't blocked.
+    /// </summary>
+    public static string? OlderBackend(BuildSettings build, RemoteBackendStatus? backend, bool friends) =>
+        backend is not { Reachable: true } || build.Changelist < Fortnite1450 || !IsKnown(build.Changelist) || backend.NewestBuild >= build.Changelist ? null
+        : friends ? $"This backend is older than Core's support for {build.Name}: its shop, challenges and events may be wrong. Ask your friend to update Core-Backend."
+        : $"Your Core-Backend is older than Core's support for {build.Name}: its shop, challenges and events may be wrong. Update Core-Backend.";
 
     /// <summary>
     /// Whether this copy of the build came without Save the World, whose content is pakchunk11 from 13.00 on (12.x and

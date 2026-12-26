@@ -391,6 +391,28 @@ public sealed class RemoteBackendTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => throw exception;
     }
 
+    [Theory]
+    [InlineData(",\"newestBuild\":14643651", false)]
+    [InlineData(",\"newestBuild\":14786821", false)]
+    [InlineData(",\"newestBuild\":14550713", true)]
+    [InlineData(",\"newestBuild\":\"14643651\"", true)]
+    [InlineData("", true)]
+    public async Task ABackendOlderThanTheBuildIsNamedAndDoesNotBlockPlay(string newest, bool older)
+    {
+        var endpoint = new BackendEndpoint("203.0.113.7", 5600);
+        var status = await CheckAsync("http://203.0.113.7:5600/core/api/status", HttpStatusCode.OK,
+            "{\"name\":\"Core-Backend\",\"version\":\"0.1.0\"" + newest + "}", endpoint);
+        var build = new BuildSettings { Name = "Fortnite 14.50", Changelist = KnownBuilds.Fortnite1450 };
+        Assert.True(status.Reachable);
+        Assert.Equal(older ? "Your Core-Backend is older than Core's support for Fortnite 14.50: its shop, challenges and events may be wrong. Update Core-Backend." : null,
+            KnownBuilds.OlderBackend(build, status, friends: false));
+        Assert.Equal(older, KnownBuilds.OlderBackend(build, status, friends: true)?.EndsWith("Ask your friend to update Core-Backend.", StringComparison.Ordinal) ?? false);
+        // 14.40 and older were in every backend that doesn't name its newest build; an unknown build has its own warning.
+        Assert.Null(KnownBuilds.OlderBackend(new BuildSettings { Name = "Fortnite 14.40", Changelist = KnownBuilds.Fortnite1440 }, status, friends: false));
+        Assert.Null(KnownBuilds.OlderBackend(new BuildSettings { Name = "?", Changelist = KnownBuilds.Fortnite1450 + 1 }, status, friends: false));
+        Assert.Null(KnownBuilds.OlderBackend(build, null, friends: false));
+    }
+
     private sealed class StatusRoute : HttpMessageHandler
     {
         public string Url { get; init; } = "http://203.0.113.7:5600/core/api/status";

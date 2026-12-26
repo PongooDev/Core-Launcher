@@ -722,6 +722,10 @@ public sealed class LauncherHost : IAsyncDisposable
         }
 
         WarnAboutSupport(build, output);
+        if (KnownBuilds.OlderBackend(build, Backend.Status, settings.Backend.UseRemote) is { } older)
+        {
+            output.Write($"(launcher) {older}");
+        }
         WritePurchaseFlow(build, backend);
 
         // Decryption (when on, for Arxan builds) runs inside Start and its first run takes a few seconds, so launch off the UI

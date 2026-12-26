@@ -105,6 +105,9 @@ public sealed partial class BackendHost : IAsyncDisposable
     /// ready and forgotten when it stops, so Home can say which code is running.</summary>
     public RemoteBackendStatus? LocalStatus { get; private set; }
 
+    /// <summary>What the backend in use last said of itself, a friend's or this PC's.</summary>
+    public RemoteBackendStatus? Status => Target.Remote ? RemoteStatus : LocalStatus;
+
     public string? Error { get; private set; }
 
     /// <summary>

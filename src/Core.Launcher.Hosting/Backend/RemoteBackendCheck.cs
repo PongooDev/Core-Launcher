@@ -6,9 +6,10 @@ namespace Core.Launcher.Hosting.Backend;
 
 /// <summary>
 /// What checking a backend found: whether the game can use it, one sentence saying so, and which Core-Backend it is (the
-/// version, and the commit so two backends of one version can be told apart).
+/// version, and the commit so two backends of one version can be told apart). NewestBuild is the changelist of the newest
+/// Fortnite build it knows, null from a Core-Backend that doesn't say, which 14.50's first ones and all older ones don't.
 /// </summary>
-public sealed record RemoteBackendStatus(bool Reachable, string Message, string? Version = null, string? Commit = null);
+public sealed record RemoteBackendStatus(bool Reachable, string Message, string? Version = null, string? Commit = null, int? NewestBuild = null);
 
 /// <summary>
 /// Checks a friend's Core-Backend with GET /core/api/status, the one route Core-Backend answers other PCs without a
@@ -33,7 +34,7 @@ public static class RemoteBackendCheck
                 var version = Read(body, "version");
                 var commit = Read(body, "commit");
                 var name = string.IsNullOrWhiteSpace(version) ? "Core-Backend" : $"Core-Backend {version}";
-                return new(true, $"{name}{(string.IsNullOrWhiteSpace(commit) ? "" : $" ({commit})")} is answering at {endpoint}", version, commit);
+                return new(true, $"{name}{(string.IsNullOrWhiteSpace(commit) ? "" : $" ({commit})")} is answering at {endpoint}", version, commit, ReadNumber(body, "newestBuild"));
             }
 
             if (response.StatusCode == HttpStatusCode.NotFound && Read(body, "errorCode")?.StartsWith("errors.com.epicgames.", StringComparison.Ordinal) == true)
@@ -67,18 +68,20 @@ public static class RemoteBackendCheck
         };
     }
 
-    private static string? Read(string json, string property)
+    private static string? Read(string json, string property) => Read(json, property, value => value.ValueKind == JsonValueKind.String ? value.GetString() : null);
+
+    private static int? ReadNumber(string json, string property) => Read(json, property, value => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : (int?)null);
+
+    private static T? Read<T>(string json, string property, Func<JsonElement, T?> read)
     {
         try
         {
             using var document = JsonDocument.Parse(json);
-            return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
-                ? value.GetString()
-                : null;
+            return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty(property, out var value) ? read(value) : default;
         }
         catch (JsonException)
         {
-            return null;
+            return default;
         }
     }
 }

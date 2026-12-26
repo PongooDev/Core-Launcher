@@ -986,6 +986,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             (text, brush) = (problem, "BusyBrush");
         }
+        else if (KnownBuilds.OlderBackend(build, backend.Status, settings.Backend.UseRemote) is { } older)
+        {
+            (text, brush) = ($"Ready to play · {older}", "BusyBrush");
+        }
         else if (settings.Backend.UseRemote)
         {
             (text, brush) = ($"Ready to play on {_host.BackendDescription}", "GoodBrush");
