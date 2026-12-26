@@ -38,7 +38,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             SavedRemotes.Add(remote);
         }
 
-        RemoteAdmin = new RemoteAdminViewModel(host.RemoteAdminHttp, host.Backend.LocalEndpoint);
+        RemoteAdmin = new RemoteAdminViewModel(host.RemoteAdminHttp, () => host.Backend.LocalEndpoint);
         _ = RefreshCertificateTrustAsync();
         _ = RefreshFirewallAsync();
         _ = RemoteAdmin.RefreshAsync();

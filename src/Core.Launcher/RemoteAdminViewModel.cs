@@ -10,9 +10,10 @@ namespace Core.Launcher;
 /// Settings → Backend, Remote admin panel: on or off, the password the host gives out, and what it may change. It is the
 /// running backend's, so a change counts at once and isn't part of the page's Save.
 /// </summary>
-public sealed partial class RemoteAdminViewModel(HttpClient http, BackendEndpoint? own) : ObservableObject
+public sealed partial class RemoteAdminViewModel(HttpClient http, Func<BackendEndpoint?> ownBackend) : ObservableObject
 {
     private bool _showing;
+    private BackendEndpoint? _asked;
 
     /// <summary>Typed into the page's password box; dropped once it is set.</summary>
     [ObservableProperty]
@@ -37,6 +38,7 @@ public sealed partial class RemoteAdminViewModel(HttpClient http, BackendEndpoin
     public partial bool HasPassword { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanTurnOn))]
     public partial bool On { get; set; }
 
     [ObservableProperty]
@@ -52,7 +54,8 @@ public sealed partial class RemoteAdminViewModel(HttpClient http, BackendEndpoin
 
     public bool CanChange => Available && !Busy;
 
-    public bool CanTurnOn => CanChange && HasPassword;
+    /// <summary>On without this password (a sign-in made in the admin panel opens it too), it can still be turned off.</summary>
+    public bool CanTurnOn => CanChange && (HasPassword || On);
 
     public string PasswordButton => HasPassword ? "Change password" : "Set password";
 
@@ -75,6 +78,15 @@ public sealed partial class RemoteAdminViewModel(HttpClient http, BackendEndpoin
     [RelayCommand]
     public Task RefreshAsync() => RunAsync(backend => BackendRemoteAdmin.ReadAsync(http, backend));
 
+    /// <summary>Asks again once the own backend has started, stopped or moved to another port since the last answer.</summary>
+    public void FollowBackend()
+    {
+        if (!Busy && ownBackend() != _asked)
+        {
+            _ = RefreshAsync();
+        }
+    }
+
     private bool CanSetPassword => CanChange && Password.Length >= BackendRemoteAdmin.MinPasswordLength;
 
     [RelayCommand(CanExecute = nameof(CanSetPassword))]
@@ -89,8 +101,12 @@ public sealed partial class RemoteAdminViewModel(HttpClient http, BackendEndpoin
 
     private async Task<bool> RunAsync(Func<BackendEndpoint, Task<RemoteAdminState>> work)
     {
+        var own = ownBackend();
+        _asked = own;
         if (own is null)
         {
+            Available = false;
+            Failed = false;
             Message = "Start your own backend to change this.";
             return false;
         }
@@ -152,9 +168,8 @@ public sealed partial class RemoteAdminViewModel(HttpClient http, BackendEndpoin
     }
 
     internal static string Describe(RemoteAdminState state) =>
-        !state.HasPassword ? "Off. Set a password first, then turn it on."
-        : !state.On ? "Off: the admin panel only opens on this PC."
+        !state.On ? (state.HasPassword ? "Off: the admin panel only opens on this PC." : "Off. Set a password first, then turn it on.")
         : !state.RemoteAccess ? "On, but nobody can reach it yet: turn on remote access in the admin panel (Friends)."
         : state.Addresses.Count == 0 ? "On. Visitors open your address with /admin after it."
-        : $"On. Visitors open {string.Join(" or ", state.Addresses)} and enter the password.";
+        : $"On. Visitors open {string.Join(" or ", state.Addresses)} and {(state.HasPassword ? "enter the password" : "sign in with a name made in the admin panel")}.";
 }

@@ -14,7 +14,7 @@ public sealed class RemoteAdminTests
     public async Task APasswordComesFirstThenTheSwitch()
     {
         var backend = new FakeBackend();
-        var page = new RemoteAdminViewModel(new HttpClient(backend), Own);
+        var page = new RemoteAdminViewModel(new HttpClient(backend), () => Own);
         await page.RefreshAsync();
         Assert.False(page.CanTurnOn);
         Assert.Equal("Set password", page.PasswordButton);
@@ -41,7 +41,7 @@ public sealed class RemoteAdminTests
     public async Task ReadingItChangesNothing()
     {
         var backend = new FakeBackend { HasPassword = true, On = true, Role = "manager" };
-        var page = new RemoteAdminViewModel(new HttpClient(backend), Own);
+        var page = new RemoteAdminViewModel(new HttpClient(backend), () => Own);
         await page.RefreshAsync();
         Assert.True(page.On);
         Assert.Equal("manager", page.Role?.Id);
@@ -52,7 +52,7 @@ public sealed class RemoteAdminTests
     public async Task ARefusalPutsTheSwitchBackAndSaysWhy()
     {
         var backend = new FakeBackend { HasPassword = true, Refuse = "Not now" };
-        var page = new RemoteAdminViewModel(new HttpClient(backend), Own);
+        var page = new RemoteAdminViewModel(new HttpClient(backend), () => Own);
         await page.RefreshAsync();
         page.On = true;
         Assert.False(page.On);
@@ -63,14 +63,48 @@ public sealed class RemoteAdminTests
     [Fact]
     public async Task AnOlderBackendOrNoneSaysSo()
     {
-        var old = new RemoteAdminViewModel(new HttpClient(new FakeBackend { Missing = true }), Own);
+        var old = new RemoteAdminViewModel(new HttpClient(new FakeBackend { Missing = true }), () => Own);
         await old.RefreshAsync();
         Assert.False(old.CanChange);
         Assert.Equal("This needs a newer Core-Backend.", old.Message);
 
-        var none = new RemoteAdminViewModel(new HttpClient(new FakeBackend()), null);
+        var none = new RemoteAdminViewModel(new HttpClient(new FakeBackend()), () => null);
         await none.RefreshAsync();
         Assert.False(none.CanChange);
+    }
+
+    [Fact]
+    public async Task OnThroughAnotherSignInItSaysSoAndCanBeTurnedOff()
+    {
+        var backend = new FakeBackend { On = true };
+        var page = new RemoteAdminViewModel(new HttpClient(backend), () => Own);
+        await page.RefreshAsync();
+        Assert.StartsWith("On.", page.Message);
+        Assert.DoesNotContain("enter the password", page.Message);
+        Assert.True(page.CanTurnOn);
+        page.On = false;
+        Assert.False(backend.On);
+        Assert.False(page.CanTurnOn);
+    }
+
+    [Fact]
+    public async Task ABackendThatStartsOrStopsWhileThePageIsOpenIsNoticed()
+    {
+        BackendEndpoint? own = null;
+        var backend = new FakeBackend { HasPassword = true };
+        var page = new RemoteAdminViewModel(new HttpClient(backend), () => own);
+        await page.RefreshAsync();
+        Assert.False(page.CanChange);
+
+        own = Own;
+        page.FollowBackend();
+        Assert.True(page.CanChange);
+        page.FollowBackend();
+        Assert.Single(backend.Requests);
+
+        own = null;
+        page.FollowBackend();
+        Assert.False(page.CanChange);
     }
 
     [Fact]

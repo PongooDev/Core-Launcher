@@ -720,6 +720,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void RefreshBackend()
     {
         var backend = _host.Backend;
+        Settings?.RemoteAdmin.FollowBackend();
         BackendRunning = backend.Running;
         RegisterUrl = _host.RegisterUrl;
         CanOpenAdminPanel = backend.AdminPanelUrl is not null;
