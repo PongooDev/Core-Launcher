@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Core.Server.Cli.Config;
 using Core.Server.Cli.Metrics;
 
@@ -36,6 +37,30 @@ public sealed class SetupIniTests
         Assert.Equal(@"C:\CoreDlls", ini.Get("Paths", "DllsFolder"));
         Assert.Equal(@"C:\Data", ini.Get("Paths", "DataFolder"));
     }
+
+    [Fact]
+    public void ASaveNeverLeavesHalfAFile()
+    {
+        using var folder = new TempFolder();
+        var path = folder.Combine("settings.ini");
+        var old = folder.Combine("old.ini");
+        File.WriteAllText(path, "[Server]\r\nBuildPath=D:\\Fortnite");
+        // A second name for the same file shows whether that file was written over or a finished one took its place.
+        Assert.True(CreateHardLink(old, path, 0));
+
+        var ini = SettingsIni.Load(path);
+        ini.Set("Server", "Region", "EU");
+        ini.Save(path);
+
+        Assert.Equal("[Server]\r\nBuildPath=D:\\Fortnite", File.ReadAllText(old));
+        var saved = SettingsIni.Load(path);
+        Assert.Equal((@"D:\Fortnite", "EU"), (saved.Get("Server", "BuildPath"), saved.Get("Server", "Region")));
+        Assert.Equal(2, Directory.GetFiles(folder.Path).Length);
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLink(string fileName, string existingFileName, nint securityAttributes);
 
     [Fact]
     public void PopulatesDefaults()

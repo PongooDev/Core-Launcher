@@ -286,7 +286,24 @@ public class SettingsIni
             builder.AppendLine();
         }
 
-        File.WriteAllText(path, builder.ToString());
+        // Written beside it first: it is saved at every start, and a power cut or a full disk halfway left it empty, which
+        // the next start took for a host without settings.
+        var temporary = path + ".tmp";
+        try
+        {
+            using (var file = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                file.Write(Encoding.UTF8.GetBytes(builder.ToString()));
+                file.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporary, path, true);
+        }
+        catch (UnauthorizedAccessException) when (File.Exists(path) && !File.Exists(temporary))
+        {
+            // A folder that takes no new files, with a settings.ini that may be changed.
+            File.WriteAllText(path, builder.ToString());
+        }
     }
 
     private static bool IsStandardKey(string section, string key)
