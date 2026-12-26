@@ -68,4 +68,73 @@ internal static class IoStore
             return null;
         }
     }
+
+    /// <summary>
+    /// Whether the game opens this container and then can't read its header, the first chunk (EIoChunkType::ContainerHeader,
+    /// 10): every block lies within the .ucas, and the header's bytes are all zero although a block of it is compressed.
+    /// False for anything else, a layout this launcher doesn't know included.
+    /// </summary>
+    public static bool HasBlankHeader(Stream toc, Stream content)
+    {
+        const int Encrypted = 2;
+        const int LongestContents = 64 << 20;
+        const int LongestHeader = 16 << 20;
+
+        // A sound container ends here: the contents are up to 10 MB.
+        var start = new byte[4096];
+        var read = content.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+        if (read == 0 || start.AsSpan(0, read).ContainsAnyExcept((byte)0) || toc.Length is < HeaderSize or > LongestContents)
+        {
+            return false;
+        }
+
+        var table = new byte[toc.Length];
+        toc.ReadExactly(table);
+        long Field(int offset) => BinaryPrimitives.ReadUInt32LittleEndian(table.AsSpan(offset));
+        var (entries, blocks, blockLength) = (Field(24), Field(28), Field(44));
+        var firstBlock = HeaderSize + (entries * ChunkIdAndOffsetSize);
+        if (!table.AsSpan().StartsWith(Magic) || Field(16) != Version || Field(20) != HeaderSize || Field(32) != BlockSize || (table[80] & Encrypted) != 0
+            || entries == 0 || blocks == 0 || blockLength == 0 || firstBlock + (blocks * BlockSize) > table.Length || table[HeaderSize + 11] != 10)
+        {
+            return false;
+        }
+
+        // FIoOffsetAndLength: 5 bytes of each, big-endian, both counted before compression.
+        long Big(long at) => ((long)table[at] << 32) | BinaryPrimitives.ReadUInt32BigEndian(table.AsSpan((int)at + 1));
+        var place = HeaderSize + (entries * 12);
+        var (offset, length) = (Big(place), Big(place + 5));
+        var last = (length - 1) / blockLength;
+        if (offset != 0 || length == 0 || last >= blocks)
+        {
+            return false;
+        }
+
+        var (headerEnd, compressed) = (0L, false);
+        for (var block = 0L; block < blocks; block++)
+        {
+            var at = (int)(firstBlock + (block * BlockSize));
+            var entry = BinaryPrimitives.ReadUInt64LittleEndian(table.AsSpan(at));
+            var end = (long)(entry & 0xFF_FFFF_FFFF) + (long)(entry >> 40);
+            if (end > content.Length)
+            {
+                return false;
+            }
+
+            if (block <= last)
+            {
+                headerEnd = Math.Max(headerEnd, end);
+                compressed |= table[at + 11] != 0;
+            }
+        }
+
+        if (!compressed || headerEnd > LongestHeader)
+        {
+            return false;
+        }
+
+        var header = new byte[headerEnd];
+        content.Seek(0, SeekOrigin.Begin);
+        content.ReadExactly(header);
+        return !header.AsSpan().ContainsAnyExcept((byte)0);
+    }
 }

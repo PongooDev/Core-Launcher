@@ -221,6 +221,16 @@ public sealed class LauncherHost : IAsyncDisposable
         : $"{build.Name} closed by itself {ran.TotalSeconds:0} s after it started (0x{code:X8}). "
             + (BootRoom.LowMemory(PcResources.Read(0)) ?? BuildCheck.Problem(build) ?? "Logs → Client may say why. An antivirus that blocks the game or the Core DLLs does this too");
 
+    /// <summary><see cref="DamagedSaveTheWorld"/>: Log is also Home's recent activity.</summary>
+    private void DeleteDamagedSaveTheWorld(BuildSettings build, LogChannel output)
+    {
+        foreach (var line in DamagedSaveTheWorld.Delete(build))
+        {
+            Log.Write(line);
+            output.Write($"(launcher) {line}");
+        }
+    }
+
     public LogChannel ClientLog(string login)
     {
         lock (_gate)
@@ -747,6 +757,7 @@ public sealed class LauncherHost : IAsyncDisposable
         IDisposable? userPaks = null;
         var session = new ClientSession(login, await Task.Run(() =>
         {
+            DeleteDamagedSaveTheWorld(build, output);
             userPaks = UserPaks.Place(build, line =>
             {
                 Log.Write(line);
@@ -1340,9 +1351,13 @@ public sealed class LauncherHost : IAsyncDisposable
             }
 
             WarnAboutSupport(build, output);
-            if (!battleRoyale && KnownBuilds.LacksSaveTheWorld(build))
+            if (!battleRoyale)
             {
-                output.Write($"(launcher) {KnownBuilds.SaveTheWorldMissing(build)}");
+                host.DeleteDamagedSaveTheWorld(build, output);
+                if (KnownBuilds.LacksSaveTheWorld(build))
+                {
+                    output.Write($"(launcher) {KnownBuilds.SaveTheWorldMissing(build)}");
+                }
             }
 
             WriteServerConfig();

@@ -129,9 +129,18 @@ public sealed class GameServerStarter : IServerStarter
             output.Write($"(server-host) {warning}");
         }
 
-        if (!battleRoyale && KnownBuilds.LacksSaveTheWorld(_build))
+        if (!battleRoyale)
         {
-            output.Write($"(server-host) {KnownBuilds.SaveTheWorldMissing(_build)}");
+            foreach (var line in DamagedSaveTheWorld.Delete(_build))
+            {
+                output.Write($"(server-host) {line}");
+                _onEvent?.Invoke($"[*] {line}");
+            }
+
+            if (KnownBuilds.LacksSaveTheWorld(_build))
+            {
+                output.Write($"(server-host) {KnownBuilds.SaveTheWorldMissing(_build)}");
+            }
         }
 
         WriteServerConfig();
