@@ -594,11 +594,11 @@ public static partial class KnownBuilds
         new(Fortnite1330, "13.30", "Fortnite 13.30 (CL-13884634)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1340, "13.40", "Fortnite 13.40 (CL-14113327)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1400, "14.00", "Fortnite 14.00 (CL-14211474)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
-        new(Fortnite1410, "14.10", "Fortnite 14.10 (CL-14312695)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1410, "14.10", "Fortnite 14.10 (CL-14312695)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1420, "14.20", "Fortnite 14.20 (CL-14354056)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1420FolderName, "14.20", "Fortnite 14.20 (CL-14384759)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
-        new(Fortnite1430, "14.30", "Fortnite 14.30 (CL-14456520)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
-        new(Fortnite1440, "14.40", "Fortnite 14.40 (CL-14550713)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1430, "14.30", "Fortnite 14.30 (CL-14456520)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1440, "14.40", "Fortnite 14.40 (CL-14550713)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1450, "14.50", "Fortnite 14.50 (CL-14643651)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
     ];
 
