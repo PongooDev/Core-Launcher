@@ -63,6 +63,35 @@ public sealed class SetupIniTests
     private static extern bool CreateHardLink(string fileName, string existingFileName, nint securityAttributes);
 
     [Fact]
+    public void ABackendUrlThatCantBeUsedIsNamed()
+    {
+        var bad = new ServerHostConfig { BackendUrl = "http://203.0.113.7:55950" + "0" };
+        Assert.True(bad.ParseEndpoint().Port == 5595);
+        Assert.Contains("\"http://203.0.113.7:559500\" can't be used (559500 isn't a port", bad.EndpointProblem);
+    }
+
+    [Theory]
+    [InlineData("", "127.0.0.1", 5595)]
+    [InlineData("  ", "127.0.0.1", 5595)]
+    [InlineData("http://127.0.0.1:5595", "127.0.0.1", 5595)]
+    [InlineData("203.0.113.7", "203.0.113.7", 5595)]
+    [InlineData("https://core.example.com", "core.example.com", 443)]
+    [InlineData("https://core.example.com:8443/", "core.example.com", 8443)]
+    [InlineData("http://[::1]:5595", "::1", 5595)]
+    [InlineData("[::1]", "::1", 5595)]
+    public void ABackendUrlThatWorksOrIsLeftEmptyIsNoProblem(string url, string host, int port)
+    {
+        var ini = new SetupIni();
+        ini.PopulateDefaults();
+        ini.Set("Server", "BackendUrl", url);
+        var config = ServerHostConfig.FromIniAndArgs(ini, []);
+
+        Assert.Null(config.EndpointProblem);
+        Assert.Equal((host, port), (config.ParseEndpoint().Host, config.ParseEndpoint().Port));
+        Assert.Null(ServerHostConfig.FromIniAndArgs(new SetupIni(), []).EndpointProblem);
+    }
+
+    [Fact]
     public void PopulatesDefaults()
     {
         var ini = new SetupIni();

@@ -131,6 +131,10 @@ public sealed record ServerHostConfig
         return BackendEndpoint.TryParse(BackendUrl, out var endpoint, out _) ? endpoint : BackendEndpoint.Local(BackendEndpoint.DefaultPort);
     }
 
+    /// <summary>What is wrong with BackendUrl, which <see cref="ParseEndpoint"/> then replaces by this PC's own backend; null when nothing is, or it is left empty.</summary>
+    public string? EndpointProblem =>
+        string.IsNullOrWhiteSpace(BackendUrl) || BackendEndpoint.TryParse(BackendUrl, out _, out var problem) ? null : $"BackendUrl \"{BackendUrl}\" can't be used ({problem}), so {ParseEndpoint()} is. Correct it in settings.ini";
+
     public LauncherPaths ResolvePaths() =>
         DataFolder.Length > 0 ? new LauncherPaths(Path.GetFullPath(DataFolder)) : LauncherPaths.Default;
 

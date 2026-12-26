@@ -115,6 +115,10 @@ public sealed class ServerHostRunner : IAsyncDisposable
 
         _build = KnownBuilds.Create(detected.Folder, detected.Version, _config.AllowUnsupportedBuilds);
         _endpoint = _config.ParseEndpoint();
+        if (_config.EndpointProblem is { } problem)
+        {
+            AddEvent($"[!] {problem}");
+        }
 
         var serverAssets = new ServerAssets(_http, _paths.ServerAssets, _log.Write);
         serverAssets.ProgressChanged += () => Changed?.Invoke();
