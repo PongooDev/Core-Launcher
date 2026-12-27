@@ -98,8 +98,14 @@ public static class PurchaseFlowConfig
     /// </summary>
     public static string Quoted(string value) => $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
-    /// <summary>[EpicPurchaseFlow]'s entries: Prod, quoted (<see cref="Quoted"/>), and the line clearing ProdAltDomains.</summary>
-    public static IReadOnlyList<(string Key, string Value)> Entries(string url) => [(Key, Quoted(url)), ClearAltDomains];
+    /// <summary>
+    /// 15.00's (CL-14835335) DefaultGame.ini adds bUsePaymentWeb=true (read at 0x29E8880), which checks out on Epic's payment
+    /// site in place of Prod's page. It is read as early as Prod. Earlier builds don't know the key.
+    /// </summary>
+    public static readonly (string Key, string Value) NoPaymentWeb = ("bUsePaymentWeb", "false");
+
+    /// <summary>[EpicPurchaseFlow]'s entries: Prod, quoted (<see cref="Quoted"/>), the line clearing ProdAltDomains and <see cref="NoPaymentWeb"/>.</summary>
+    public static IReadOnlyList<(string Key, string Value)> Entries(string url) => [(Key, Quoted(url)), ClearAltDomains, NoPaymentWeb];
 
     /// <summary>
     /// Sets [EpicPurchaseFlow] Prod in <paramref name="path"/> and clears ProdAltDomains (<see cref="ClearAltDomains"/>),

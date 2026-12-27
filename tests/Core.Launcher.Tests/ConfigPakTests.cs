@@ -9,7 +9,7 @@ namespace Core.Launcher.Tests;
 // Core-Backend #355: from 6.20 at the latest the game reads no loose .ini, so the NoRedist config also goes in a pak.
 public sealed class ConfigPakTests
 {
-    private static readonly byte[] GameIni = Encoding.UTF8.GetBytes("[EpicPurchaseFlow]\r\nProd=\"http:///127.0.0.1:5595/purchase\"\r\n!ProdAltDomains=ClearArray\r\n");
+    private static readonly byte[] GameIni = Encoding.UTF8.GetBytes("[EpicPurchaseFlow]\r\nProd=\"http:///127.0.0.1:5595/purchase\"\r\n!ProdAltDomains=ClearArray\r\nbUsePaymentWeb=false\r\n");
 
     private static readonly byte[] EngineIni = Encoding.UTF8.GetBytes("[OnlineSubsystemMcp.OnlineIdentityMcp]\r\nProtocol=http\r\nRedirectUrl=127.0.0.1:5595\r\n");
 
