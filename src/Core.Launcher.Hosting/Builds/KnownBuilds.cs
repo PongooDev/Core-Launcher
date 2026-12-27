@@ -607,7 +607,7 @@ public static partial class KnownBuilds
         new(Fortnite1440, "14.40", "Fortnite 14.40 (CL-14550713)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1450, "14.50", "Fortnite 14.50 (CL-14643651)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1460, "14.60", "Fortnite 14.60 (CL-14786821)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
-        new(Fortnite1500, "15.00", "Fortnite 15.00 (CL-14835335)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1500, "15.00", "Fortnite 15.00 (CL-14835335)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
     ];
 
     private static KnownBuild? Find(int changelist) => Array.Find(Builds, build => build.Changelist == changelist);
