@@ -157,15 +157,15 @@ public sealed class BuildSupportTests
     public void MessagesGiveTheSupportedBuildsAsRangesOfVersions()
     {
         Assert.Equal("Fortnite 1.1 to 15.00", KnownBuilds.SupportedNames);
-        Assert.Equal("", KnownBuilds.InProgressNames);
-        Assert.Equal("Fortnite 1.1 to 15.00", KnownBuilds.SupportSummary);
+        Assert.Equal("Fortnite 15.10", KnownBuilds.InProgressNames);
+        Assert.Equal("Fortnite 1.1 to 15.00, and support for Fortnite 15.10 is in progress", KnownBuilds.SupportSummary);
 
         var other = KnownBuilds.Create(@"F:\Builds\Other", Unsupported, allowUnsupported: false);
         Assert.Equal(
-            "Core doesn't support Fortnite 3.4 CL-3968866 yet. It supports Fortnite 1.1 to 15.00. Turn on Allow unsupported builds in Settings → Builds to try it.",
+            "Core doesn't support Fortnite 3.4 CL-3968866 yet. It supports Fortnite 1.1 to 15.00, and support for Fortnite 15.10 is in progress. Turn on Allow unsupported builds in Settings → Builds to try it.",
             KnownBuilds.NotSupported(other, allowUnsupported: false));
         Assert.Equal(
-            "Fortnite 3.4 CL-3968866 isn't supported and may not work: Core is only tested on Fortnite 1.1 to 15.00.",
+            "Fortnite 3.4 CL-3968866 isn't supported and may not work: Core is only tested on Fortnite 1.1 to 15.00, and support for Fortnite 15.10 is in progress.",
             KnownBuilds.UnsupportedWarning(other.Name));
     }
 
@@ -351,7 +351,7 @@ public sealed class BuildSupportTests
                 { "Name": "Mine", "Path": "F:\\Builds\\Mine", "Changelist": 14354056, "UseHttpProxy": true, "CoreDefaultsAdded": true,
                   "ClientArguments": "{{ClientArguments}} -log", "ServerArguments": "{{ServerArguments}} -McpRegion=EU",
                   "ClientDlls": [ "Redirect" ], "ServerDlls": [ "Redirect", "Server" ] },
-                { "Name": "Fortnite 15.10 CL-15014719", "Path": "F:\\Builds\\15.10", "Changelist": 15014719 },
+                { "Name": "Fortnite 15.30 CL-15341163", "Path": "F:\\Builds\\15.30", "Changelist": 15341163 },
                 { "Name": "Fortnite Cert CL-3541083", "Path": "F:\\Builds\\1.2", "Changelist": 3541083 }
               ]
             }
