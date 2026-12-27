@@ -1,5 +1,8 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace Core.Launcher.Hosting.Components;
@@ -10,6 +13,9 @@ public sealed record Release(string Tag, DateTimeOffset PublishedAt, IReadOnlyLi
 {
     public ReleaseAsset? Asset(string name) => Assets.FirstOrDefault(asset => asset.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 }
+
+/// <summary>A file of a repository at a commit: its path with forward slashes, git's hash of it (<see cref="GitHubClient.BlobSha"/>) and its size.</summary>
+public sealed record RepositoryFile(string Path, string Sha, long Size);
 
 /// <summary>The few GitHub REST calls the launcher makes, all unauthenticated (60 requests an hour).</summary>
 public sealed class GitHubClient
@@ -62,8 +68,74 @@ public sealed class GitHubClient
         return (branch, (await commitResponse.Content.ReadAsStringAsync(cancellation)).Trim());
     }
 
-    /// <summary>The source archive (zip) of a tag or commit; it holds one top folder named after the repository and commit.</summary>
-    public static string SourceArchiveUrl(string repository, string reference) => $"https://api.github.com/repos/{repository}/zipball/{Uri.EscapeDataString(reference)}";
+    /// <summary>
+    /// The source archive (zip) of a tag or commit; it holds one top folder named after the repository and commit. From
+    /// github.com, not the API's zipball, which counts towards the 60 requests an hour.
+    /// </summary>
+    public static string SourceArchiveUrl(string repository, string reference) => $"https://github.com/{repository}/archive/{Uri.EscapeDataString(reference)}.zip";
+
+    /// <summary>Every file of the repository at a tag or commit, in one request; <see cref="InvalidDataException"/> when GitHub doesn't list them all.</summary>
+    public async Task<IReadOnlyList<RepositoryFile>> FilesAsync(string repository, string reference, CancellationToken cancellation)
+    {
+        using var request = Api($"repos/{repository}/git/trees/{Uri.EscapeDataString(reference)}?recursive=1", "application/vnd.github+json");
+        using var response = await CompressedAsync(request, _answerTimeout, cancellation);
+        await using var content = await ContentAsync(response, cancellation);
+        using var document = await JsonDocument.ParseAsync(content, cancellationToken: cancellation);
+        if (document.RootElement.GetProperty("truncated").GetBoolean())
+        {
+            throw new InvalidDataException("GitHub's list of files is cut short");
+        }
+
+        var files = new List<RepositoryFile>();
+        foreach (var entry in document.RootElement.GetProperty("tree").EnumerateArray())
+        {
+            var path = entry.GetProperty("path").GetString()!;
+            switch (entry.GetProperty("mode").GetString())
+            {
+                case "040000":
+                    break;
+                case "100644" or "100755":
+                    files.Add(new RepositoryFile(path, entry.GetProperty("sha").GetString()!, entry.GetProperty("size").GetInt64()));
+                    break;
+                default:
+                    throw new InvalidDataException($"{path} is a link or a submodule");
+            }
+        }
+
+        return files;
+    }
+
+    /// <summary>A file's content at a tag or commit, refused unless it has the size and hash git lists for it. Not a request the API counts.</summary>
+    public async Task<byte[]> FileAsync(string repository, string reference, RepositoryFile file, CancellationToken cancellation)
+    {
+        var path = string.Join('/', file.Path.Split('/').Select(Uri.EscapeDataString));
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://raw.githubusercontent.com/{repository}/{Uri.EscapeDataString(reference)}/{path}");
+        using var response = await CompressedAsync(request, Downloads.StallTimeout, cancellation);
+        await using var content = await ContentAsync(response, cancellation);
+        var bytes = new byte[file.Size];
+        var read = await content.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false, cancellation);
+        if (read != bytes.Length || await content.ReadAsync(new byte[1], cancellation) != 0 || BlobSha(new MemoryStream(bytes)) != file.Sha)
+        {
+            throw new InvalidDataException($"{file.Path} isn't the file GitHub lists");
+        }
+
+        return bytes;
+    }
+
+    /// <summary>Git's hash of a file: the SHA-1 of "blob", its size and its content.</summary>
+    public static string BlobSha(Stream content)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+        hash.AppendData(Encoding.ASCII.GetBytes($"blob {content.Length}\0"));
+        var buffer = new byte[262144];
+        int read;
+        while ((read = content.Read(buffer)) > 0)
+        {
+            hash.AppendData(buffer, 0, read);
+        }
+
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
 
     public static Release ParseRelease(string json)
     {
@@ -92,6 +164,29 @@ public sealed class GitHubClient
     /// <summary>Downloads a release asset, refusing it unless its size and (when GitHub gives one) SHA-256 match.</summary>
     public Task DownloadAssetAsync(ReleaseAsset asset, string destination, IProgress<string>? progress, CancellationToken cancellation) =>
         Downloads.FileAsync(_http, asset.DownloadUrl, destination, asset.Size, asset.Sha256, progress, cancellation);
+
+    // The game data is JSON, which gzip makes ten times smaller. Asked for here only: a compressed answer has no known length,
+    // which the other downloads show and check.
+    private async Task<HttpResponseMessage> CompressedAsync(HttpRequestMessage request, TimeSpan timeout, CancellationToken cancellation)
+    {
+        request.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("gzip"));
+        var response = await Downloads.AnswerAsync(_http, request, cancellation, timeout);
+        try
+        {
+            return response.EnsureSuccessStatusCode();
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
+    }
+
+    private static async Task<Stream> ContentAsync(HttpResponseMessage response, CancellationToken cancellation)
+    {
+        var content = await response.Content.ReadAsStreamAsync(cancellation);
+        return response.Content.Headers.ContentEncoding.Contains("gzip") ? new GZipStream(content, CompressionMode.Decompress) : content;
+    }
 
     private static HttpRequestMessage Api(string path, string accept)
     {

@@ -328,7 +328,7 @@ Each time it starts, and when you press **Check for updates** (Settings → Abou
 | --- | --- | --- |
 | Core Launcher | [this repository's latest release](https://github.com/PongooDev/Core-Launcher/releases/latest) | release size and SHA-256 |
 | Core DLLs | [Core V2's latest release](https://github.com/PongooDev/CoreV2/releases/latest) | release size and SHA-256 |
-| Core-Backend | Core-Backend's latest release, or its main branch until it has one | |
+| Core-Backend | Core-Backend's latest release, or its main branch until it has one | an update downloads only the changed files, each checked by size and git hash |
 | Server assets pak (and its sig) | [Core-ServerAssets](https://github.com/PongooDev/Core-ServerAssets)' manifest, before a build's first server starts | the manifest's size and SHA-256 |
 | Node.js | the newest LTS on [nodejs.org](https://nodejs.org) (installed once) | nodejs.org's `SHASUMS256.txt` |
 

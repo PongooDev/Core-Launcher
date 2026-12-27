@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 
 namespace Core.Launcher.Hosting.Components;
@@ -287,21 +288,16 @@ public static class Downloads
             top = "";
         }
 
-        var root = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
-        foreach (var entry in archive.Entries)
+        var targets = new List<(int Entry, string Path)>();
+        for (var index = 0; index < names.Count; ++index)
         {
-            var relative = entry.FullName.Replace('\\', '/')[top.Length..];
+            var relative = names[index][top.Length..];
             if (relative.Length == 0)
             {
                 continue;
             }
 
-            var target = Path.GetFullPath(Path.Combine(root, relative));
-            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidDataException($"{entry.FullName} points outside the archive");
-            }
-
+            var target = PathInside(destination, relative);
             if (relative.EndsWith('/'))
             {
                 Directory.CreateDirectory(target);
@@ -309,8 +305,34 @@ public static class Downloads
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            entry.ExtractToFile(target, true);
+            targets.Add((index, target));
         }
+
+        // A ZipArchive reads one entry at a time, so each thread opens the zip for itself.
+        try
+        {
+            Parallel.ForEach(targets, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount) },
+                () => ZipFile.OpenRead(zip),
+                (target, _, reader) =>
+                {
+                    reader.Entries[target.Entry].ExtractToFile(target.Path, true);
+                    return reader;
+                },
+                reader => reader.Dispose());
+        }
+        catch (AggregateException exception)
+        {
+            // As it was thrown: a full disk is told from other failures by it.
+            ExceptionDispatchInfo.Throw(exception.InnerExceptions[0]);
+        }
+    }
+
+    /// <summary>The full path of <paramref name="relative"/> in <paramref name="folder"/>, refusing one that leaves it.</summary>
+    public static string PathInside(string folder, string relative)
+    {
+        var root = Path.GetFullPath(folder) + Path.DirectorySeparatorChar;
+        var path = Path.GetFullPath(Path.Combine(root, relative));
+        return path.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? path : throw new InvalidDataException($"{relative} points outside its folder");
     }
 
     private static string Megabytes(long bytes) => (bytes / 1048576.0).ToString("0.0");

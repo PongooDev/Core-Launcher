@@ -197,7 +197,7 @@ public sealed class ComponentsTests
             ["https://api.github.com/repos/PongooDev/Core-Backend/releases/latest"] = Json(Release("v1.0.0")),
         }), null!, _ => { });
         var version = await released.LatestAsync("PongooDev/Core-Backend", TestContext.Current.CancellationToken);
-        Assert.Equal(("v1.0.0", "https://api.github.com/repos/PongooDev/Core-Backend/zipball/v1.0.0"), (version.Id, version.ArchiveUrl));
+        Assert.Equal(("v1.0.0", "https://github.com/PongooDev/Core-Backend/archive/v1.0.0.zip"), (version.Id, version.ArchiveUrl));
 
         var unreleased = new BackendPackage(new LauncherPaths("unused"), Github(new Routes
         {
@@ -205,7 +205,7 @@ public sealed class ComponentsTests
             ["https://api.github.com/repos/PongooDev/Core-Backend/commits/main"] = Text("12bd0461bcb4d79a4e20496b2eec40495b383e97"),
         }), null!, _ => { });
         version = await unreleased.LatestAsync("PongooDev/Core-Backend", TestContext.Current.CancellationToken);
-        Assert.Equal(("main-12bd046", "https://api.github.com/repos/PongooDev/Core-Backend/zipball/12bd0461bcb4d79a4e20496b2eec40495b383e97"), (version.Id, version.ArchiveUrl));
+        Assert.Equal(("main-12bd046", "https://github.com/PongooDev/Core-Backend/archive/12bd0461bcb4d79a4e20496b2eec40495b383e97.zip"), (version.Id, version.ArchiveUrl));
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public sealed class ComponentsTests
             ["https://nodejs.org/dist/v24.22.0/SHASUMS256.txt"] = Text($"{Convert.ToHexStringLower(SHA256.HashData(nodeZip))}  node-v24.22.0-win-x64.zip\n"),
             ["https://nodejs.org/dist/v24.22.0/node-v24.22.0-win-x64.zip"] = Bytes(nodeZip),
             ["https://api.github.com/repos/PongooDev/Core-Backend/releases/latest"] = Json(Release("v1.0.0")),
-            ["https://api.github.com/repos/PongooDev/Core-Backend/zipball/v1.0.0"] = Bytes(backendZip),
+            ["https://github.com/PongooDev/Core-Backend/archive/v1.0.0.zip"] = Bytes(backendZip),
         };
         var github = Github(routes);
         var node = new NodeRuntime(paths, github.Http, _ => { });
@@ -242,7 +242,7 @@ public sealed class ComponentsTests
         Assert.NotNull(await package.UpdateAsync("PongooDev/Core-Backend", null, TestContext.Current.CancellationToken, repair: true));
         Assert.Equal("main", File.ReadAllText(Path.Combine(installed.Folder, "src", "main.js")));
 
-        routes.Remove("https://api.github.com/repos/PongooDev/Core-Backend/zipball/v1.0.0");
+        routes.Remove("https://github.com/PongooDev/Core-Backend/archive/v1.0.0.zip");
         Assert.Null(await package.UpdateAsync("PongooDev/Core-Backend", null, TestContext.Current.CancellationToken));
     }
 
@@ -319,12 +319,12 @@ public sealed class ComponentsTests
         File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), Path.Combine(runtime, "node.exe"));
         File.WriteAllText(Path.Combine(paths.Runtime, "node.json"), """{"Version":"v24.22.0","Folder":"node"}""");
         byte[] Backend(string name, bool dependencies) => File.ReadAllBytes(Zip(folder.Combine(name + ".zip"),
-            [("core/src/main.js", name), ("core/package.json", "{}"), .. dependencies ? new[] { ("core/node_modules/a.js", "a") } : []]));
+            [("core/src/main.js", name), ("core/package.json", dependencies ? "{}" : "{ }"), .. dependencies ? new[] { ("core/node_modules/a.js", "a") } : []]));
         var github = Github(new Routes
         {
-            ["https://api.github.com/repos/o/r/zipball/v1"] = Bytes(Backend("v1", true)),
-            ["https://api.github.com/repos/o/r/zipball/v2"] = Bytes(Backend("v2", false)),
-            ["https://api.github.com/repos/o/r/zipball/v3"] = Bytes(Backend("v3", true)),
+            ["https://github.com/o/r/archive/v1.zip"] = Bytes(Backend("v1", true)),
+            ["https://github.com/o/r/archive/v2.zip"] = Bytes(Backend("v2", false)),
+            ["https://github.com/o/r/archive/v3.zip"] = Bytes(Backend("v3", true)),
         });
         var package = new BackendPackage(paths, github, new NodeRuntime(paths, github.Http, _ => { }), _ => { });
         BackendVersion Version(string tag) => new(tag, GitHubClient.SourceArchiveUrl("o/r", tag), tag);

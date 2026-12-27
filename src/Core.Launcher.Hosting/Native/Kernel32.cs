@@ -289,6 +289,10 @@ internal static partial class Kernel32
     public static partial SafeKernelHandle CreateFile(string lpFileName, uint dwDesiredAccess, uint dwShareMode, nint lpSecurityAttributes,
         uint dwCreationDisposition, uint dwFlagsAndAttributes, nint hTemplateFile);
 
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateHardLinkW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool CreateHardLink(string lpFileName, string lpExistingFileName, nint lpSecurityAttributes);
+
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetConsoleMode(SafeKernelHandle hConsoleHandle, out uint lpMode);

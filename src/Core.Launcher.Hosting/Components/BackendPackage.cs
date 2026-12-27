@@ -6,13 +6,15 @@ using Core.Launcher.Hosting.Native;
 namespace Core.Launcher.Hosting.Components;
 
 /// <summary>A Core-Backend version to install: a release tag, or the default branch's head while the repository has no release.</summary>
-public sealed record BackendVersion(string Id, string ArchiveUrl, string Description);
+/// <param name="Repository">With <paramref name="Reference"/> (a tag or commit), where its files are listed one by one; null when only the archive is known.</param>
+public sealed record BackendVersion(string Id, string ArchiveUrl, string Description, string? Repository = null, string? Reference = null);
 
 public sealed record InstalledBackend(string Id, string Folder);
 
 /// <summary>
 /// The Core-Backend the launcher installs and updates for players: the source of its latest release (or its default
-/// branch while it has none), with its production dependencies installed by npm ci from package-lock.json.
+/// branch while it has none), with its production dependencies installed by npm ci from package-lock.json. An update takes
+/// what didn't change from the installed version (<see cref="BackendFiles"/>).
 /// </summary>
 public sealed class BackendPackage
 {
@@ -38,7 +40,12 @@ public sealed class BackendPackage
         _log = log;
     }
 
+    /// <summary>Replaces npm ci (tests): node.exe, the version's folder.</summary>
+    internal Func<string, string, CancellationToken, Task>? DependencyInstaller { get; init; }
+
     private string MarkerPath => Path.Combine(_paths.Backend, "installed.json");
+
+    private string FilesPath => Path.Combine(_paths.Backend, "installed-files.json");
 
     /// <summary>The installed version, or null when there is none (or its folder is incomplete).</summary>
     public InstalledBackend? Installed
@@ -67,12 +74,12 @@ public sealed class BackendPackage
     {
         if (await _github.LatestReleaseAsync(repository, cancellation) is { } release)
         {
-            return new BackendVersion(release.Tag, GitHubClient.SourceArchiveUrl(repository, release.Tag), $"release {release.Tag}");
+            return new BackendVersion(release.Tag, GitHubClient.SourceArchiveUrl(repository, release.Tag), $"release {release.Tag}", repository, release.Tag);
         }
 
         var (branch, commit) = await _github.DefaultBranchHeadAsync(repository, cancellation);
         var id = $"{branch}-{commit[..7]}";
-        return new BackendVersion(id, GitHubClient.SourceArchiveUrl(repository, commit), $"{branch} at {commit[..7]} (no release yet)");
+        return new BackendVersion(id, GitHubClient.SourceArchiveUrl(repository, commit), $"{branch} at {commit[..7]} (no release yet)", repository, commit);
     }
 
     /// <summary>Installs the latest version unless it is the installed one. Returns the newly installed version, or null.</summary>
@@ -87,10 +94,11 @@ public sealed class BackendPackage
             return null;
         }
 
-        return await InstallAsync(latest, progress, cancellation);
+        return await InstallAsync(latest, progress, cancellation, repair);
     }
 
-    public async Task<InstalledBackend> InstallAsync(BackendVersion version, IProgress<string>? progress, CancellationToken cancellation)
+    /// <param name="repair">Take nothing from the installed version: its files are damaged.</param>
+    public async Task<InstalledBackend> InstallAsync(BackendVersion version, IProgress<string>? progress, CancellationToken cancellation, bool repair = false)
     {
         var folder = Path.Combine(_paths.BackendVersions, SafeName(version.Id));
         if (Directory.Exists(folder) && HoldsData(folder))
@@ -104,7 +112,7 @@ public sealed class BackendPackage
         DeleteFolder(staging);
         try
         {
-            return await InstallAsync(version, node, folder, staging, archive, progress, cancellation);
+            return await InstallAsync(version, node, folder, staging, archive, repair ? null : Installed, progress, cancellation);
         }
         finally
         {
@@ -114,42 +122,79 @@ public sealed class BackendPackage
         }
     }
 
-    private async Task<InstalledBackend> InstallAsync(BackendVersion version, string node, string folder, string staging, string archive, IProgress<string>? progress, CancellationToken cancellation)
+    private async Task<InstalledBackend> InstallAsync(BackendVersion version, string node, string folder, string staging, string archive, InstalledBackend? from, IProgress<string>? progress, CancellationToken cancellation)
     {
-        _log($"Installing Core-Backend {version.Description} from {version.ArchiveUrl}");
-        await Downloads.FileAsync(_github.Http, version.ArchiveUrl, archive, null, null,
-            progress is null ? null : new Progress<string>(text => progress.Report($"Downloading Core-Backend {version.Id}: {text}")), cancellation);
-        progress?.Report($"Unpacking Core-Backend {version.Id}");
-        await Task.Run(() => Downloads.ExtractWithoutTopFolder(archive, staging), cancellation);
-        DeleteFile(archive);
+        var known = from is null ? null : InstalledBackendFiles.Read(FilesPath, from.Folder);
+        var files = from is null ? null : await ChangedFilesAsync(version, from, known, staging, progress, cancellation);
+        if (files is null)
+        {
+            _log($"Installing Core-Backend {version.Description} from {version.ArchiveUrl}");
+            await Downloads.FileAsync(_github.Http, version.ArchiveUrl, archive, null, null,
+                progress is null ? null : new Progress<string>(text => progress.Report($"Downloading Core-Backend {version.Id}: {text}")), cancellation);
+            progress?.Report($"Unpacking Core-Backend {version.Id}");
+            await Task.Run(() => Downloads.ExtractWithoutTopFolder(archive, staging), cancellation);
+            DeleteFile(archive);
+        }
 
         if (!File.Exists(Path.Combine(staging, "src", "main.js")) || !File.Exists(Path.Combine(staging, "package.json")))
         {
             throw new InvalidDataException($"Core-Backend {version.Id} has no src\\main.js or package.json");
         }
 
-        if (!Directory.Exists(Path.Combine(staging, "node_modules")))
+        var dependencies = BackendFiles.DependenciesOf(staging, _node.Version);
+        if (!Directory.Exists(Path.Combine(staging, "node_modules"))
+            && !(known?.Dependencies == dependencies && await BackendFiles.TakeModulesAsync(known, from!.Folder, staging, cancellation)))
         {
             progress?.Report("Installing Core-Backend's dependencies (npm ci)");
-            await InstallDependenciesAsync(node, staging, cancellation);
+            await (DependencyInstaller ?? InstallDependenciesAsync)(node, staging, cancellation);
         }
 
         // The installed version stays until the marker names the new one, so a full disk or a kill up to there changes nothing.
         SetAside(folder);
         await Downloads.MoveFolderAsync(staging, folder, cancellation);
 
+        // Before the marker: without the marker naming its folder, the list isn't used.
+        await WriteAsync(FilesPath, new InstalledBackendFiles(Path.GetFileName(folder), dependencies, files ?? [], BackendFiles.ModulesOf(folder)), cancellation);
         var installed = new InstalledBackend(version.Id, folder);
-        var marker = MarkerPath + ".tmp";
-        await using (var file = new FileStream(marker, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            await file.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(new Marker(version.Id, Path.GetFileName(folder))), cancellation);
-            file.Flush(flushToDisk: true);
-        }
-
-        File.Move(marker, MarkerPath, true);
+        await WriteAsync(MarkerPath, new Marker(version.Id, Path.GetFileName(folder)), cancellation);
         _log($"Core-Backend {version.Id} installed");
         RemoveOldVersions(folder);
         return installed;
+    }
+
+    /// <summary>
+    /// Puts the version together from the installed one and the files that changed. Null when it can't: then all of it is
+    /// downloaded, which is always right.
+    /// </summary>
+    private async Task<IReadOnlyList<BackendFile>?> ChangedFilesAsync(BackendVersion version, InstalledBackend from, InstalledBackendFiles? known, string staging, IProgress<string>? progress, CancellationToken cancellation)
+    {
+        if (version is not { Repository: { } repository, Reference: { } reference })
+        {
+            return null;
+        }
+
+        try
+        {
+            return await BackendFiles.UpdateAsync(_github, repository, reference, from, known, staging, progress, _log, cancellation);
+        }
+        catch (Exception exception) when (!cancellation.IsCancellationRequested && !Explain.IsDiskFull(exception))
+        {
+            _log($"Can't update Core-Backend {from.Id} to {version.Id} by its changed files, so all of it is downloaded: {exception.Message}");
+            DeleteFolder(staging);
+            return null;
+        }
+    }
+
+    private static async Task WriteAsync<T>(string path, T value, CancellationToken cancellation)
+    {
+        var temporary = path + ".tmp";
+        await using (var file = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            await file.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(value), cancellation);
+            file.Flush(flushToDisk: true);
+        }
+
+        File.Move(temporary, path, true);
     }
 
     private async Task InstallDependenciesAsync(string node, string folder, CancellationToken cancellation)
