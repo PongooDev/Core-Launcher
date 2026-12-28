@@ -72,6 +72,149 @@ public sealed class ServerPoolTests
         Assert.Equal(2, _starter.Started.Count);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASlowServerThatStillMovesGetsMoreTime(bool byLog)
+    {
+        using var pool = Pool(instances: 1);
+        var server = _starter.Started[0];
+        void Move()
+        {
+            if (byLog)
+            {
+                server.LogLines++;
+            }
+            else
+            {
+                server.ProcessorTime += TimeSpan.FromMilliseconds(100);
+            }
+
+            Advance(pool, 1);
+        }
+
+        for (var second = 0; second < 599; ++second)
+        {
+            Move();
+        }
+
+        Assert.False(server.Terminated);
+        Assert.Equal("still starting, this PC is slow, 599 s", pool.Slots[0].Note);
+        Move();
+        Assert.True(server.Terminated);
+        pool.Tick();
+        Assert.Contains("it wasn't ready after 600 s", pool.Slots[0].Note);
+    }
+
+    [Fact]
+    public void ASlowServerThatStandsStillIsRestarted()
+    {
+        using var pool = Pool(instances: 1);
+        var server = _starter.Started[0];
+        for (var second = 0; second < 300; ++second)
+        {
+            server.LogLines++;
+            Advance(pool, 1);
+        }
+
+        Advance(pool, 29);
+        Assert.False(server.Terminated);
+        Advance(pool, 1);
+        Assert.True(server.Terminated);
+    }
+
+    [Theory]
+    [InlineData(60)]
+    [InlineData(400)]
+    public void AHostsOwnReadyTimeoutIsKept(int seconds)
+    {
+        using var pool = Pool(instances: 1, readyTimeoutSeconds: seconds);
+        var server = _starter.Started[0];
+        for (var second = 0; second < seconds; ++second)
+        {
+            Assert.False(server.Terminated);
+            server.LogLines++;
+            Advance(pool, 1);
+        }
+
+        Assert.True(server.Terminated);
+    }
+
+    [Fact]
+    public void AServerWithoutALogIsStoppedAndTriedAgainNowAndThen()
+    {
+        _starter.Sessions = SessionCheck.Pending;
+        using var pool = Pool(instances: 1);
+        Advance(pool, 60);
+        _starter.Started[0].LogProblem = "no log in this folder";
+        Advance(pool, 1);
+        Assert.Equal("no log in this folder", pool.Slots[0].Note);
+
+        // Its ready timeout and the wait for its session both have to pass: it may run well.
+        Advance(pool, 298);
+        Assert.False(_starter.Started[0].Terminated);
+        Advance(pool, 1);
+        Assert.True(_starter.Started[0].Terminated);
+
+        pool.Tick();
+        Assert.True(pool.Slots[0].Held);
+        // The fake clock is in UTC: started at 12:00, stopped after 6 minutes.
+        Assert.Equal("no log in this folder. Trying again at 12:21", pool.Slots[0].Note);
+        Advance(pool, 899);
+        Assert.Single(_starter.Started);
+        Advance(pool, 1);
+        Assert.Equal(2, _starter.Started.Count);
+        Assert.False(pool.Slots[0].Held);
+
+        // From the second stop in a row on it waits half an hour.
+        _starter.Started[1].LogProblem = "no log in this folder";
+        Advance(pool, 360);
+        pool.Tick();
+        Advance(pool, 1799);
+        Assert.Equal(2, _starter.Started.Count);
+        Assert.True(pool.Slots[0].Held);
+        Advance(pool, 1);
+        Assert.Equal(3, _starter.Started.Count);
+
+        _starter.Started[2].LogProblem = "no log in this folder";
+        Advance(pool, 360);
+        pool.Tick();
+        pool.Restart(1);
+        Assert.Equal(4, _starter.Started.Count);
+        Assert.False(pool.Slots[0].Held);
+    }
+
+    [Fact]
+    public void AHeldServerStartsAgainOnceItsBuildIsElsewhere()
+    {
+        _starter.Sessions = SessionCheck.Pending;
+        using var pool = Pool(instances: 2);
+        _starter.Started[0].LogProblem = "no log in this folder";
+        Advance(pool, 360);
+        pool.Tick();
+        Assert.Equal([1, 2], _starter.Started.Select(server => server.Instance)); // the one behind it isn't held back
+
+        _starter.Started[1].SetReady();
+        _starter.Sessions = SessionCheck.Listed;
+        _starter.Folder = @"C:\Games\15.00";
+        pool.Tick();
+        Assert.Equal([1, 2, 1], _starter.Started.Select(server => server.Instance));
+    }
+
+    [Fact]
+    public void AServerWithoutALogIsReadyOnceItsSessionIsListed()
+    {
+        _starter.Sessions = SessionCheck.Pending;
+        using var pool = Pool(instances: 1);
+        _starter.Started[0].LogProblem = "no log in this folder";
+        Advance(pool, 200);
+        _starter.Sessions = SessionCheck.Listed;
+        pool.Tick();
+        Assert.Equal(ServerState.Ready, pool.Slots[0].State);
+        Advance(pool, 3600);
+        Assert.False(_starter.Started[0].Terminated);
+    }
+
     [Fact]
     public void ZeroReadyTimeoutWaitsForever()
     {
@@ -471,6 +614,10 @@ public sealed class ServerPoolTests
 
         public string? FailureHint(int instance) => Hint;
 
+        public string? Folder { get; set; } = @"C:\Documents\15.00";
+
+        public string? BuildFolder(int instance) => Folder;
+
         public string? Blocker() => Blocked;
 
         public IServerInstance Start(int instance)
@@ -494,6 +641,12 @@ public sealed class ServerPoolTests
         public int Instance { get; } = instance;
 
         public int Id { get; } = id;
+
+        public string? LogProblem { get; set; }
+
+        public long LogLines { get; set; }
+
+        public TimeSpan ProcessorTime { get; set; }
 
         public bool Terminated { get; private set; }
 

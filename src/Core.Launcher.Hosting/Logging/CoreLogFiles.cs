@@ -32,6 +32,13 @@ public static partial class CoreLogFiles
     private static partial Regex Timestamp();
 
     /// <summary>
+    /// What to say when Core is loaded in the game but its log isn't there, though <see cref="WriteProblem"/> found nothing.
+    /// Why isn't known: in CoreV2 #1252 neither DLL's log came at any start, until the PC was restarted.
+    /// </summary>
+    public static string NotWritten(string buildDirectory) =>
+        $@"The server started, but Core hasn't written its log in {buildDirectory}, so the launcher can't see when it is ready. Restart the PC. If that doesn't help, look in your antivirus' history for something it blocked, then try the build in a folder outside Documents and OneDrive, such as C:\Games";
+
+    /// <summary>
     /// Why a Core DLL can't write its log into <paramref name="buildDirectory"/>, or null when it can. Core goes on without
     /// a log then, and the launcher, which waits for the server's "Server ready" line in it, stopped and restarted a server
     /// that was fine for as long as it ran. Tries it with a file named like a log, gone again as it is closed.
@@ -48,7 +55,7 @@ public static partial class CoreLogFiles
         }
         catch (UnauthorizedAccessException)
         {
-            return $"Windows doesn't let Core write its log into {buildDirectory}, and a server can't run without it. Move the build to a folder of your own (not Program Files), or allow it in your antivirus or Controlled folder access";
+            return $"Windows doesn't let Core write its log into {buildDirectory}, and a server can't run without it. Move the build to a folder of your own (not Documents, Desktop, OneDrive or Program Files), or allow it in your antivirus or Controlled folder access";
         }
         catch (IOException exception) when (Explain.IsDiskFull(exception))
         {

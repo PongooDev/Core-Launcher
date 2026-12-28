@@ -662,7 +662,7 @@ public sealed partial class MainViewModel : ObservableObject
         AssetsPercent = assets.Percent;
         AssetsIndeterminate = !assets.HasFraction && assets.Active;
         var ready = slots.Count(slot => slot.State == ServerState.Ready);
-        CanRestartServers = slots.Any(slot => slot.ProcessId is not null);
+        CanRestartServers = slots.Any(slot => slot.ProcessId is not null || slot.Held);
         ServersSummary = _host.Servers.Enabled ? $"{ready} / {slots.Count} ready" : "Off";
         ServersDetail = !_host.Servers.Enabled ? "Turn it on in Servers"
             : refusal is not null ? $"Refused by {_host.BackendDescription}: this PC's IP isn't one of its Trusted Hosting IPs"
@@ -1422,7 +1422,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void RestartServers()
     {
-        foreach (var slot in _host.Servers.Slots.Where(slot => slot.ProcessId is not null))
+        foreach (var slot in _host.Servers.Slots.Where(slot => slot.ProcessId is not null || slot.Held))
         {
             _host.Servers.Restart(slot.Instance);
         }
@@ -1954,6 +1954,7 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
             ServerState.Starting => ("Booting", MainViewModel.Brush("BusyBrush")),
             ServerState.Registering => ("Registering", MainViewModel.Brush("BusyBrush")),
             ServerState.Stopping => ("Stopping", MainViewModel.Brush("BusyBrush")),
+            _ when slot.Held => ("Stopped", MainViewModel.Brush("BadBrush")),
             _ => ("Waiting", MainViewModel.Brush("IdleBrush")),
         };
         Booting = slot.State is ServerState.Starting or ServerState.Registering;
@@ -1984,7 +1985,7 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
         }
 
         Details = string.Join(" · ", parts);
-        CanRestart = slot.ProcessId is not null && slot.State != ServerState.Stopping;
+        CanRestart = slot.Held || (slot.ProcessId is not null && slot.State != ServerState.Stopping);
     }
 
     [RelayCommand]

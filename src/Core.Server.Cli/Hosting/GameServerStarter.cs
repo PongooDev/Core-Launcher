@@ -109,6 +109,8 @@ public sealed class GameServerStarter : IServerStarter
 
     public string? FailureHint(int instance) => BootRoom.LowMemory(PcResources.Read(0)) ?? BuildCheck.Problem(_build);
 
+    public string? BuildFolder(int instance) => _build.Path;
+
     public IServerInstance Start(int instance)
     {
         var battleRoyale = HostsBattleRoyale(instance);

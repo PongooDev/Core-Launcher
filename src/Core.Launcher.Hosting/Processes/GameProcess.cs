@@ -218,6 +218,10 @@ public sealed class GameProcess : IDisposable
 
     public IReadOnlyList<int> UdpPorts() => UdpTable.PortsOwnedBy(Id);
 
+    /// <summary>The processor time it has used so far; zero when Windows doesn't say.</summary>
+    public TimeSpan ProcessorTime =>
+        Kernel32.GetProcessTimes(_process, out _, out _, out var kernel, out var user) ? TimeSpan.FromTicks(kernel + user) : TimeSpan.Zero;
+
     public void Terminate()
     {
         if (!Exited.IsCompleted)

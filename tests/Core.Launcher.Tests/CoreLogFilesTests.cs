@@ -1,5 +1,10 @@
 using System.Text;
+using Core.Launcher.Hosting;
+using Core.Launcher.Hosting.Dlls;
 using Core.Launcher.Hosting.Logging;
+using Core.Launcher.Hosting.Native;
+using Core.Launcher.Hosting.Processes;
+using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher.Tests;
 
@@ -156,5 +161,52 @@ public sealed class CoreLogFilesTests
         channel.ReplaceSources(first, [new LogSource("", "moved a")]);
 
         Assert.Same(second, channel.Sources);
+    }
+
+    [Fact]
+    public async Task AServerWhoseLogNeverComesSaysSoAndOneThatHasItDoesNot()
+    {
+        using var folder = new TempFolder();
+        using var job = new JobObject();
+        var dll = Path.Combine(Environment.SystemDirectory, "msftedit.dll");
+        var build = new BuildSettings { Path = folder.Path, Executable = "Game.exe" };
+        var directory = Path.GetDirectoryName(build.ExecutablePath)!;
+        Directory.CreateDirectory(directory);
+        var log = new LogChannel("Launcher");
+
+        RunningGame Run()
+        {
+            var process = GameProcess.Start(new GameLaunch(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c ping -n 30 127.0.0.1 >nul", [dll], true), job);
+            return new RunningGame(new GameStart("Server 1", build, [DllRole.Server], "", true, new LogChannel("Server 1")), process, [(DllRole.Server, dll)],
+                new LauncherPaths(folder.Combine("Data")), log, TimeSpan.FromSeconds(2));
+        }
+
+        async Task Until(Func<bool> condition)
+        {
+            for (var wait = 0; wait < 150 && !condition(); ++wait)
+            {
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+            }
+
+            Assert.True(condition());
+        }
+
+        using (var silent = Run())
+        {
+            await Until(() => silent.LogProblem is not null);
+            Assert.Contains(directory, silent.LogProblem);
+            Assert.Single(log.Snapshot(), line => line.Contains("Core hasn't written its log", StringComparison.Ordinal));
+            silent.Terminate();
+            await silent.Finished;
+        }
+
+        using var writing = Run();
+        File.WriteAllText(Path.Combine(directory, CoreDlls.LogFileName(DllRole.Server, writing.Id)), "Core V2 starting\n");
+        await Until(() => writing.LogLines == 1);
+        await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+        Assert.Null(writing.LogProblem);
+        Assert.True(writing.ProcessorTime > TimeSpan.Zero);
+        writing.Terminate();
+        await writing.Finished;
     }
 }

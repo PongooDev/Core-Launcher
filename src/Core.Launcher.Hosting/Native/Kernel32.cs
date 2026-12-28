@@ -148,6 +148,11 @@ internal static partial class Kernel32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetExitCodeProcess(SafeProcessHandle hProcess, out uint lpExitCode);
 
+    /// <summary>Times in 100 ns, as <see cref="TimeSpan"/> ticks.</summary>
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetProcessTimes(SafeProcessHandle hProcess, out long creation, out long exit, out long kernel, out long user);
+
     [LibraryImport("kernel32.dll", SetLastError = true)]
     public static partial uint WaitForSingleObject(SafeProcessHandle hHandle, uint dwMilliseconds);
 

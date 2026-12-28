@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Launcher.Hosting.Logging;
 
 namespace Core.Launcher.Hosting.Servers;
@@ -12,6 +13,17 @@ public interface IServerInstance : IDisposable
 
     /// <summary>Completes after exit, once the instance's logs are read to the end.</summary>
     Task Finished { get; }
+
+    /// <summary>
+    /// What to say when the server's log, which <see cref="Ready"/> comes from, is missing, or null. The server itself may
+    /// run well (CoreV2 #1252).
+    /// </summary>
+    string? LogProblem => null;
+
+    /// <summary>The lines its logs have so far: with <see cref="ProcessorTime"/>, whether a slow start still moves.</summary>
+    long LogLines => 0;
+
+    TimeSpan ProcessorTime => TimeSpan.Zero;
 
     void Terminate();
 
@@ -43,6 +55,9 @@ public interface IServerStarter
     /// </summary>
     string? FailureHint(int instance) => null;
 
+    /// <summary>The folder of the build the server in slot <paramref name="instance"/> runs, or null when that isn't known.</summary>
+    string? BuildFolder(int instance) => null;
+
     /// <summary>
     /// Whether the backend lists the matchmaking session of the server started at <paramref name="startedAt"/> in this
     /// slot (it may use the UDP <paramref name="ports"/> it bound). Must not block: the pool asks every tick.
@@ -61,16 +76,21 @@ public enum ServerState
     Stopping,
 }
 
-public sealed record ServerSlotView(int Instance, ServerState State, int? ProcessId, DateTimeOffset? Since, int Restarts, IReadOnlyList<int> Ports, string Note);
+/// <param name="Held">Stopped for its missing log: it waits long for its next start, unless the player restarts it or its build is in another folder.</param>
+public sealed record ServerSlotView(int Instance, ServerState State, int? ProcessId, DateTimeOffset? Since, int Restarts, IReadOnlyList<int> Ports, string Note, bool Held = false);
 
 /// <summary>
 /// Keeps <see cref="Instances"/> servers running while hosting is on: they boot together as far as the PC has room for it
 /// (<see cref="IServerStarter.BootBeside"/>), otherwise the next one boots once the others are ready. A server that hasn't
-/// logged "Server ready" within the ready timeout is restarted, and every exit is restarted after a backoff; after a
+/// logged "Server ready" within the ready timeout is restarted (with the default timeout only once it stands still, or
+/// after <see cref="SlowReadyTimeout"/>: a busy PC took over 350 s for a healthy 15.00 server), and every exit is restarted after a backoff; after a
 /// failed start a server boots only while no other does, so it can't take the others' share again and again. After
 /// "Server ready" (it has bound its UDP port) a server still has to log in and register its matchmaking session before
 /// clients can find it, so it only counts as ready once the backend lists that session; a backend without a session
-/// listing, or one that doesn't list it within <see cref="SessionTimeout"/>, counts it ready anyway.
+/// listing, or one that doesn't list it within <see cref="SessionTimeout"/>, counts it ready anyway. A server
+/// whose log is missing is ready once its session is listed; without one it is stopped and tried again after
+/// <see cref="FirstLogRetry"/>, then every <see cref="LogRetry"/>: most likely the next start ends the same way, but what is
+/// in the way may pass by itself, and nobody may be watching.
 /// </summary>
 public sealed class ServerPool : IDisposable
 {
@@ -79,6 +99,24 @@ public sealed class ServerPool : IDisposable
 
     /// <summary>How long after "Server ready" to wait for the server's matchmaking session (it usually takes 35–75 s).</summary>
     public static readonly TimeSpan SessionTimeout = TimeSpan.FromSeconds(180);
+
+    /// <summary>The ready timeout nobody chose. Any other is the host's own and is kept to the second.</summary>
+    public static readonly TimeSpan DefaultReadyTimeout = TimeSpan.FromSeconds(180);
+
+    /// <summary>How long a start may take under <see cref="DefaultReadyTimeout"/> while the server still moves.</summary>
+    public static readonly TimeSpan SlowReadyTimeout = TimeSpan.FromMinutes(10);
+
+    /// <summary>A booting server without a new log line and without <see cref="LeastWork"/> for this long stands still.</summary>
+    private static readonly TimeSpan StillTime = TimeSpan.FromSeconds(30);
+
+    /// <summary>The processor time that counts as work: a hung process still uses a little.</summary>
+    private static readonly TimeSpan LeastWork = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long a server stopped for its missing log waits the first time.</summary>
+    public static readonly TimeSpan FirstLogRetry = TimeSpan.FromMinutes(15);
+
+    /// <summary>How long it waits after every further such stop in a row.</summary>
+    public static readonly TimeSpan LogRetry = TimeSpan.FromMinutes(30);
 
     private readonly IServerStarter _starter;
     private readonly LogChannel _log;
@@ -152,7 +190,7 @@ public sealed class ServerPool : IDisposable
         }
     }
 
-    /// <summary>Stops a server on purpose; it starts again right away, without counting as a failure.</summary>
+    /// <summary>Stops a server on purpose; it starts again right away, without counting as a failure. A held one starts too.</summary>
     public void Restart(int instance)
     {
         lock (_gate)
@@ -161,6 +199,11 @@ public sealed class ServerPool : IDisposable
             {
                 _log.Write($"Server {instance}: restart requested");
                 slot.Stop(StopReason.Restart);
+            }
+            else if (_slots.FirstOrDefault(slot => slot.Instance == instance) is { Held: true } held)
+            {
+                _log.Write($"Server {instance}: restart requested");
+                held.Release(_time.GetUtcNow());
             }
         }
 
@@ -250,6 +293,12 @@ public sealed class ServerPool : IDisposable
 
         _slots.RemoveAll(slot => slot.Removed);
 
+        foreach (var slot in _slots.Where(slot => slot.Held && _starter.BuildFolder(slot.Instance) != slot.BuildFolder))
+        {
+            slot.Release(now);
+            changed = true;
+        }
+
         var booting = _slots.Where(slot => slot.Booting).ToList();
         var due = _slots.Where(slot => slot.Server is null && !slot.Removing && slot.NextStart <= now).ToList();
         var noRoom = booting.Count > 0 && due.Count > 0 ? _starter.BootBeside(booting.Count) : null;
@@ -260,7 +309,7 @@ public sealed class ServerPool : IDisposable
         string? firstBlocker = null;
         foreach (var slot in due)
         {
-            if (booting.Count > 0 && (slot.Failures > 0 ? "its last start failed, so it starts alone" : noRoom) is { } alone)
+            if (booting.Count > 0 && (slot.Failures > 0 || slot.LogStops > 0 ? "its last start failed, so it starts alone" : noRoom) is { } alone)
             {
                 changed |= slot.SetNote($"waiting for {Names(booting.Select(other => other.Instance))} to be ready: {alone}");
                 continue;
@@ -283,7 +332,7 @@ public sealed class ServerPool : IDisposable
             }
         }
 
-        foreach (var slot in _slots.Where(slot => slot.Server is null && slot != next && (slot.NextStart > now || next is not null && slot.Instance > next.Instance)))
+        foreach (var slot in _slots.Where(slot => slot.Server is null && !(slot.Held && slot.NextStart > now) && slot != next && (slot.NextStart > now || next is not null && slot.Instance > next.Instance)))
         {
             // The slots behind the one starting now are looked at again a tick later.
             changed |= slot.SetNote(slot.NextStart > now ? $"next start in {(slot.NextStart - now).TotalSeconds:0} s{(slot.Problem is { } problem ? $": {problem}" : "")}" : "waiting for its turn");
@@ -296,6 +345,7 @@ public sealed class ServerPool : IDisposable
 
         try
         {
+            next.BuildFolder = _starter.BuildFolder(next.Instance);
             next.Begin(_starter.Start(next.Instance), now);
             _log.Write($"Server {next.Instance}: started (pid {next.Server!.Id})");
         }
@@ -378,6 +428,7 @@ public sealed class ServerPool : IDisposable
 
         if (slot.State == ServerState.Starting)
         {
+            slot.Watch(now);
             if (server.Ready.IsCompleted)
             {
                 slot.State = ServerState.Registering;
@@ -388,14 +439,21 @@ public sealed class ServerPool : IDisposable
                 return true;
             }
 
-            if (ReadyTimeout > TimeSpan.Zero && slot.BootTime >= ReadyTimeout)
+            if (server.LogProblem is { } logProblem)
             {
+                return AdvanceWithoutLog(slot, now, logProblem);
+            }
+
+            if (OutOfTime(slot, now, TimeSpan.Zero))
+            {
+                slot.TimedOutAfter = now - slot.StartedAt;
                 _log.Write($"Server {slot.Instance}: no \"Server ready\" after {(now - slot.StartedAt).TotalSeconds:0} s, restarting it");
                 slot.Stop(StopReason.TimedOut);
                 return true;
             }
 
-            return slot.SetNote($"booting, {(now - slot.StartedAt).TotalSeconds:0} s");
+            var slow = ReadyTimeout > TimeSpan.Zero && slot.BootTime >= ReadyTimeout;
+            return slot.SetNote($"{(slow ? "still starting, this PC is slow" : "booting")}, {(now - slot.StartedAt).TotalSeconds:0} s");
         }
 
         if (slot.State == ServerState.Registering)
@@ -416,6 +474,39 @@ public sealed class ServerPool : IDisposable
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Whether a booting server has had its ready timeout, and <paramref name="extra"/> on top. One that still moves gets
+    /// up to <see cref="SlowReadyTimeout"/>, unless the host chose the timeout.
+    /// </summary>
+    private bool OutOfTime(Slot slot, DateTimeOffset now, TimeSpan extra)
+    {
+        var limit = ReadyTimeout == DefaultReadyTimeout && now - slot.MovedAt < StillTime ? SlowReadyTimeout : ReadyTimeout;
+        return ReadyTimeout > TimeSpan.Zero && slot.BootTime >= limit + extra;
+    }
+
+    /// <summary>
+    /// A booting server whose "Server ready" can't be seen: its matchmaking session shows that it runs all the same. It gets
+    /// the time for both steps, as the launcher can't tell one from the other.
+    /// </summary>
+    private bool AdvanceWithoutLog(Slot slot, DateTimeOffset now, string problem)
+    {
+        slot.RefreshPorts(now);
+        if (_starter.Session(slot.Instance, slot.StartedAt, slot.Ports) == SessionCheck.Listed)
+        {
+            MakeReady(slot, now, "without its log: the backend lists its matchmaking session");
+            return true;
+        }
+
+        if (OutOfTime(slot, now, SessionTimeout))
+        {
+            _log.Write($"Server {slot.Instance}: no log and no matchmaking session after {(now - slot.StartedAt).TotalSeconds:0} s, stopping it");
+            slot.Stop(StopReason.NoLog);
+            return true;
+        }
+
+        return slot.SetNote(problem);
     }
 
     /// <summary>Makes a registering server ready once its session is listed, or when there is no point waiting any longer.</summary>
@@ -446,6 +537,7 @@ public sealed class ServerPool : IDisposable
         slot.State = ServerState.Ready;
         slot.Since = now;
         slot.Failures = 0;
+        slot.LogStops = 0;
         slot.WasReady = true;
         slot.Problem = null;
         slot.SetNote(slot.Ports.Count > 0 ? $"UDP {string.Join(", ", slot.Ports)}" : "");
@@ -458,6 +550,7 @@ public sealed class ServerPool : IDisposable
     {
         var code = server.Exited.Result;
         var reason = slot.StopReason;
+        var logProblem = server.LogProblem;
         server.Dispose();
         slot.Server = null;
         slot.State = ServerState.Waiting;
@@ -480,6 +573,16 @@ public sealed class ServerPool : IDisposable
             return;
         }
 
+        if (reason == StopReason.NoLog)
+        {
+            slot.Held = true;
+            slot.NextStart = now + (slot.LogStops++ == 0 ? FirstLogRetry : LogRetry);
+            var at = TimeZoneInfo.ConvertTime(slot.NextStart, _time.LocalTimeZone).ToString("HH:mm", CultureInfo.InvariantCulture);
+            slot.SetNote($"{logProblem ?? "it wrote no log"}. Trying again at {at}");
+            _log.Write($"Server {slot.Instance}: stopped (no log); trying again at {at}, or when it is restarted or its build moves");
+            return;
+        }
+
         slot.Failures++;
         var delay = Backoff.Delay(slot.Failures);
         slot.NextStart = now + delay;
@@ -495,9 +598,9 @@ public sealed class ServerPool : IDisposable
         }
 
         var times = slot.Failures > 1 ? $" ({slot.Failures} failed starts in a row)" : "";
-        var hint = _starter.FailureHint(slot.Instance);
+        var hint = _starter.FailureHint(slot.Instance) ?? logProblem;
         slot.Problem = (reason == StopReason.TimedOut
-            ? $"it wasn't ready after {ReadyTimeout.TotalSeconds:0} s{times}"
+            ? $"it wasn't ready after {slot.TimedOutAfter.TotalSeconds:0} s{times}"
             : $"it stopped before it was ready, 0x{code:X8}{times}")
             + $". {hint ?? "Its log may say why"}";
         if (hint is not null)
@@ -537,6 +640,7 @@ public sealed class ServerPool : IDisposable
         None,
         Restart,
         TimedOut,
+        NoLog,
         Removed,
     }
 
@@ -552,6 +656,14 @@ public sealed class ServerPool : IDisposable
 
         /// <summary>Its share of the time since <see cref="StartedAt"/> (<see cref="ShareBootTime"/>).</summary>
         public TimeSpan BootTime { get; set; }
+
+        /// <summary>When it last wrote to its log or did <see cref="LeastWork"/> while booting.</summary>
+        public DateTimeOffset MovedAt { get; private set; }
+
+        public TimeSpan TimedOutAfter { get; set; }
+
+        private long _logLines;
+        private TimeSpan _processorTime;
 
         public bool Booting => State is ServerState.Starting or ServerState.Registering;
 
@@ -577,6 +689,15 @@ public sealed class ServerPool : IDisposable
         /// <summary>Whether the server running, or stopped last, got as far as <see cref="ServerState.Ready"/>.</summary>
         public bool WasReady { get; set; }
 
+        /// <summary>Stopped for its missing log and waiting for <see cref="NextStart"/> or <see cref="Release"/>.</summary>
+        public bool Held { get; set; }
+
+        /// <summary>How often in a row it was stopped for that.</summary>
+        public int LogStops { get; set; }
+
+        /// <summary>Where the build of its last start was.</summary>
+        public string? BuildFolder { get; set; }
+
         public StopReason StopReason { get; set; }
 
         public bool Removing { get; set; }
@@ -589,9 +710,32 @@ public sealed class ServerPool : IDisposable
             State = ServerState.Starting;
             StartedAt = now;
             BootTime = TimeSpan.Zero;
+            MovedAt = now;
+            _logLines = 0;
+            _processorTime = TimeSpan.Zero;
             WasReady = false;
+            Held = false;
             Since = now;
             Note = "booting";
+        }
+
+        public void Watch(DateTimeOffset now)
+        {
+            if (Server is not { } server || (server.LogLines == _logLines && server.ProcessorTime - _processorTime < LeastWork))
+            {
+                return;
+            }
+
+            (_logLines, _processorTime, MovedAt) = (server.LogLines, server.ProcessorTime, now);
+        }
+
+        public void Release(DateTimeOffset now)
+        {
+            Held = false;
+            Failures = 0;
+            LogStops = 0;
+            Problem = null;
+            NextStart = now;
         }
 
         public void Stop(StopReason reason)
@@ -636,6 +780,6 @@ public sealed class ServerPool : IDisposable
             return true;
         }
 
-        public ServerSlotView View() => new(Instance, State, Server?.Id, Since, Restarts, Ports, Note);
+        public ServerSlotView View() => new(Instance, State, Server?.Id, Since, Restarts, Ports, Note, Held);
     }
 }

@@ -280,7 +280,7 @@ public sealed class ServerSettings
     /// </summary>
     public bool SwitchIdleServers { get; set; }
 
-    /// <summary>A server that hasn't logged "Server ready" by then is restarted; 0 waits forever.</summary>
+    /// <summary>A server that hasn't logged "Server ready" by then is restarted; 0 waits forever. The default waits longer for one that still moves (ServerPool.SlowReadyTimeout).</summary>
     public int ReadyTimeoutSeconds { get; set; } = 180;
 
     public const string DefaultLogin = "CoreServer{n}";

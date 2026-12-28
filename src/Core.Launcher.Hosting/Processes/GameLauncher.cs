@@ -130,6 +130,13 @@ public sealed class RunningGame : IServerInstance
     /// long as the default ready timeout.
     /// </summary>
     internal static readonly TimeSpan ModuleTimeout = TimeSpan.FromMinutes(3);
+
+    /// <summary>
+    /// How long a loaded Core.dll's log may take to appear. Core opens it while the DLL loads (CoreV2 Server\Boot.cpp,
+    /// Boot::Initialize), before it waits for the packer, and tries only once.
+    /// </summary>
+    private static readonly TimeSpan LogTimeout = TimeSpan.FromSeconds(30);
+
     private static readonly TimeSpan ConsoleTimeout = TimeSpan.FromMinutes(3);
 
     private readonly GameStart _start;
@@ -139,15 +146,20 @@ public sealed class RunningGame : IServerInstance
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stop = new();
     private readonly PowerRequest? _awake;
+    private readonly TimeSpan _logTimeout;
     private IReadOnlyList<LogSource> _sources = [];
+    private long _coreLoadedAt;
+    private long _logLines;
+    private volatile string? _logProblem;
 
-    internal RunningGame(GameStart start, GameProcess process, List<(DllRole Role, string Path)> dlls, LauncherPaths paths, LogChannel log)
+    internal RunningGame(GameStart start, GameProcess process, List<(DllRole Role, string Path)> dlls, LauncherPaths paths, LogChannel log, TimeSpan? logTimeout = null)
     {
         _start = start;
         Process = process;
         _dlls = dlls;
         _paths = paths;
         _log = log;
+        _logTimeout = logTimeout ?? LogTimeout;
         StartedAt = DateTime.UtcNow;
         Finished = Task.Run(FollowAsync);
         _ = CheckModulesAsync();
@@ -177,6 +189,12 @@ public sealed class RunningGame : IServerInstance
     /// <summary>Completes when the server DLL logs "Server ready".</summary>
     public Task Ready => _ready.Task;
 
+    public string? LogProblem => _logProblem;
+
+    public long LogLines => Interlocked.Read(ref _logLines);
+
+    public TimeSpan ProcessorTime => Process.ProcessorTime;
+
     /// <summary>Completes once the process has exited and its logs have been read to the end and moved.</summary>
     public Task Finished { get; }
 
@@ -196,6 +214,7 @@ public sealed class RunningGame : IServerInstance
         _sources = Sources(tails.Select(tail => tail.FilePath));
         _start.Output.Sources = _sources;
 
+        var serverLog = tails.Zip(_dlls).FirstOrDefault(pair => pair.Second.Role == DllRole.Server).First;
         var lockedReported = new HashSet<LogTail>();
         var exited = Process.Exited;
         while (!exited.IsCompleted)
@@ -208,6 +227,11 @@ public sealed class RunningGame : IServerInstance
                 {
                     _start.Output.Write($"(launcher) {Path.GetFileName(tail.FilePath)} can't be read while the game runs: the DLL opened it without shared read. It is shown here after the process exits.");
                 }
+            }
+
+            if (serverLog is not null && CheckServerLog(serverLog))
+            {
+                serverLog = null;
             }
 
             await Task.WhenAny(exited, Task.Delay(interval));
@@ -231,9 +255,34 @@ public sealed class RunningGame : IServerInstance
         MoveLogs(tails);
     }
 
+    /// <summary>
+    /// True once the server's log is there. A log missing <see cref="LogTimeout"/> after Core.dll was seen loaded is
+    /// <see cref="LogProblem"/>, said once.
+    /// </summary>
+    private bool CheckServerLog(LogTail log)
+    {
+        if (log.Exists)
+        {
+            _logProblem = null;
+            return true;
+        }
+
+        var loadedAt = Interlocked.Read(ref _coreLoadedAt);
+        if (_logProblem is null && loadedAt != 0 && Environment.TickCount64 - loadedAt >= _logTimeout.TotalMilliseconds)
+        {
+            var problem = CoreLogFiles.NotWritten(Path.GetDirectoryName(log.FilePath)!);
+            _logProblem = problem;
+            _log.Write($"{_start.Label}: {problem} (processor time so far: {ProcessorTime.TotalSeconds:0} s)");
+            _start.Output.Write($"(launcher) {problem}");
+        }
+
+        return false;
+    }
+
     private void OnLine(DllRole role, string line)
     {
         _start.Output.Write(line);
+        Interlocked.Increment(ref _logLines);
         if (role == DllRole.Server && !_ready.Task.IsCompleted && line.Contains(ReadyLine, StringComparison.Ordinal))
         {
             _ready.TrySetResult();
@@ -244,7 +293,14 @@ public sealed class RunningGame : IServerInstance
     {
         // Not cancelled by _stop: the wait ends by itself when the process exits, and then still says what it hadn't seen.
         var missing = await Process.WaitForModulesAsync([.. _dlls.Select(dll => dll.Path)], ModuleTimeout,
-            seen: dll => _log.Write($"{_start.Label}: {Path.GetFileName(dll)} is loaded"));
+            seen: dll =>
+            {
+                _log.Write($"{_start.Label}: {Path.GetFileName(dll)} is loaded");
+                if (_dlls.Any(own => own.Role == DllRole.Server && own.Path == dll))
+                {
+                    Interlocked.Exchange(ref _coreLoadedAt, Environment.TickCount64);
+                }
+            });
         // Only Core.dll logs "Server ready": if even that one isn't listed, the list is wrong, not the DLLs.
         var listWrong = _ready.Task.IsCompleted && _dlls.Any(dll => dll.Role == DllRole.Server && missing.Contains(dll.Path));
         foreach (var dll in missing)
