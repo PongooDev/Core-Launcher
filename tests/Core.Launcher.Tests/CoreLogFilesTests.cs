@@ -178,7 +178,7 @@ public sealed class CoreLogFilesTests
         {
             var process = GameProcess.Start(new GameLaunch(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c ping -n 30 127.0.0.1 >nul", [dll], true), job);
             return new RunningGame(new GameStart("Server 1", build, [DllRole.Server], "", true, new LogChannel("Server 1")), process, [(DllRole.Server, dll)],
-                new LauncherPaths(folder.Combine("Data")), log, TimeSpan.FromSeconds(2));
+                new LauncherPaths(folder.Combine("Data")), log, TimeSpan.FromSeconds(2), folder.Combine("Fallback"));
         }
 
         async Task Until(Func<bool> condition)
@@ -200,6 +200,19 @@ public sealed class CoreLogFilesTests
             await silent.Finished;
         }
 
+        // Core's second place for its log, which the launcher follows from its first line on.
+        Directory.CreateDirectory(folder.Combine("Fallback"));
+        using (var elsewhere = Run())
+        {
+            var name = CoreDlls.LogFileName(DllRole.Server, elsewhere.Id);
+            File.WriteAllText(folder.Combine("Fallback", name), "Server ready\n");
+            await elsewhere.Ready.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+            Assert.Null(elsewhere.LogProblem);
+            elsewhere.Terminate();
+            await elsewhere.Finished;
+            Assert.Equal("Server ready\n", File.ReadAllText(folder.Combine("Data", "Logs", "Core", name)));
+        }
+
         using var writing = Run();
         File.WriteAllText(Path.Combine(directory, CoreDlls.LogFileName(DllRole.Server, writing.Id)), "Core V2 starting\n");
         await Until(() => writing.LogLines == 1);
@@ -208,5 +221,20 @@ public sealed class CoreLogFilesTests
         Assert.True(writing.ProcessorTime > TimeSpan.Zero);
         writing.Terminate();
         await writing.Finished;
+    }
+
+    [Fact]
+    public void AnOlderLogInTheSecondPlaceIsAnotherProcesssAndOneAlreadyThereStays()
+    {
+        using var folder = new TempFolder();
+        var path = folder.Combine("Server_log_1234.txt");
+        File.WriteAllText(path, "Server ready");
+        var written = File.GetLastWriteTimeUtc(path);
+        Assert.Equal(path, CoreLogFiles.Fallback(folder.Path, "Server_log_1234.txt", written));
+        Assert.Null(CoreLogFiles.Fallback(folder.Path, "Server_log_1234.txt", written + TimeSpan.FromMinutes(1)));
+        Assert.Null(CoreLogFiles.Fallback(folder.Path, "Server_log_1.txt", written));
+
+        Assert.Equal(path, CoreLogFiles.Collect(path, folder.Path));
+        Assert.Equal([path], Directory.GetFiles(folder.Path));
     }
 }

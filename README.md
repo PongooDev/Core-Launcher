@@ -419,7 +419,7 @@ Everything is under `%LOCALAPPDATA%\Core-Launcher\Logs` (**Open logs folder** in
 | --- | --- |
 | `Launcher.log` | What the launcher did: downloads, command lines, PIDs, DLLs loaded, ready times, exit codes, restarts |
 | `Backend.log` | Core-Backend's output |
-| `Core\<Name>_log_<pid>.txt` | Each Core DLL's own log, moved here from the game folder when its process exits |
+| `Core\<Name>_log_<pid>.txt` | Each Core DLL's own log, moved here from the game folder when its process exits; a DLL that cannot open it there writes it here |
 
 A running game's Core logs stay next to its exe until it exits. Logs a game left there (the launcher was closed by Windows, killed or crashed while it ran) are moved here before the next game of that build starts. The newest 100 logs are always kept, and older ones for 7 days within 2 GB; a log whose process id was already used is kept with the time it was last written added to its name.
 

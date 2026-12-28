@@ -32,6 +32,23 @@ public static partial class CoreLogFiles
     private static partial Regex Timestamp();
 
     /// <summary>
+    /// Where Core.dll and CoreRedirect.dll put a log they can't open beside the exe (CoreV2 Log::InitializeOrFallBack). Always
+    /// the default folder, whichever data folder this launcher uses: Core doesn't know that one.
+    /// </summary>
+    public static string FallbackFolder => LauncherPaths.Default.CoreLogs;
+
+    /// <summary>
+    /// <paramref name="name"/> in <paramref name="folder"/> when a process started at <paramref name="startedUtc"/> writes it
+    /// there, or null. An older log of that name is another process's: Windows reuses process ids.
+    /// </summary>
+    public static string? Fallback(string folder, string name, DateTime startedUtc)
+    {
+        // The process starts a moment before the launcher takes the time.
+        var file = new FileInfo(Path.Combine(folder, name));
+        return file.Exists && file.LastWriteTimeUtc >= startedUtc - TimeSpan.FromSeconds(1) ? file.FullName : null;
+    }
+
+    /// <summary>
     /// What to say when Core is loaded in the game but its log isn't there, though <see cref="WriteProblem"/> found nothing.
     /// Why isn't known: in CoreV2 #1252 neither DLL's log came at any start, until the PC was restarted.
     /// </summary>
@@ -75,6 +92,11 @@ public static partial class CoreLogFiles
     {
         Directory.CreateDirectory(folder);
         var destination = Path.Combine(folder, Path.GetFileName(filePath));
+        if (string.Equals(Path.GetFullPath(filePath), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
+        {
+            return destination;
+        }
+
         if (File.Exists(destination))
         {
             var stamp = File.GetLastWriteTime(destination).ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);

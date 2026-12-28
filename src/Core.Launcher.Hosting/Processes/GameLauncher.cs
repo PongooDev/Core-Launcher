@@ -147,12 +147,14 @@ public sealed class RunningGame : IServerInstance
     private readonly CancellationTokenSource _stop = new();
     private readonly PowerRequest? _awake;
     private readonly TimeSpan _logTimeout;
+    private readonly string _fallbackLogs;
     private IReadOnlyList<LogSource> _sources = [];
     private long _coreLoadedAt;
     private long _logLines;
     private volatile string? _logProblem;
 
-    internal RunningGame(GameStart start, GameProcess process, List<(DllRole Role, string Path)> dlls, LauncherPaths paths, LogChannel log, TimeSpan? logTimeout = null)
+    internal RunningGame(GameStart start, GameProcess process, List<(DllRole Role, string Path)> dlls, LauncherPaths paths, LogChannel log,
+        TimeSpan? logTimeout = null, string? fallbackLogs = null)
     {
         _start = start;
         Process = process;
@@ -160,6 +162,7 @@ public sealed class RunningGame : IServerInstance
         _paths = paths;
         _log = log;
         _logTimeout = logTimeout ?? LogTimeout;
+        _fallbackLogs = fallbackLogs ?? CoreLogFiles.FallbackFolder;
         StartedAt = DateTime.UtcNow;
         Finished = Task.Run(FollowAsync);
         _ = CheckModulesAsync();
@@ -205,20 +208,50 @@ public sealed class RunningGame : IServerInstance
     private async Task FollowAsync()
     {
         var directory = Path.GetDirectoryName(_start.Build.ExecutablePath)!;
-        var tails = _dlls.Select(dll =>
+        LogTail Tail(DllRole role, string path)
         {
-            var prefix = _dlls.Count > 1 ? $"[{dll.Role}] " : "";
-            var role = dll.Role;
-            return new LogTail(Path.Combine(directory, CoreDlls.LogFileName(role, Id)), line => OnLine(role, prefix + line));
-        }).ToList();
+            var prefix = _dlls.Count > 1 ? $"[{role}] " : "";
+            return new LogTail(path, line => OnLine(role, prefix + line));
+        }
+
+        var tails = _dlls.Select(dll => Tail(dll.Role, Path.Combine(directory, CoreDlls.LogFileName(dll.Role, Id)))).ToList();
         _sources = Sources(tails.Select(tail => tail.FilePath));
         _start.Output.Sources = _sources;
+        var found = new HashSet<int>();
 
-        var serverLog = tails.Zip(_dlls).FirstOrDefault(pair => pair.Second.Role == DllRole.Server).First;
+        // The logs that haven't appeared yet, by their place in tails. CoreClient.dll has no second place for its log.
+        void FindFallbacks()
+        {
+            for (var index = 0; index < tails.Count; ++index)
+            {
+                var (role, tail) = (_dlls[index].Role, tails[index]);
+                if (role == DllRole.Client || found.Contains(index))
+                {
+                    continue;
+                }
+
+                if (tail.Exists)
+                {
+                    found.Add(index);
+                }
+                else if (CoreLogFiles.Fallback(_fallbackLogs, Path.GetFileName(tail.FilePath), StartedAt) is { } path)
+                {
+                    found.Add(index);
+                    tails[index] = Tail(role, path);
+                    _sources = Sources(tails.Select(other => other.FilePath));
+                    _start.Output.Sources = _sources;
+                    _log.Write($"{_start.Label}: Core couldn't write {Path.GetFileName(path)} in {directory}, so it writes it in {_fallbackLogs}; its first line says why");
+                }
+            }
+        }
+
+        var server = _dlls.FindIndex(dll => dll.Role == DllRole.Server);
+        var serverLogSeen = server < 0;
         var lockedReported = new HashSet<LogTail>();
         var exited = Process.Exited;
         while (!exited.IsCompleted)
         {
+            FindFallbacks();
             var interval = _ready.Task.IsCompleted ? ReadyPollInterval : PollInterval;
             foreach (var tail in tails)
             {
@@ -229,14 +262,12 @@ public sealed class RunningGame : IServerInstance
                 }
             }
 
-            if (serverLog is not null && CheckServerLog(serverLog))
-            {
-                serverLog = null;
-            }
+            serverLogSeen = serverLogSeen || CheckServerLog(tails[server]);
 
             await Task.WhenAny(exited, Task.Delay(interval));
         }
 
+        FindFallbacks();
         foreach (var tail in tails)
         {
             tail.Poll(final: true);
