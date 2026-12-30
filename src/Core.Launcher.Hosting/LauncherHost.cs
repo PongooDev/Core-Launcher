@@ -105,6 +105,7 @@ public sealed class LauncherHost : IAsyncDisposable
         ServerAssets = new ServerAssets(_http, paths.ServerAssets, Log.Write);
         _starter = new ServerStarter(this);
         Servers = new ServerPool(_starter, Log, TimeProvider.System);
+        _background = new BackgroundUpdates(TimeProvider.System) { InUse = () => InUse is not null, Check = CheckLaterAsync, Outdated = () => RunsOutdated, PutIn = RestartOutdatedAsync };
         RichPresence = new RichPresence(this, new DiscordPresence(DiscordPresence.ApplicationId, Log.Write), BackendPresence.CreateHttpClient());
 
         Backend.Changed += OnBackendChanged;
@@ -123,13 +124,22 @@ public sealed class LauncherHost : IAsyncDisposable
             // A check installs the backend and the DLLs: the restart waits for it.
             if (!CheckingForUpdates && !_shutdown.IsCancellationRequested)
             {
-                Update.Tick(_shutdown.Token);
+                _background.Tick();
+                if (!_background.Working)
+                {
+                    Update.Tick(_shutdown.Token);
+                }
             }
         };
         ServerAssets.Checked += Servers.Tick;
         ServerAssets.ProgressChanged += OnChanged;
         _decryptor.Changed += OnChanged;
     }
+
+    private readonly BackgroundUpdates _background;
+
+    // The DLLs' release each server was started with.
+    private readonly Dictionary<int, string?> _serverReleases = [];
 
     public LauncherPaths Paths { get; }
 
@@ -336,6 +346,7 @@ public sealed class LauncherHost : IAsyncDisposable
         {
             if (_updates.IsCompleted)
             {
+                _background.Checked();
                 var first = !_cleaned;
                 _cleaned = true;
                 _updates = Task.Run(async () =>
@@ -458,8 +469,64 @@ public sealed class LauncherHost : IAsyncDisposable
             return;
         }
 
+        if (BackendInstalledSinceItFailed)
+        {
+            StartBackend();
+        }
+
         OnChanged();
         await FetchLauncherUpdateAsync();
+    }
+
+    private bool RunsOutdated => BackendOutdated || OutdatedServers().Count > 0;
+
+    private bool BackendOutdated => BackendUpdateReady is not null && ManagesBackend(Settings.Backend) && Backend.ProcessId is not null;
+
+    private IReadOnlyList<int> OutdatedServers()
+    {
+        if (Settings.Dlls.Source != DllSource.Release || Dlls.ReleaseTag is not { } newest)
+        {
+            return [];
+        }
+
+        // Read outside the lock: the pool takes it while holding its own.
+        var slots = Servers.Slots;
+        lock (_gate)
+        {
+            return [.. slots.Where(slot => slot.State == ServerState.Ready && _serverReleases.GetValueOrDefault(slot.Instance, newest) != newest).Select(slot => slot.Instance)];
+        }
+    }
+
+    /// <summary>Nobody plays: the backend and the servers start again on what was installed since they started.</summary>
+    private async Task RestartOutdatedAsync()
+    {
+        try
+        {
+            if (BackendOutdated)
+            {
+                Log.Write($"Nobody plays: restarting the backend to use Core-Backend {BackendUpdateReady}");
+                BackendUpdateReady = null;
+                await Backend.StopAsync();
+                if (_shutdown.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                StartBackend();
+            }
+
+            foreach (var instance in OutdatedServers())
+            {
+                Log.Write($"Nobody plays: restarting server {instance} to use Core's DLLs {Dlls.ReleaseTag}");
+                Servers.Restart(instance);
+            }
+
+            OnChanged();
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or TaskCanceledException or System.ComponentModel.Win32Exception)
+        {
+            Log.Write($"Couldn't restart for an update: {exception.Message}");
+        }
     }
 
     /// <summary>
@@ -1612,6 +1679,7 @@ public sealed class LauncherHost : IAsyncDisposable
             lock (host._gate)
             {
                 host._switcher.Started(instance, new ServerAssignment(build.Name, battleRoyale, playlist));
+                host._serverReleases[instance] = host.Dlls.ReleaseTag;
             }
 
             // The admin panel's first Server Region (Core-Backend #142), NA when none is ticked; a build's own -McpRegion wins.

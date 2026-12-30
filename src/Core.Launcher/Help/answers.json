@@ -281,7 +281,7 @@
     {
       "id": "update", "ask": "How do I update?", "also": ["new version", "check for updates", "is there an update", "update broken", "am i on the latest version", "auto update", "new launcher version"], "chip": 7, "chipIf": "update",
       "when": [ { "if": "update", "say": "There's a new launcher waiting. It puts itself in once no game runs and nobody plays on your servers. The menu on the left says what it waits for, and a click there updates right away.", "do": ["update"] } ],
-      "say": "You don't have to. The launcher updates itself, Core's DLLs and the backend each time it starts, and never during a match. Want to look now?", "do": ["checkupdates", "news"],
+      "say": "You don't have to. The launcher updates itself, Core's DLLs and the backend when it starts and every 30 minutes while it's open, never during a match. Want to look now?", "do": ["checkupdates", "news"],
       "source": "Core-Launcher README and source, Backend"
     },
     { "id": "news", "chip": 7, "chipIf": "updated", "ask": "What's new?", "also": ["whats new in this version", "changelog", "patch notes", "recent changes"], "say": "The release page has the list.", "do": ["news"], "source": "Core-Launcher README and source, Backend" },

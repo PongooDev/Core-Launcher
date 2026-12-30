@@ -340,7 +340,7 @@ Each time it starts, and when you press **Check for updates** (Settings → Abou
 
 When something on the PC is in the way (no internet, a full drive, an antivirus, a build folder Windows doesn't let Core write to, a build copy that is damaged, incomplete or only in OneDrive), Home, Setup or the server's card says what and what to do. A Core-Backend whose own files got damaged is downloaded again with **Try again**; accounts and progress stay.
 
-The launcher keeps itself on its newest release: at the start, before the backend, the servers and Play, it replaces `CoreLauncher.exe` and restarts it. While it is open it looks once an hour and does the same once no game runs and nobody plays on the servers here, never during a match. If that fails (no internet, an antivirus, a folder Windows doesn't let it write to), the version you have goes on working, the menu on the left says so (and why, when you point at it), and the next start tries again. A new Core-Backend is used from the backend's next start, and new DLLs from each game process's next start.
+The launcher keeps itself on its newest release: at the start, before the backend, the servers and Play, it replaces `CoreLauncher.exe` and restarts it. While it is open it looks every 30 minutes for the launcher, the DLLs and the backend, and does the same once no game runs and nobody plays on the servers here, never during a match. If that fails (no internet, an antivirus, a folder Windows doesn't let it write to), the version you have goes on working, the menu on the left says so (and why, when you point at it), and the next start tries again. A new Core-Backend is used from the backend's next start, and new DLLs from each game process's next start.
 
 ## Settings
 
