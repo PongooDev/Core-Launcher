@@ -7,12 +7,16 @@ from icons import ICONS, cells
 from look_pieces import BG, compose
 from pieces import *
 from seasons import A
+import trips
 
 
 
 GL = {'A': '25755', 'B': '65656', 'C': '34443', 'D': '65556', 'E': '74647', 'F': '74644', 'G': '34553', 'H': '55755', 'I': '72227', 'J': '11152', 'K': '55655', 'L': '44447', 'M': '57755',
       'N': '65555', 'O': '25552', 'P': '65644', 'Q': '25563', 'R': '65655', 'S': '34216', 'T': '72222', 'U': '55557', 'V': '55552', 'W': '55775', 'X': '55255', 'Y': '55222', 'Z': '71247',
       '0': '75557', '1': '26227', '2': '61247', '3': '61216', '4': '55711', '5': '74616', '6': '34757', '7': '71122', '8': '75757', '9': '75716', '_': '00007', '-': '00700', ' ': '00000'}
+
+
+NEW = ['ride', 'glide', 'tumble', 'bump', 'crash', 'petted']
 
 
 def write(c, s, x, y, k, col):
@@ -64,9 +68,10 @@ if __name__ == '__main__':
     dark, light = BG['dark'], BG['light']
     looks(os.path.join(out, 'looks-dark.png'), 3, dark, (230, 220, 245))
     looks(os.path.join(out, 'looks-light.png'), 3, light, (60, 40, 90))
-    basic = [n for n in A if not n.startswith(('dance', 'idle_s'))]
+    basic = [n for n in A if not n.startswith(('dance', 'idle_s', 'gaze')) and n not in NEW]
     animations(os.path.join(out, 'poses-1.png'), basic[:12], 2, dark, (230, 220, 245))
     animations(os.path.join(out, 'poses-2.png'), basic[12:], 2, light, (60, 40, 90))
+    animations(os.path.join(out, 'new.png'), NEW + ['bus', 'gaze_left', 'gaze_right', 'gaze_up', 'gaze_down'], 2, dark, (230, 220, 245))
     animations(os.path.join(out, 'dances.png'), [n for n in A if n.startswith('dance')], 3, BG['mid'], (255, 255, 255))
     animations(os.path.join(out, 'season-idles.png'), [n for n in A if n.startswith('idle_s')], 2, dark, (230, 220, 245))
     animations(os.path.join(out, 'pet-intro-confetti.png'), list(E), 2, dark, (230, 220, 245))
