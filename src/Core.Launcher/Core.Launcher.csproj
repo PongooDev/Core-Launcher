@@ -18,6 +18,8 @@
     <Resource Include="Assets\Logo.png" />
     <Resource Include="Assets\Fonts\*.ttf;Assets\Fonts\*.otf" />
     <Resource Include="Assets\Corey\*.png;Assets\Corey\*.json" />
+    <Resource Include="Assets\Fortnite\*.jpg;Assets\Fortnite\*.png" />
+    <EmbeddedResource Include="Assets\Fortnite\*.mp3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Core.Launcher.Hosting\Core.Launcher.Hosting.csproj" />
