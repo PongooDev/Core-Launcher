@@ -4,7 +4,7 @@
              xmlns:local="clr-namespace:Core.Launcher">
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Ask Corey" Style="{StaticResource PageTitle}" Margin="0,0,0,16" />
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,4,0,0" local:Spot.Name="corey.box" local:Spot.Room="0,1">
             <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Ask" MinWidth="84" Margin="8,0,0,0" Click="OnAsk" />
             <TextBox x:Name="Question" FontSize="14" MaxLength="300" KeyDown="OnKey" AutomationProperties.Name="Your question" />
         </DockPanel>
@@ -14,12 +14,15 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Button Content="{Binding}" Margin="0,0,8,0" Click="OnPick" />
+                    <Button Content="{Binding}" Margin="0,0,8,8" Click="OnPick" />
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Margin="0,0,0,14">
-            <StackPanel x:Name="Talk" VerticalAlignment="Bottom" MaxWidth="720" HorizontalAlignment="Left" />
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Margin="0,0,0,14" Focusable="False">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="780" /></Grid.ColumnDefinitions>
+                <StackPanel x:Name="Talk" AutomationProperties.LiveSetting="Polite" />
+            </Grid>
         </ScrollViewer>
     </DockPanel>
 </UserControl>

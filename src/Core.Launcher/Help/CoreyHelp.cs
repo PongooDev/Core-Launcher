@@ -1,0 +1,322 @@
+using System.Text.RegularExpressions;
+
+namespace Core.Launcher;
+
+/// <summary>What a button under an answer can do besides opening a page; the parts of the launcher fill in what they can.</summary>
+public interface IHelpDoors
+{
+    void Open(LauncherPage page);
+
+    void OpenSettings(int tab);
+
+    /// <param name="page">The panel's own address part, "#/players".</param>
+    void OpenPanel(string page);
+
+    /// <summary>The player's numbers in a sentence, or why there are none.</summary>
+    Task<string> StatsAsync();
+
+    /// <summary>The names of answers.json's "doing" that work now; a button for the others is left out.</summary>
+    bool Can(string what);
+
+    Task DoAsync(string what);
+}
+
+/// <summary>
+/// Corey's answers from answers.json. He looks at the launcher's real state before he speaks, remembers the last topic and
+/// what he said, and changes nothing himself: that takes a click on a button that says what it does.
+/// Buttons ("do"): go:Page, settings:tab, panel:#/page, ask:id, change:setting, fix, or a name of "doing".
+/// </summary>
+public sealed partial class CoreyHelp : IHelp
+{
+    private const int MaxSuggestions = 4;
+
+    private readonly HelpData _data;
+    private readonly HelpMatcher _matcher;
+    private readonly ILauncherState _state;
+    private readonly IAdminActions _admin;
+    private readonly IHelpDoors _doors;
+    private readonly Dictionary<string, HelpEntry> _entries;
+    private readonly Dictionary<string, int> _said = [];
+    private readonly Random _random;
+    private HelpEntry? _topic;
+
+    public CoreyHelp(ILauncherState state, IAdminActions admin, IHelpDoors doors, HelpData? data = null, Random? random = null)
+    {
+        (_state, _admin, _doors) = (state, admin, doors);
+        _data = data ?? HelpData.Load();
+        _random = random ?? new Random();
+        _entries = _data.Answers.ToDictionary(entry => entry.Id);
+        _matcher = new HelpMatcher(_data, _data.Answers.SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase)))
+            .Concat(_data.Events.SelectMany(live => live.Words.SelectMany(word => new[] { word, $"start {word}", $"start {word} event" }).Select(phrase => (EventId(live), phrase)))));
+    }
+
+    public IReadOnlyList<string> Suggestions =>
+        [.. _data.Answers.Where(entry => entry.Chip > 0 && (entry.ChipIf is null || Holds(entry.ChipIf)) && BuildRange.Holds(entry.Builds, _state.BuildVersion))
+            .OrderByDescending(entry => entry.ChipIf is null ? entry.Chip : entry.Chip + 10).Take(MaxSuggestions).Select(entry => entry.Ask)];
+
+    public event Action<string>? Opened;
+
+    public void Open(string question = "") => Opened?.Invoke(question);
+
+    public async Task<HelpAnswer> AskAsync(string question, CancellationToken cancel)
+    {
+        var hits = _matcher.Find(question);
+        // Every word of a question of his own is a sure hit, also when it is made of small words.
+        if (_data.Answers.FirstOrDefault(entry => string.Equals(entry.Ask, question.Trim(), StringComparison.OrdinalIgnoreCase)) is { } picked)
+        {
+            hits = [(picked.Id, 1)];
+        }
+
+        if (hits.Count == 0 || hits[0].Score < HelpMatcher.Maybe)
+        {
+            return new HelpAnswer(Pick("unknown", _data.Unknown), Buttons(["discord", "logs"], question), Known: false);
+        }
+
+        if (hits[0].Score < HelpMatcher.Sure)
+        {
+            var close = hits.Where(hit => hit.Score > hits[0].Score * 0.75).Take(3).ToList();
+            var asks = close.Where(hit => _entries.GetValueOrDefault(hit.Id) is not { Chat: true }).Select(hit => "ask:" + hit.Id).ToArray();
+            return asks.Length == 0
+                ? new HelpAnswer(Pick("unknown", _data.Unknown), Buttons(["discord", "logs"], question), Known: false)
+                : new HelpAnswer(Pick("unsure", _data.Unsure), Buttons([.. asks, "discord"], question));
+        }
+
+        return await AnswerAsync(hits[0].Id, question, cancel);
+    }
+
+    private async Task<HelpAnswer> AnswerAsync(string id, string question, CancellationToken cancel)
+    {
+        if (_data.Events.FirstOrDefault(live => EventId(live) == id) is { } live)
+        {
+            return await EventAsync(live, question, cancel);
+        }
+
+        var entry = _entries[id];
+        switch (entry.Special)
+        {
+            case "event":
+                return await EventsAsync(question, cancel);
+            case "trouble":
+                _topic = entry;
+                return Trouble(question);
+            case "stats":
+                return new HelpAnswer(await _doors.StatsAsync(), []);
+            case "no":
+                return StillBroken(entry, question);
+        }
+
+        if (!entry.Chat)
+        {
+            _topic = entry;
+        }
+
+        if (entry.Builds is { } builds && !BuildRange.Holds(builds, _state.BuildVersion))
+        {
+            return new HelpAnswer(Fill(_data.WrongBuild).Replace("{range}", BuildRange.Text(builds)), []);
+        }
+
+        var when = entry.When?.FirstOrDefault(when => Holds(when.If));
+        var text = Pick(entry.Id + when?.If, when?.Say ?? entry.Say ?? []);
+        var (now, changes) = await ChangesAsync(when is null || entry.Host ? entry.Do : when.Do, question, cancel);
+        if (entry.Host)
+        {
+            text = !_state.OwnBackend ? $"{_data.FriendsPanel} {text}" : text + now;
+            if (_state is { OwnBackend: true, CanOpenAdminPanel: false })
+            {
+                text += " " + _data.NotRunning;
+            }
+        }
+
+        return new HelpAnswer(Fill(text), [.. changes, .. Buttons(when?.Do ?? entry.Do, question)], Check: !entry.Chat && entry.Id != "tour");
+    }
+
+    /// <summary>"That didn't help": the topic's second try, then the check for known problems, then people.</summary>
+    private HelpAnswer StillBroken(HelpEntry no, string question)
+    {
+        var topic = _topic;
+        _topic = null;
+        return topic switch
+        {
+            { More: { } more } => new HelpAnswer(Fill(more), [.. Buttons([.. topic.Do ?? [], "discord"], question).Take(4)]),
+            { Special: "trouble" } or null => new HelpAnswer(Pick(no.Id, no.Say!), Buttons(no.Do, question)),
+            _ => Trouble(question),
+        };
+    }
+
+    /// <summary>Home's own status first, then known failures in the newest log lines.</summary>
+    private HelpAnswer Trouble(string question)
+    {
+        if (_state.NeedsFix && !_state.Status.StartsWith("Ready", StringComparison.Ordinal))
+        {
+            return new HelpAnswer(Fill("Home says: {status}."), Buttons(["fix", "logs", "discord"], question), Check: true);
+        }
+
+        var lines = _state.NewestLogLines;
+        // The line that came last counts most.
+        var found = _data.Troubles.Select(trouble => (trouble, At: LastMatch(lines, trouble.Find))).Where(hit => hit.At >= 0).OrderByDescending(hit => hit.At).FirstOrDefault().trouble;
+        if (_state.Error.Length > 0)
+        {
+            var known = _data.Troubles.FirstOrDefault(trouble => Regex.IsMatch(_state.Error, trouble.Find, RegexOptions.IgnoreCase));
+            return known is not null ? new HelpAnswer(known.Say, Buttons([.. known.Do ?? [], "discord"], question), Check: true)
+                : new HelpAnswer(Fill($"The launcher says: {_state.Error}"), Buttons(["logs", "discord"], question), Check: true);
+        }
+
+        return found is not null ? new HelpAnswer(found.Say, Buttons([.. found.Do ?? [], "discord"], question), Check: true)
+            : new HelpAnswer(Fill(Pick("fine", _data.Fine)), Buttons(["go:Logs", "logs", "discord"], question));
+    }
+
+    private static int LastMatch(IReadOnlyList<string> lines, string find)
+    {
+        for (var at = lines.Count - 1; at >= 0; --at)
+        {
+            if (Regex.IsMatch(lines[at], find, RegexOptions.IgnoreCase))
+            {
+                return at;
+            }
+        }
+
+        return -1;
+    }
+
+    private Task<HelpAnswer> EventsAsync(string question, CancellationToken cancel)
+    {
+        _topic = _entries["events"];
+        var here = _data.Events.Where(live => _state.BuildVersion is not null && BuildRange.Holds(live.Builds, _state.BuildVersion)).ToList();
+        if (here.Count == 1)
+        {
+            return EventAsync(here[0], question, cancel);
+        }
+
+        var names = (here.Count > 0 ? here : [.. _data.Events]).Select(live => $"{live.Name} ({BuildRange.Text(live.Builds)})");
+        return Task.FromResult(new HelpAnswer(Fill(here.Count > 0 || _state.BuildVersion is null ? _data.EventAnswers.Several : _data.EventAnswers.None).Replace("{list}", string.Join(", ", names)), [], Check: false));
+    }
+
+    private async Task<HelpAnswer> EventAsync(HelpEvent live, string question, CancellationToken cancel)
+    {
+        _topic = _entries["events"];
+        if (!BuildRange.Holds(live.Builds, _state.BuildVersion))
+        {
+            return new HelpAnswer(Fill($"{live.Name} is on {BuildRange.Text(live.Builds)}, and you've picked {{build}}. Change the build on Home first."), Buttons(["go:Home"], question));
+        }
+
+        var steps = live.Say ?? $"{(live.How ?? _data.EventAnswers.How).Replace("{event}", live.Panel)} {live.Game}";
+        if (!_state.OwnBackend)
+        {
+            return new HelpAnswer($"{_data.FriendsPanel} {steps}", [], Check: true);
+        }
+
+        var (now, changes) = live.Change ? await ChangesAsync([$"change:event.{live.Id}"], question, cancel) : ("", []);
+        return new HelpAnswer(steps + now + (_state.CanOpenAdminPanel ? "" : " " + _data.NotRunning), [.. changes, .. Buttons(["panel:#/events"], question)], Check: true);
+    }
+
+    /// <summary>The buttons that change a panel setting themselves, and what it is set to now.</summary>
+    private async Task<(string Now, IReadOnlyList<HelpAction> Buttons)> ChangesAsync(string[]? wanted, string question, CancellationToken cancel)
+    {
+        var settings = (wanted ?? []).Where(name => name.StartsWith("change:", StringComparison.Ordinal)).Select(name => name[7..]).ToList();
+        if (settings.Count == 0 || !_state.OwnBackend || !_state.CanOpenAdminPanel)
+        {
+            return ("", []);
+        }
+
+        var offers = await _admin.OffersAsync(settings, question, cancel);
+        var now = string.Join(" ", offers.Select(offer => offer.Now).Where(text => text.Length > 0).Distinct());
+        return (now.Length > 0 ? $" Right now: {now}" : "", [.. offers.Select(offer => new HelpAction(offer.Label, () => Task.CompletedTask, async () =>
+        {
+            var result = await _admin.DoAsync(offer, CancellationToken.None);
+            return new HelpAnswer(result.Now, result.Undo is { } undo ? [undo] : []);
+        }))]);
+    }
+
+    private IReadOnlyList<HelpAction> Buttons(string[]? wanted, string question)
+    {
+        var buttons = new List<HelpAction>();
+        foreach (var name in wanted ?? [])
+        {
+            var (kind, rest) = name.Split(':', 2) is [var left, var right] ? (left, right) : (name, "");
+            var button = kind switch
+            {
+                "go" => Go(Enum.Parse<LauncherPage>(rest)),
+                "settings" => new HelpAction("Open Settings", Now(() => _doors.OpenSettings(int.Parse(rest)))),
+                "panel" when _state is { OwnBackend: true, CanOpenAdminPanel: true } =>
+                    new HelpAction(rest == "#/dashboard" ? "Open admin panel" : $"Admin panel: {char.ToUpperInvariant(rest[2])}{rest[3..]}", Now(() => _doors.OpenPanel(rest))),
+                "ask" => Ask(rest),
+                "fix" when _state is { NeedsFix: true, FixLabel.Length: > 0 } => new HelpAction(_state.FixLabel, _state.FixAsync),
+                _ when _data.Doing.TryGetValue(kind, out var label) && _doors.Can(kind) => new HelpAction(label, () => _doors.DoAsync(kind)),
+                _ => null,
+            };
+            if (button is not null && buttons.All(other => other.Label != button.Label))
+            {
+                buttons.Add(button);
+            }
+        }
+
+        return buttons;
+
+        HelpAction Go(LauncherPage page) => new(page == LauncherPage.Profile ? "Open Move profile" : $"Open {page}", Now(() => _doors.Open(page)));
+
+        HelpAction? Ask(string id) => _entries.GetValueOrDefault(id) is { } entry ? new HelpAction(entry.Ask, () => Task.CompletedTask, () => AnswerAsync(id, entry.Ask, CancellationToken.None))
+            : _data.Events.FirstOrDefault(live => EventId(live) == id) is { } live ? new HelpAction(live.Name, () => Task.CompletedTask, () => AnswerAsync(id, live.Name, CancellationToken.None))
+            : null;
+
+        static Func<Task> Now(Action action) => () =>
+        {
+            action();
+            return Task.CompletedTask;
+        };
+    }
+
+    private static string EventId(HelpEvent live) => "event." + live.Id;
+
+    /// <summary>Another wording than the last time, when there is one.</summary>
+    private string Pick(string key, string[] texts)
+    {
+        if (texts.Length < 2)
+        {
+            return texts.FirstOrDefault() ?? "";
+        }
+
+        var at = _said.TryGetValue(key, out var last) ? (last + 1 + _random.Next(texts.Length - 1)) % texts.Length : _random.Next(texts.Length);
+        _said[key] = at;
+        return texts[at];
+    }
+
+    /// <summary>Every word must hold: "own stopped", "build&lt;11.0".</summary>
+    private bool Holds(string condition) => condition.Split(' ').All(word => word switch
+    {
+        "own" => _state.OwnBackend,
+        "friend" => !_state.OwnBackend,
+        "running" => _state.BackendRunning,
+        "stopped" => !_state.BackendRunning,
+        "hosting" => _state.Hosting,
+        "nothosting" => !_state.Hosting,
+        "ingame" => _state.GameRunning,
+        "nobuild" => _state.Build is null,
+        "fix" => _state.NeedsFix && !_state.Status.StartsWith("Ready", StringComparison.Ordinal),
+        "error" => _state.Error.Length > 0,
+        "update" => _state.UpdateAvailable,
+        "nostreak" => _state.StreakDays == 0,
+        _ when word.StartsWith("build>=", StringComparison.Ordinal) => _state.BuildVersion is { } build && build >= Version.Parse(word[7..]),
+        _ when word.StartsWith("build<", StringComparison.Ordinal) => _state.BuildVersion is { } build && build < Version.Parse(word[6..]),
+        _ => throw new FormatException($"answers.json: unknown condition {word}"),
+    });
+
+    private string Fill(string text)
+    {
+        var name = _state.PlayerName.Split('@')[0].Trim();
+        text = text.Replace("{name}", name.Length > 0 ? name : "you").Replace("{build}", _state.Build is { } build ? build.Replace("Fortnite ", "") : "your build")
+            .Replace("{backend}", End(_state.BackendSummary)).Replace("{servers}", End(_state.ServersSummary)).Replace("{support}", End(_state.Support))
+            .Replace("{status}", End(_state.Status)).Replace("{streak}", _state.StreakDays == 1 ? "1 day" : $"{_state.StreakDays} days in a row");
+        return Private(text);
+
+        static string End(string part) => part.Trim().TrimEnd('.', '…');
+    }
+
+    /// <summary>A status or an error can name a friend's address or a folder of this PC; he doesn't repeat them.</summary>
+    internal static string Private(string text) => Folder().Replace(Address().Replace(text, "that address"), "that folder");
+
+    [GeneratedRegex(@"(?:https?://)?(?:\d{1,3}(?:\.\d{1,3}){3}|\[[0-9a-f:]+\]|(?<=://)[\w.-]+)(?::\d+)?(?:/\S*)?", RegexOptions.IgnoreCase)]
+    private static partial Regex Address();
+
+    [GeneratedRegex(@"\b[A-Z]:\\[^:*?""<>|\r\n]*(?=[ .,;:)]|$)", RegexOptions.IgnoreCase)]
+    private static partial Regex Folder();
+}

@@ -21,6 +21,7 @@
     <Resource Include="Assets\Fonts\*.ttf;Assets\Fonts\*.otf" />
     <Resource Include="Assets\Corey\*.png;Assets\Corey\*.json" />
     <Resource Include="Assets\Fortnite\*.jpg;Assets\Fortnite\*.png" />
+    <EmbeddedResource Include="Help\answers.json" />
     <EmbeddedResource Include="Assets\Fortnite\*.mp3" />
     <EmbeddedResource Include="Assets\News.txt" LogicalName="News.txt" />
   </ItemGroup>
