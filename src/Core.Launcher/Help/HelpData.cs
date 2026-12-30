@@ -7,6 +7,7 @@ namespace Core.Launcher;
 /// <summary>What Corey can say: Help/answers.json, inside the exe. Its first line explains the fields.</summary>
 public sealed record HelpData(
     string Skip,
+    Dictionary<string, string> Short,
     Dictionary<string, string> Swap,
     string[][] Same,
     string[] Unknown,
@@ -37,6 +38,7 @@ public sealed record HelpData(
 }
 
 /// <param name="Also">Other ways to ask it.</param>
+/// <param name="Whole">Patterns for a whole sentence with no word that says much, such as "what can you help me with".</param>
 /// <param name="When">The first one whose <c>If</c> holds answers instead of <paramref name="Say"/>.</param>
 /// <param name="More">Said when the first answer didn't help.</param>
 /// <param name="Do">Buttons, see <see cref="CoreyHelp"/>.</param>
@@ -48,6 +50,7 @@ public sealed record HelpEntry(
     string Id,
     string Ask,
     string[]? Also,
+    string[]? Whole,
     [property: JsonConverter(typeof(OneOrMore))] string[]? Say,
     HelpWhen[]? When,
     string? More,
