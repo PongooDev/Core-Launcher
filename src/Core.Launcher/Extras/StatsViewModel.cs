@@ -16,7 +16,7 @@ public sealed partial class StatsViewModel(LauncherHost host, HttpClient http) :
 
     private string? _readFor;
     private DateTime _readAt;
-    private bool _reading;
+    private Task _reading = Task.CompletedTask;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Wins))]
@@ -40,10 +40,13 @@ public sealed partial class StatsViewModel(LauncherHost host, HttpClient http) :
     private static string Text(long? number) => number?.ToString("N0") ?? "-";
 
     /// <param name="again">Reads even when the numbers are only a moment old: a match may have ended since.</param>
-    public async Task RefreshAsync(bool again = false)
+    /// <remarks>Who asks while a read is going gets that one: when it is over, the numbers are the new ones.</remarks>
+    public Task RefreshAsync(bool again = false) => _reading.IsCompleted ? _reading = ReadAsync(again) : _reading;
+
+    private async Task ReadAsync(bool again)
     {
         var login = host.Settings.PlayerName.Trim();
-        if (_reading || host.Clients.Count > 0)
+        if (host.Clients.Count > 0)
         {
             return;
         }
@@ -60,18 +63,10 @@ public sealed partial class StatsViewModel(LauncherHost host, HttpClient http) :
             return;
         }
 
-        _reading = true;
-        try
-        {
-            var password = host.Settings.Password.Trim();
-            var signIn = await BackendAuthClient.SignInAsync(http, backend, login, password.Length > 0 ? password : LaunchArguments.Password);
-            var stats = signIn is { AccessToken: { } token, AccountId: { } account } ? await BackendStats.ReadAsync(http, backend, token, account) : null;
-            Show(stats, stats is not null ? "" : signIn.Result.Succeeded ? "This backend has no stats to show." : "Couldn't sign in to read your stats.", wanted);
-        }
-        finally
-        {
-            _reading = false;
-        }
+        var password = host.Settings.Password.Trim();
+        var signIn = await BackendAuthClient.SignInAsync(http, backend, login, password.Length > 0 ? password : LaunchArguments.Password);
+        var stats = signIn is { AccessToken: { } token, AccountId: { } account } ? await BackendStats.ReadAsync(http, backend, token, account) : null;
+        Show(stats, stats is not null ? "" : signIn.Result.Succeeded ? "This backend has no stats to show." : "Couldn't sign in to read your stats.", wanted);
     }
 
     private void Show(PlayerStats? stats, string note, string? readFor) => (Stats, Note, _readFor, _readAt) = (stats, note, readFor, DateTime.UtcNow);

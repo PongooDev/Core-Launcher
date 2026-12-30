@@ -51,7 +51,8 @@ public sealed class PagePictures
                 File.WriteAllBytes(exe, []);
                 host.SaveSettings(settings);
                 // Nothing moves, so a picture shows the page at rest.
-                new LookStore(host.Paths.Look).Change(look => (look.Animations, look.Music) = (false, false));
+                new LookStore(host.Paths.Look).Change(look => (look.Animations, look.Music, look.Unlocked) =
+                    (false, false, [.. CoreySheet.Shared.Looks.Keys.Where(id => id != Wardrobe.Secret)]));
                 var model = new MainViewModel(host);
                 draw(new MainWindow(model), model, Path.GetFullPath(target!));
             }

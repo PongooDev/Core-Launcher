@@ -458,7 +458,7 @@ public static class Snapshots
         look.Change(settings => settings.Theme = LookSettings.DefaultTheme);
     }
 
-    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    internal static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); ++index)
         {

@@ -47,6 +47,9 @@ public sealed class LookSettings
     /// <summary>What he has been given: streak and holiday outfits, secrets.</summary>
     public List<string> Unlocked { get; set; } = [];
 
+    /// <summary>The llama comes along, once it is his.</summary>
+    public bool Pet { get; set; } = true;
+
     /// <summary>Days in a row a game was started.</summary>
     public int StreakDays { get; set; }
 

@@ -76,4 +76,83 @@ public static class WelcomePictures
             Snapshots.Save(content, Path.Combine(folder, $"after{suffix}.png"), width, height);
         }
     }
+
+    /// <summary>The wardrobe in Settings, every look on him, and the llama following him over Home in order.</summary>
+    public static void WriteWardrobe(MainWindow window, MainViewModel model, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var content = (FrameworkElement)window.Content;
+        var (parts, corey) = (window.Parts, (LiveCorey)window.Parts.Corey);
+        ((Panel)content).Background = (Brush)Application.Current.Resources["BackgroundBrush"];
+        Snapshots.Settle(content, 1180, 820);
+
+        var looks = CoreySheet.Shared.Looks;
+        var sheet = new Canvas { Background = new SolidColorBrush(Color.FromRgb(0x2F, 0x0D, 0x45)) };
+        foreach (var (look, index) in looks.Values.Select((look, index) => (look, index)))
+        {
+            var him = new SpriteView();
+            him.Wear(look.Pieces, 0);
+            him.Play("idle", 0);
+            him.MoveTo(new Point(100 + index % 6 * 190, 170 + index / 6 * 200));
+            sheet.Children.Add(him);
+            var name = new TextBlock { Text = look.Name, Foreground = Brushes.White, FontSize = 13 };
+            Canvas.SetLeft(name, 60 + index % 6 * 190);
+            Canvas.SetTop(name, 180 + index / 6 * 200);
+            sheet.Children.Add(name);
+        }
+
+        Snapshots.Settle(sheet, 1160, 1020);
+        Snapshots.Save(sheet, Path.Combine(folder, "looks.png"), 1160, 1020);
+
+        model.CurrentPage = LauncherPage.Settings;
+        foreach (var (suffix, width, height) in Snapshots.Sizes)
+        {
+            for (var tab = 0; tab <= 6 && !Snapshots.Descendants<WardrobePanel>(content).Any(); ++tab)
+            {
+                model.Settings!.SelectedTab = tab;
+                Snapshots.Settle(content, width, height);
+            }
+
+            var panel = Snapshots.Descendants<WardrobePanel>(content).First();
+            foreach (var (picture, change) in new (string, Action)[]
+            {
+                ("season", () => parts.Look.Change(look => (look.MatchSeason, look.Unlocked) = (true, ["streak3", "winterfest"]))),
+                ("picked", () => parts.Look.Change(look => (look.MatchSeason, look.Unlocked, look.Outfit) =
+                    (false, [.. looks.Keys.Where(id => looks[id].Group is "streak" or "holiday"), Wardrobe.Llama], ["streak14", "streak30"]))),
+            })
+            {
+                change();
+                // It listens only once it is loaded, which needs a window.
+                panel.Show();
+                Snapshots.Settle(content, width, height);
+                panel.BringIntoView(new Rect(0, 0, 100, 900));
+                Snapshots.Settle(content, width, height);
+                Snapshots.Save(content, Path.Combine(folder, $"wardrobe-{picture}{suffix}.png"), width, height);
+            }
+
+            parts.Look.Change(look => (look.MatchSeason, look.Unlocked) = (true, ["streak3", "winterfest"]));
+        }
+
+        parts.Look.Change(look => (look.Unlocked, look.Animations, look.MatchSeason) = ([.. looks.Keys, Wardrobe.Llama], true, true));
+        model.CurrentPage = LauncherPage.Home;
+        Snapshots.Settle(content, 1180, 820);
+        corey.StandForPicture();
+        for (var moment = 0; moment < 24; ++moment)
+        {
+            if (moment == 16)
+            {
+                corey.ClickForPicture();
+            }
+
+            corey.Clock.Skip(moment < 8 ? 260 : 900);
+            content.UpdateLayout();
+            Snapshots.Save(content, Path.Combine(folder, $"pet-{moment:00}.png"), 1180, 820);
+        }
+
+        corey.Bubble.Hide();
+        corey.SayForPicture("streak7");
+        corey.Clock.Skip(2500);
+        Snapshots.Settle(content, 1180, 820);
+        Snapshots.Save(content, Path.Combine(folder, "gift.png"), 1180, 820);
+    }
 }
