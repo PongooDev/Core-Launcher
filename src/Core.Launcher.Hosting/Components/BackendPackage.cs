@@ -43,6 +43,9 @@ public sealed class BackendPackage
     /// <summary>Replaces npm ci (tests): node.exe, the version's folder.</summary>
     internal Func<string, string, CancellationToken, Task>? DependencyInstaller { get; init; }
 
+    /// <summary>The deleting of older versions, which nothing waits for: it takes seconds on a hard disk.</summary>
+    internal Task Cleaning { get; private set; } = Task.CompletedTask;
+
     private string MarkerPath => Path.Combine(_paths.Backend, "installed.json");
 
     private string FilesPath => Path.Combine(_paths.Backend, "installed-files.json");
@@ -273,7 +276,15 @@ public sealed class BackendPackage
         var folders = new DirectoryInfo(_paths.BackendVersions).GetDirectories();
         foreach (var unfinished in folders.Where(IsStaging))
         {
-            DeleteFolder(unfinished.FullName);
+            // One that was only set aside has a name of its own, which no install takes again.
+            if (Guid.TryParseExact(Path.GetExtension(Path.GetFileNameWithoutExtension(unfinished.Name)).TrimStart('.'), "N", out _))
+            {
+                DeleteLater(unfinished.FullName);
+            }
+            else
+            {
+                DeleteFolder(unfinished.FullName);
+            }
         }
 
         var old = folders
@@ -314,7 +325,7 @@ public sealed class BackendPackage
     /// it or a file of it is open (this then throws), and a delete cut short leaves an unfinished folder under a name
     /// that is never used, not half a version.
     /// </summary>
-    private static void SetAside(string folder)
+    private void SetAside(string folder)
     {
         if (!Directory.Exists(folder))
         {
@@ -323,8 +334,10 @@ public sealed class BackendPackage
 
         var aside = $"{folder}.{Guid.NewGuid():N}{StagingSuffix}";
         Directory.Move(folder, aside);
-        DeleteFolder(aside);
+        DeleteLater(aside);
     }
+
+    private void DeleteLater(string folder) => Cleaning = Cleaning.ContinueWith(_ => DeleteFolder(folder), TaskScheduler.Default);
 
     // An install the launcher was closed or killed in the middle of.
     private static bool IsStaging(DirectoryInfo folder) => folder.Name.EndsWith(StagingSuffix, StringComparison.OrdinalIgnoreCase);

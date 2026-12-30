@@ -48,6 +48,9 @@ public sealed class BackendSessions : IDisposable
     private Listing? _latest;
     private Task _refresh = Task.CompletedTask;
 
+    /// <summary>Raised after the listing was read, on whichever thread read it.</summary>
+    public event Action? Read;
+
     public BackendSessions(HttpClient http, TimeProvider time)
     {
         _http = http;
@@ -146,6 +149,8 @@ public sealed class BackendSessions : IDisposable
         {
             _latest = listing;
         }
+
+        Read?.Invoke();
     }
 
     private async Task<Listing> ReadAsync(BackendEndpoint backend, CancellationToken cancellation)
