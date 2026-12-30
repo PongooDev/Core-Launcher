@@ -29,7 +29,7 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                         <Grid Width="190" Height="32">
                             <TextBox x:Name="FilterBox" Text="{Binding LogFilter, UpdateSourceTrigger=PropertyChanged}" Padding="31,5,30,6" AutomationProperties.Name="Filter lines" ToolTip="Show only lines with this text" />
-                            <local:PixelIcon Kind="Search" Size="12" Foreground="{DynamicResource SubtleBrush}" HorizontalAlignment="Left" Margin="12,0,0,0" />
+                            <local:PixelIcon Kind="Search" Foreground="{DynamicResource SubtleBrush}" HorizontalAlignment="Left" Margin="9,0,0,0" />
                             <TextBlock Text="Filter lines" Margin="34,0,0,1" VerticalAlignment="Center" IsHitTestVisible="False">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Subtle}">

@@ -161,7 +161,7 @@
                         <TextBlock Text="Backups" Style="{StaticResource SectionTitle}" Margin="0,0,12,0" />
                         <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,1" TextTrimming="CharacterEllipsis" Text="Your profile before each time it was replaced, the newest three." />
                     </DockPanel>
-                    <Border Style="{StaticResource Sheet}" Padding="20,0,12,0">
+                    <Border Style="{StaticResource Sheet}" Padding="20,0,12,0" ClipToBounds="True">
                         <ItemsControl ItemsSource="{Binding Backups}" Focusable="False" Margin="0,-1,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

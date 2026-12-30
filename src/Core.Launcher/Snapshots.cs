@@ -127,12 +127,15 @@ public static class Snapshots
             Save(content, Path.Combine(folder, "servers-hosting-cards.png"), 1180, 1300);
 
             model.CurrentPage = LauncherPage.Profile;
+            Settle(content, 1060, 595);
             // A list filled while it is hidden isn't laid out when it shows without a window: show the page's lists first.
             model.Profile.HasBackups = true;
             Settle(content, 1180, 1120);
             model.Profile.ShowPreview();
             Settle(content, 1180, 1120);
             Save(content, Path.Combine(folder, "profile-moving.png"), 1180, 1120);
+            Settle(content, 1060, 595);
+            Save(content, Path.Combine(folder, "profile-moving-small.png"), 1060, 595);
         }
     }
 
@@ -222,6 +225,7 @@ public static class Snapshots
 
         settings.BackendRemote = true;
         settings.RemoteAddress = "203.0.113.7";
+        settings.Message = "Added Fortnite 14.60. Save to keep it.";
         settings.RemoteCheckMessage = "Connected. You can play on it.";
         for (var tab = 0; tab <= 5; ++tab)
         {
@@ -233,6 +237,7 @@ public static class Snapshots
             Save(content, Path.Combine(folder, $"settings-long-tab{tab}.png"), 1060, 1500);
         }
 
+        settings.Message = "";
         settings.BackendOwn = true;
         settings.RemoteAddress = "";
         settings.SelectedTab = 2;
@@ -270,6 +275,7 @@ public static class Snapshots
         }
 
         var setup = new SetupViewModel(model.Host);
+        Pump(400);
         var root = (FrameworkElement)new SetupWindow(setup).Content;
         root.DataContext = setup;
         Settle(root, 1060, 595);

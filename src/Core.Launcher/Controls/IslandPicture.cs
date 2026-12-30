@@ -69,8 +69,10 @@ public sealed class IslandPicture : FrameworkElement
         }
 
         var moon = random.Next(columns * 2 / 3, Math.Max(columns * 2 / 3 + 1, columns - 6));
-        Fill(moon, 2, 3, 3, Color.FromRgb(0xF1, 0xE7, 0xD0));
-        Fill(moon + 2, 2, 1, 1, Color.FromRgb(0x17, 0x11, 0x38));
+        var light = Color.FromRgb(0xF1, 0xE7, 0xD0);
+        Fill(moon + 1, 1, 2, 4, light);
+        Fill(moon, 2, 4, 2, light);
+        Fill(moon + 1, 2, 1, 1, Color.FromRgb(0xC9, 0xBC, 0xAE));
 
         Fill(0, SeaRow, columns, Rows - SeaRow, Color.FromRgb(0x23, 0x3A, 0x7D));
         for (var wave = 0; wave < columns / 4; ++wave)
@@ -118,17 +120,46 @@ public sealed class IslandPicture : FrameworkElement
             fill(left + x, foot - 4, 1, 1, Mix(top, Dark, 0.15));
         }
 
-        // A tower with a lit window, and a ramp up to it.
         var spot = width / 2 + random.Next(-6, 5);
         var floor = SeaRow - heights[spot];
-        var floors = random.Next(4, 7);
         var wall = Color.FromRgb(0xC2, 0x8B, 0x55);
-        fill(left + spot, floor - floors, 4, floors + 1, wall);
-        fill(left + spot - 1, floor - floors - 1, 6, 1, Mix(wall, Dark, 0.35));
-        fill(left + spot + 1, floor - floors + 1, 1, 2, Color.FromRgb(0xFF, 0xD9, 0x7A));
-        for (var step = 0; step < 3; ++step)
+        var beam = Mix(wall, Dark, 0.35);
+        var lit = Color.FromRgb(0xFF, 0xD9, 0x7A);
+        spot += left;
+        switch (random.Next(3))
         {
-            fill(left + spot + 4 + step, floor - 2 + step, 1, 3 - step, Mix(wall, Dark, 0.2));
+            case 0:
+                // A tower with a ramp up to it.
+                var floors = random.Next(4, 7);
+                fill(spot, floor - floors, 4, floors + 1, wall);
+                fill(spot - 1, floor - floors - 1, 6, 1, beam);
+                fill(spot + 1, floor - floors + 1, 1, 2, lit);
+                for (var step = 0; step < 3; ++step)
+                {
+                    fill(spot + 4 + step, floor - 2 + step, 1, 3 - step, beam);
+                }
+
+                break;
+            case 1:
+                // A house with a pitched roof.
+                fill(spot - 2, floor - 3, 8, 4, wall);
+                fill(spot - 3, floor - 4, 10, 1, beam);
+                fill(spot - 1, floor - 5, 6, 1, beam);
+                fill(spot + 1, floor - 6, 2, 1, beam);
+                fill(spot - 1, floor - 2, 2, 1, lit);
+                fill(spot + 3, floor - 2, 1, 3, Dark);
+                break;
+            default:
+                // Two boxes side by side, the higher one with a cone on top.
+                fill(spot, floor - 5, 5, 6, wall);
+                fill(spot, floor - 3, 5, 1, beam);
+                fill(spot, floor - 6, 5, 1, beam);
+                fill(spot + 1, floor - 7, 3, 1, beam);
+                fill(spot + 2, floor - 8, 1, 1, beam);
+                fill(spot + 2, floor - 5, 1, 1, lit);
+                fill(spot - 4, floor - 2, 4, 3, Mix(wall, Dark, 0.15));
+                fill(spot - 4, floor - 3, 4, 1, beam);
+                break;
         }
     }
 

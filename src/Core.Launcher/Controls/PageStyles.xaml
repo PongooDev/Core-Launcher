@@ -43,9 +43,9 @@
                             <StackPanel x:Name="Text" VerticalAlignment="Center" Margin="0,0,20,0">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" />
-                                    <Border x:Name="Info" Background="Transparent" Padding="8,2" Cursor="Help" ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="60000"
+                                    <Border x:Name="Info" Background="Transparent" Padding="8,0" Cursor="Help" ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="60000"
                                             ToolTip="{Binding More, RelativeSource={RelativeSource TemplatedParent}}">
-                                        <local:PixelIcon Kind="Info" Size="12" Foreground="{DynamicResource SubtleBrush}" IsHitTestVisible="False" />
+                                        <local:PixelIcon Kind="Info" Foreground="{DynamicResource SubtleBrush}" IsHitTestVisible="False" />
                                     </Border>
                                 </StackPanel>
                                 <TextBlock x:Name="Under" Text="{Binding Hint, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,2,0,0" />

@@ -16,6 +16,7 @@ public partial class SetupWindow : Window
         Storm.Source = StormPainter.Paint(theme);
         // Maximized, a window with its own title bar reaches over the screen's edges by the resize frame.
         StateChanged += (_, _) => Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : default;
+        CoreyPlace.Children.Add(new WavingCorey());
         DataContext = model;
         // The parts being installed come up under the fold when a friend's fields are open.
         model.Steps.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Scroll.ScrollToEnd);

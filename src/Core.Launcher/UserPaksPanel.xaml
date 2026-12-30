@@ -12,8 +12,8 @@
     <StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
             <TextBlock Text="Your paks" Style="{StaticResource SectionTitle}" Margin="0" />
-            <Border Background="Transparent" Padding="9" Cursor="Help" ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="60000" ToolTip="{Binding Intro}">
-                <local:PixelIcon Kind="Info" Size="12" Foreground="{DynamicResource SubtleBrush}" />
+            <Border Background="Transparent" Padding="10,4,8,2" Cursor="Help" ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="60000" ToolTip="{Binding Intro}">
+                <local:PixelIcon Kind="Info" Foreground="{DynamicResource SubtleBrush}" />
             </Border>
         </StackPanel>
         <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap" Text="Custom skins and other .pak files for this version. Only add files you trust; other players see them only if they have them too." />

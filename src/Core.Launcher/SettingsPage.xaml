@@ -171,14 +171,16 @@
             </TabItem>
 
             <TabItem Header="Core DLLs">
-                <Border Style="{StaticResource Sheet}">
+                <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="22,16,22,20" MaxWidth="880" HorizontalAlignment="Stretch">
                             <TextBlock Text="Where the Core DLLs come from" Style="{StaticResource SectionTitle}" />
-                            <RadioButton Style="{StaticResource Choice}" Content="Latest GitHub release" Tag="Recommended. Downloaded once per release and checked." IsChecked="{Binding UseRelease}" GroupName="DllSource"
-                                         ToolTip="Core.dll, CoreClient.dll and CoreRedirect.dll, checked against the release's size and SHA-256" />
-                            <RadioButton Style="{StaticResource Choice}" Content="My own folder" Tag="For developers. Each process gets a copy, so you can rebuild while servers run." IsChecked="{Binding UseLocal}" GroupName="DllSource" Margin="0,8,0,16"
-                                         ToolTip="For example CoreV2\x64\Release. The .pdb is copied too; restarts pick up the new build." />
+                            <UniformGrid Columns="2" Margin="-4,0,-4,16">
+                                <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="Latest GitHub release" Tag="Recommended. Downloaded once per release and checked." IsChecked="{Binding UseRelease}" GroupName="DllSource"
+                                             ToolTip="Core.dll, CoreClient.dll and CoreRedirect.dll, checked against the release's size and SHA-256" />
+                                <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="My own folder" Tag="For developers. Each process gets a copy, so you can rebuild while servers run." IsChecked="{Binding UseLocal}" GroupName="DllSource"
+                                             ToolTip="For example CoreV2\x64\Release. The .pdb is copied too; restarts pick up the new build." />
+                            </UniformGrid>
                             <local:SettingRow Header="Repository" Hint="owner/name on GitHub" Wide="True" Visibility="{Binding UseRelease, Converter={StaticResource Visible}}">
                                 <TextBox Text="{Binding Settings.Dlls.Repository, UpdateSourceTrigger=PropertyChanged}" />
                             </local:SettingRow>
@@ -194,7 +196,7 @@
             </TabItem>
 
             <TabItem Header="Backend">
-                <Border Style="{StaticResource Sheet}">
+                <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="22,16,22,20" MaxWidth="880" HorizontalAlignment="Stretch">
                             <!-- What the backend does right now. -->
@@ -258,10 +260,12 @@
                             </StackPanel>
                             <StackPanel Visibility="{Binding BackendOwn, Converter={StaticResource Visible}}">
                                 <TextBlock Text="Core-Backend on this PC" Style="{StaticResource SectionTitle}" Margin="0,30,0,10" />
-                                <RadioButton Style="{StaticResource Choice}" Content="Installed and updated by the launcher" Tag="Recommended. Accounts are kept across updates." IsChecked="{Binding BackendManaged}" GroupName="BackendSource"
-                                             ToolTip="Core-Backend from its latest release (or its main branch until it has one), with its own Node.js" />
-                                <RadioButton Style="{StaticResource Choice}" Margin="0,8,0,0" Content="My own Core-Backend folder" Tag="For developers" IsChecked="{Binding BackendFromFolder}" GroupName="BackendSource" />
-                                <RadioButton Style="{StaticResource Choice}" Margin="0,8,0,14" Content="Already running" Tag="Started outside the launcher" IsChecked="{Binding BackendExternal}" GroupName="BackendSource" />
+                                <UniformGrid Columns="3" Margin="-4,0,-4,16">
+                                    <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="From the launcher" Tag="Recommended. It installs and updates it; accounts are kept." IsChecked="{Binding BackendManaged}" GroupName="BackendSource"
+                                                 ToolTip="Core-Backend from its latest release (or its main branch until it has one), with its own Node.js" />
+                                    <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="My own folder" Tag="For developers" IsChecked="{Binding BackendFromFolder}" GroupName="BackendSource" />
+                                    <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="Already running" Tag="Started outside the launcher" IsChecked="{Binding BackendExternal}" GroupName="BackendSource" />
+                                </UniformGrid>
                                 <local:SettingRow Header="Repository" Hint="owner/name on GitHub" Wide="True" Visibility="{Binding BackendManaged, Converter={StaticResource Visible}}">
                                     <TextBox Text="{Binding Settings.Backend.Repository, UpdateSourceTrigger=PropertyChanged}" />
                                 </local:SettingRow>
@@ -344,7 +348,7 @@
             </TabItem>
 
             <TabItem Header="Servers">
-                <Border Style="{StaticResource Sheet}">
+                <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="22,16,22,20" MaxWidth="880" HorizontalAlignment="Stretch">
                             <TextBlock Text="Hosting" Style="{StaticResource SectionTitle}" />
@@ -378,7 +382,7 @@
                                                                   More="Installs the build's pak of server-only assets (from Core-ServerAssets, checked by SHA-256) into its Paks folder before its servers start.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.DownloadServerAssets}" />
                             </local:SettingRow>
-                            <TextBlock Text="Details" Style="{StaticResource SectionTitle}" Margin="0,30,0,10"
+                            <TextBlock Text="Starting and logins" Style="{StaticResource SectionTitle}" Margin="0,30,0,10"
                                        ToolTip="The servers' region is the first of the Server Regions on the backend's admin panel (Matchmaking), or NA when none is ticked; a friend's backend gives its own. A build's own -McpRegion other than NA wins. Servers take it when they next start." />
                             <local:SettingRow Header="Ready timeout" Hint="In seconds; 0 waits forever"
                                                                   More="A server that hasn't logged &quot;Server ready&quot; by then is restarted. Servers starting together get longer, as they share the PC.">
@@ -427,7 +431,7 @@
 
             <!-- Look, music and Corey: LookPanel, which saves by itself. -->
             <TabItem Header="Look and sound">
-                <Border Style="{StaticResource Sheet}">
+                <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <local:LookPanel Parts="{Binding DataContext.Parts, RelativeSource={RelativeSource AncestorType=Window}}" />
                     </ScrollViewer>
