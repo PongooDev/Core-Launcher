@@ -105,6 +105,8 @@ public sealed class MainWindowCloseTests
                 Assert.Equal((3, LauncherPage.Logs), (asked, model.CurrentPage));
                 Assert.False(host.Settings.ResetOnRelease);
 
+                CheckNothingCoversTheButtons(window, model, content);
+
                 var frame = new DispatcherFrame();
                 window.Closed += (_, _) =>
                 {
@@ -135,6 +137,56 @@ public sealed class MainWindowCloseTests
         Assert.DoesNotContain(errors, error => error.Message.Contains("while a Window is closing"));
         Assert.True(closed, "the launcher did not close");
         Assert.Empty(errors);
+    }
+
+    /// <summary>With an update waiting and a long name, no button of the smallest usual window lies on another, and Corey makes room when nothing may move.</summary>
+    private static void CheckNothingCoversTheButtons(MainWindow window, MainViewModel model, FrameworkElement content)
+    {
+        void Settle(double width, double height)
+        {
+            content.Measure(new Size(width, height));
+            content.Arrange(new Rect(0, 0, width, height));
+            content.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        }
+
+        var corey = (LiveCorey)window.Parts.Corey;
+        window.Parts.Look.Change(look => look.Animations = false);
+        model.PlayerName = "WWWWWWWWWWWWWWWWWWWWWWWW";
+        (model.HasUpdate, model.UpdateText) = (true, "Core Launcher v10.10.10 is available on GitHub.");
+        Settle(1060, 595);
+        Assert.Contains(Descendants<Button>(content), button => Equals(button.ToolTip, model.UpdateText) && button.ActualWidth > 100);
+        foreach (var page in new[] { LauncherPage.Home, LauncherPage.Servers, LauncherPage.Islands, LauncherPage.Profile, LauncherPage.Logs, LauncherPage.Corey })
+        {
+            model.CurrentPage = page;
+            Settle(1180, 820);
+            corey.Clock.Skip(1100);
+            Settle(1060, 595);
+            corey.Clock.Skip(1100);
+            var buttons = Descendants<Button>(content).Where(IsShown).Select(button => (button, Box: button.TransformToAncestor(content).TransformBounds(new Rect(button.RenderSize)))).ToList();
+            foreach (var (button, box) in buttons.Where(one => one.Box.Top < 56))
+            {
+                var over = buttons.FirstOrDefault(other => other.button != button && Rect.Intersect(other.Box, box) is { Width: > 1, Height: > 1 });
+                Assert.True(over.button is null, $"{page}: buttons at {box} and {over.Box}");
+            }
+
+            Assert.True(corey.Covers() is not { } covered, $"{page}: Corey at {corey.View.Foot} covers {corey.Covers()}");
+        }
+
+        model.HasUpdate = false;
+
+        bool IsShown(FrameworkElement element)
+        {
+            for (DependencyObject? at = element; at is not null && at != content; at = VisualTreeHelper.GetParent(at))
+            {
+                if (at is UIElement { Visibility: not Visibility.Visible })
+                {
+                    return false;
+                }
+            }
+
+            return element.ActualWidth > 0;
+        }
     }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject

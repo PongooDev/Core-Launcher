@@ -9,7 +9,7 @@
         <Button x:Name="Open" Style="{StaticResource GhostButton}" Height="32" Padding="10,0" Click="OnOpen" ToolTip="The account you play as">
             <StackPanel Orientation="Horizontal">
                 <local:PixelIcon Kind="Account" Margin="0,0,8,0" />
-                <TextBlock MaxWidth="120" TextTrimming="CharacterEllipsis">
+                <TextBlock MaxWidth="84" TextTrimming="CharacterEllipsis">
                     <TextBlock.Style>
                         <Style TargetType="{x:Type TextBlock}">
                             <Setter Property="Text" Value="{Binding PlayerName}" />

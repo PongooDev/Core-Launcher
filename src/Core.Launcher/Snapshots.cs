@@ -139,6 +139,13 @@ public static class Snapshots
             Settle(content, 1060, 595);
             Save(content, Path.Combine(folder, "profile-moving-small.png"), 1060, 595);
             WriteHelp(window, model, content, folder);
+
+            // An update waiting and a long name, on the page with the most buttons beside them.
+            var name = model.PlayerName;
+            (model.CurrentPage, model.PlayerName, model.HasUpdate, model.UpdateText) = (LauncherPage.Logs, "A rather long player name", true, "Core Launcher v10.10.10 is available.");
+            Settle(content, 1060, 595);
+            Save(content, Path.Combine(folder, "logs-update-small.png"), 1060, 595);
+            (model.PlayerName, model.HasUpdate) = (name, false);
         }
     }
 
