@@ -174,16 +174,23 @@ public sealed class CoreLogFilesTests
         Directory.CreateDirectory(directory);
         var log = new LogChannel("Launcher");
 
-        RunningGame Run()
+        // Only the test turns it, so a busy PC can't run out the time a log has. Not 0: that is "not loaded yet".
+        var clock = 1L;
+        RunningGame Run(string command = "ping -n 300 127.0.0.1 >nul")
         {
-            var process = GameProcess.Start(new GameLaunch(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c ping -n 30 127.0.0.1 >nul", [dll], true), job);
+            var process = GameProcess.Start(new GameLaunch(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c " + command, [dll], true), job);
             return new RunningGame(new GameStart("Server 1", build, [DllRole.Server], "", true, new LogChannel("Server 1")), process, [(DllRole.Server, dll)],
-                new LauncherPaths(folder.Combine("Data")), log, TimeSpan.FromSeconds(2), folder.Combine("Fallback"));
+                new LauncherPaths(folder.Combine("Data")), log, () => Interlocked.Read(ref clock), folder.Combine("Fallback"));
         }
 
+        void Later() => Interlocked.Add(ref clock, (long)RunningGame.LogTimeout.TotalMilliseconds);
+
+        int Loaded() => log.Snapshot().Count(line => line.Contains("msftedit.dll is loaded", StringComparison.Ordinal));
+
+        // The limit only ends a run that would never finish.
         async Task Until(Func<bool> condition)
         {
-            for (var wait = 0; wait < 150 && !condition(); ++wait)
+            for (var wait = 0; wait < 1200 && !condition(); ++wait)
             {
                 await Task.Delay(100, TestContext.Current.CancellationToken);
             }
@@ -193,7 +200,13 @@ public sealed class CoreLogFilesTests
 
         using (var silent = Run())
         {
-            await Until(() => silent.LogProblem is not null);
+            await Until(() => Loaded() == 1);
+            Assert.Null(silent.LogProblem);
+            await Until(() =>
+            {
+                Later();
+                return silent.LogProblem is not null;
+            });
             Assert.Contains(directory, silent.LogProblem);
             Assert.Single(log.Snapshot(), line => line.Contains("Core hasn't written its log", StringComparison.Ordinal));
             silent.Terminate();
@@ -206,21 +219,40 @@ public sealed class CoreLogFilesTests
         {
             var name = CoreDlls.LogFileName(DllRole.Server, elsewhere.Id);
             File.WriteAllText(folder.Combine("Fallback", name), "Server ready\n");
-            await elsewhere.Ready.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+            await elsewhere.Ready.WaitAsync(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken);
             Assert.Null(elsewhere.LogProblem);
             elsewhere.Terminate();
             await elsewhere.Finished;
             Assert.Equal("Server ready\n", File.ReadAllText(folder.Combine("Data", "Logs", "Core", name)));
         }
 
+        var before = Loaded();
         using var writing = Run();
-        File.WriteAllText(Path.Combine(directory, CoreDlls.LogFileName(DllRole.Server, writing.Id)), "Core V2 starting\n");
-        await Until(() => writing.LogLines == 1);
-        await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+        var written = Path.Combine(directory, CoreDlls.LogFileName(DllRole.Server, writing.Id));
+        File.WriteAllText(written, "Core V2 starting\n");
+        await Until(() => writing.LogLines == 1 && Loaded() > before);
+        Later();
+        File.AppendAllText(written, "And still there\n");
+        await Until(() => writing.LogLines == 2);
         Assert.Null(writing.LogProblem);
-        Assert.True(writing.ProcessorTime > TimeSpan.Zero);
         writing.Terminate();
         await writing.Finished;
+    }
+
+    [Fact]
+    public async Task AWorkingProcesssTimeIsCounted()
+    {
+        // It has to work: one that only waits may honestly have used none.
+        using var job = new JobObject();
+        using var busy = GameProcess.Start(new GameLaunch(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c for /l %i in (1,0,2) do @rem", [], true), job);
+        while (busy.ProcessorTime == TimeSpan.Zero)
+        {
+            Assert.False(busy.Exited.IsCompleted);
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        busy.Terminate();
+        await busy.Exited;
     }
 
     [Fact]

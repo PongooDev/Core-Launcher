@@ -135,7 +135,7 @@ public sealed class RunningGame : IServerInstance
     /// How long a loaded Core.dll's log may take to appear. Core opens it while the DLL loads (CoreV2 Server\Boot.cpp,
     /// Boot::Initialize), before it waits for the packer, and tries only once.
     /// </summary>
-    private static readonly TimeSpan LogTimeout = TimeSpan.FromSeconds(30);
+    internal static readonly TimeSpan LogTimeout = TimeSpan.FromSeconds(30);
 
     private static readonly TimeSpan ConsoleTimeout = TimeSpan.FromMinutes(3);
 
@@ -146,7 +146,7 @@ public sealed class RunningGame : IServerInstance
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stop = new();
     private readonly PowerRequest? _awake;
-    private readonly TimeSpan _logTimeout;
+    private readonly Func<long> _milliseconds;
     private readonly string _fallbackLogs;
     private IReadOnlyList<LogSource> _sources = [];
     private long _coreLoadedAt;
@@ -154,14 +154,14 @@ public sealed class RunningGame : IServerInstance
     private volatile string? _logProblem;
 
     internal RunningGame(GameStart start, GameProcess process, List<(DllRole Role, string Path)> dlls, LauncherPaths paths, LogChannel log,
-        TimeSpan? logTimeout = null, string? fallbackLogs = null)
+        Func<long>? milliseconds = null, string? fallbackLogs = null)
     {
         _start = start;
         Process = process;
         _dlls = dlls;
         _paths = paths;
         _log = log;
-        _logTimeout = logTimeout ?? LogTimeout;
+        _milliseconds = milliseconds ?? (() => Environment.TickCount64);
         _fallbackLogs = fallbackLogs ?? CoreLogFiles.FallbackFolder;
         StartedAt = DateTime.UtcNow;
         Finished = Task.Run(FollowAsync);
@@ -302,7 +302,7 @@ public sealed class RunningGame : IServerInstance
         }
 
         var loadedAt = Interlocked.Read(ref _coreLoadedAt);
-        if (_logProblem is null && loadedAt != 0 && Environment.TickCount64 - loadedAt >= _logTimeout.TotalMilliseconds)
+        if (_logProblem is null && loadedAt != 0 && _milliseconds() - loadedAt >= LogTimeout.TotalMilliseconds)
         {
             var problem = CoreLogFiles.NotWritten(Path.GetDirectoryName(log.FilePath)!);
             _log.Write($"{_start.Label}: {problem} (processor time so far: {ProcessorTime.TotalSeconds:0} s)");
@@ -333,7 +333,7 @@ public sealed class RunningGame : IServerInstance
                 _log.Write($"{_start.Label}: {Path.GetFileName(dll)} is loaded");
                 if (_dlls.Any(own => own.Role == DllRole.Server && own.Path == dll))
                 {
-                    Interlocked.Exchange(ref _coreLoadedAt, Environment.TickCount64);
+                    Interlocked.Exchange(ref _coreLoadedAt, _milliseconds());
                 }
             });
         // Only Core.dll logs "Server ready": if even that one isn't listed, the list is wrong, not the DLLs.
