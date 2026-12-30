@@ -198,15 +198,15 @@
     },
     {
       "id": "logs", "ask": "Where are the logs?", "also": ["log files", "send logs", "find logs", "copy logs", "zip logs", "report a bug", "bug report"],
-      "say": "In Logs, one tab each for launcher, backend and servers. For a bug report, let me pack them: addresses, names and keys get taken out, and nothing is sent by itself.", "do": ["logs", "go:Logs"]
+      "say": "In Logs, one tab each for launcher, backend and servers. For a bug report, let me pack them. Addresses, names and keys get taken out, the zip lands in Downloads, and you drag it into the report yourself.", "do": ["logs", "go:Logs"]
     },
     {
       "id": "update", "ask": "How do I update?", "also": ["new version", "check for updates", "is there an update", "update broken", "am i on the latest version", "auto update"], "chip": 7, "chipIf": "update",
       "when": [ { "if": "update", "say": "There's a new launcher waiting: the button at the top right. It takes a few seconds and restarts by itself.", "do": ["update"] } ],
       "say": "You don't have to. The launcher looks for updates each time it starts: itself, Core's DLLs and the backend. Want to look now?", "do": ["checkupdates", "news"]
     },
-    { "id": "news", "ask": "What's new?", "also": ["whats new in this version", "changelog", "patch notes", "recent changes"], "special": "news", "say": "The release page has the list.", "do": ["news"] },
-    { "id": "stats", "ask": "Show me my stats", "also": ["my wins", "how many kills do i have", "my statistics", "win count"], "special": "stats", "say": "I can only read them from your own backend, while it's running.", "do": ["stats"] },
+    { "id": "news", "ask": "What's new?", "also": ["whats new in this version", "changelog", "patch notes", "recent changes"], "say": "The release page has the list.", "do": ["news"] },
+    { "id": "stats", "ask": "Show me my stats", "also": ["my wins", "how many kills do i have", "my statistics", "win count"], "special": "stats" },
     {
       "id": "streak", "ask": "What's my streak?", "also": ["how does the streak work", "streak days", "daily streak", "lost my streak"],
       "when": [ { "if": "nostreak", "say": "Nothing yet. Start a game today and it's 1. At 3 days I get a cap, at 7 sunglasses, at 14 a cape, at 30 a crown. No pressure." } ],
@@ -419,6 +419,6 @@
   ],
   "fine": ["Nothing looks broken from here. {servers}. Backend: {backend}. What are you seeing?", "I looked at your build, the backend, the servers and the newest log lines: all fine. What's it doing?"],
   "doing": {
-    "discord": "Open the Discord", "logs": "Pack the logs", "tour": "Start the tour", "account": "Change account", "update": "Update now", "checkupdates": "Look for updates", "invite": "Invite a friend", "news": "What's new", "stats": "My stats", "trouble": "Check for problems"
+    "discord": "Open the Discord", "logs": "Pack the logs", "tour": "Start the tour", "account": "Change account", "update": "Update now", "checkupdates": "Look for updates", "invite": "Invite a friend", "news": "What's new", "trouble": "Check for problems"
   }
 }

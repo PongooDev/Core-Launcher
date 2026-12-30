@@ -6,7 +6,7 @@ using Core.Launcher.Hosting.Backend;
 
 namespace Core.Launcher;
 
-public partial class LocalHttpsPrompt : Window
+public partial class LocalHttpsPrompt : DialogWindow
 {
     private readonly LauncherHost _host;
 
@@ -14,10 +14,9 @@ public partial class LocalHttpsPrompt : Window
     // Windows' trust dialog afterwards (the owner's rule: no security change without the player's consent).
     private readonly CancellationTokenSource _closed = new();
 
-    private LocalHttpsPrompt(LauncherHost host, LocalTrustStatus status)
+    internal LocalHttpsPrompt(LauncherHost host, LocalTrustStatus status)
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
         _host = host;
         Message.Text = status.Message;
     }

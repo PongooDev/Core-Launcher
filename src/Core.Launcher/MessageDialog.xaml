@@ -1,0 +1,13 @@
+<local:DialogWindow x:Class="Core.Launcher.MessageDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Core.Launcher"
+        Sign="Info" Width="480">
+    <TextBlock x:Name="Message" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+    <local:DialogWindow.Footer>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="No" IsCancel="True" />
+            <Button x:Name="Yes" Margin="8,0,0,0" MinWidth="84" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnYes" />
+        </StackPanel>
+    </local:DialogWindow.Footer>
+</local:DialogWindow>

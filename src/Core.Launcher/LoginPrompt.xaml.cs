@@ -5,15 +5,14 @@ using Core.Launcher.Hosting.Processes;
 
 namespace Core.Launcher;
 
-public partial class LoginPrompt : Window
+public partial class LoginPrompt : DialogWindow
 {
     private readonly Func<string, string?> _validate;
     private readonly string? _registerUrl;
 
-    private LoginPrompt(string suggestion, Func<string, string?> validate, string? registerUrl = null)
+    internal LoginPrompt(string suggestion, Func<string, string?> validate, string? registerUrl = null)
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
         _validate = validate;
         _registerUrl = registerUrl;
         RegisterButton.Visibility = string.IsNullOrWhiteSpace(_registerUrl) ? Visibility.Collapsed : Visibility.Visible;

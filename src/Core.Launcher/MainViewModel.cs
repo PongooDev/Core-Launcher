@@ -35,7 +35,7 @@ public sealed partial class MainViewModel : ObservableObject
 {
     public const string GitHubUrl = "https://github.com/PongooDev/Core-Launcher";
     public const string IssuesUrl = "https://github.com/PongooDev/Core-Launcher/issues/new/choose";
-    public const string DiscordUrl = "https://discord.gg/coreuni";
+    public const string DiscordUrl = CoreLinks.Discord;
 
     private const int ActivityLines = 6;
     private const int MaxToasts = 4;
@@ -334,10 +334,10 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool ClientRunning { get; set; }
 
     /// <summary>Home's big button starts the game: hidden while there is something to fix first.</summary>
-    public bool PlayVisible => !ClientRunning && (!HasStatusAction || CanPlayAnyway);
+    public bool PlayVisible => !ClientRunning && (Busy || !HasStatusAction || CanPlayAnyway);
 
     /// <summary>Home's big button runs the status's fix instead (choose the build folder, install Core-Backend).</summary>
-    public bool FixVisible => !ClientRunning && HasStatusAction && !CanPlayAnyway;
+    public bool FixVisible => !ClientRunning && !Busy && HasStatusAction && !CanPlayAnyway;
 
     /// <summary>The status offers something, but the game can start without it (buying V-Bucks, say): Play stays, with a small button by the status.</summary>
     [ObservableProperty]
@@ -353,7 +353,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayLabel))]
+    [NotifyPropertyChangedFor(nameof(PlayVisible))]
+    [NotifyPropertyChangedFor(nameof(FixVisible))]
     public partial bool Busy { get; set; }
+
+    /// <summary>What Play waits for ("Starting the backend"); empty when it waits for nothing.</summary>
+    [ObservableProperty]
+    public partial string PlayStep { get; set; } = "";
 
     public string PlayLabel => Busy ? "Starting…" : ClientRunning ? "Close game" : "Play";
 
@@ -538,6 +544,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void Refresh()
     {
+        PlayStep = _host.PlayStep ?? "";
         _syncing = true;
         try
         {
@@ -653,6 +660,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (slot.State == ServerState.Ready && previous != ServerState.Ready)
             {
                 Toast($"{name} is ready{(slot.Ports.Count > 0 ? $" on UDP {slot.Ports[0]}" : "")}", "GoodBrush");
+                Parts?.Corey.Tell(CoreyNews.ServerReady);
             }
             else if (previous == ServerState.Ready && slot.State != ServerState.Ready && _host.Servers.Enabled)
             {
@@ -666,6 +674,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (refusal is not null && HostingRefusal is null)
         {
             Toast(refusal, "BadBrush");
+            Parts?.Corey.Tell(CoreyNews.Failed);
         }
 
         HostingRefusal = refusal;
@@ -781,6 +790,7 @@ public sealed partial class MainViewModel : ObservableObject
             else if (backend.State is BackendState.Failed or BackendState.Unreachable)
             {
                 Toast($"Core-Backend: {backend.Error}", "BadBrush");
+                Parts?.Corey.Tell(CoreyNews.Failed);
             }
         }
 
@@ -1806,8 +1816,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         if (_host.GamesRunning &&
-            MessageBox.Show(Application.Current.MainWindow, "Updating restarts the launcher, which stops the game and the servers. Update now?", "Core Launcher",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            !MessageDialog.Ask(Application.Current.MainWindow, "Update now?", "The launcher restarts, which stops the game and the servers.", "Update", "Not now", "Download"))
         {
             return;
         }
@@ -1819,6 +1828,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Busy = true;
+        Parts?.Corey.Tell(CoreyNews.Updating);
         try
         {
             await _host.Updater.InstallAsync(release, new Progress<string>(status => UpdateText = $"Updating to {release.Tag}: {status}"), CancellationToken.None);
@@ -1828,6 +1838,7 @@ public sealed partial class MainViewModel : ObservableObject
             or TaskCanceledException or System.ComponentModel.Win32Exception)
         {
             _host.Log.Write($"Launcher update failed: {exception.Message}");
+            Parts?.Corey.Tell(CoreyNews.UpdateDone);
             if (exception is System.ComponentModel.Win32Exception)
             {
                 PutBack(executable);
@@ -1835,8 +1846,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             Busy = false;
             Refresh();
-            MessageBox.Show(Application.Current.MainWindow, $"The update to {release.Tag} failed: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.",
-                "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageDialog.Tell(Application.Current.MainWindow, "The update failed", $"{release.Tag}: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.", bad: true);
         }
     }
 

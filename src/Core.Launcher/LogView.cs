@@ -54,7 +54,7 @@ public sealed class LogView : ContentControl
             IsReadOnlyCaretVisible = false,
             BorderThickness = new Thickness(0),
             Background = Brushes.Transparent,
-            FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+            FontFamily = new FontFamily("Cascadia Mono, JetBrains Mono, Consolas"),
             FontSize = 12,
             Padding = new Thickness(10, 8, 10, 8),
             TextWrapping = TextWrapping.NoWrap,

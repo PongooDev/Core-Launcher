@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Core.Launcher">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="680" HorizontalAlignment="Left" Margin="2,8,0,0">
+        <Border Style="{StaticResource Panel}" Padding="24,22" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <StackPanel>
             <StackPanel Orientation="Horizontal">
                 <Image Source="{StaticResource LogoImage}" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality" />
                 <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
@@ -36,6 +37,12 @@
                         <TextBlock Text="Report a bug" />
                     </StackPanel>
                 </Button>
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.SendLogsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Makes a zip of your newest logs, without addresses, names or passwords, and opens the report page">
+                    <StackPanel Orientation="Horizontal">
+                        <local:PixelIcon Kind="Zip" Margin="0,0,8,0" />
+                        <TextBlock Text="Send logs" />
+                    </StackPanel>
+                </Button>
                 <Button Margin="0,0,8,8" Command="{Binding DataContext.CopyDiagnosticsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Version, build and server state, to paste into a bug report">
                     <StackPanel Orientation="Horizontal">
                         <local:PixelIcon Kind="Copy" Margin="0,0,8,0" />
@@ -52,9 +59,10 @@
             <TextBlock Text="Core is an independent community project. It is not affiliated with, endorsed by, or supported by Epic Games." TextWrapping="Wrap" />
             <!-- Epic's Fan Content Policy, 1.10: word for word, here and in the README. -->
             <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. All rights reserved by Epic. This material is not official and is not endorsed by Epic." />
-            <TextBlock Margin="0,12,0,18" TextWrapping="Wrap" Text="The launcher's code is under the GNU General Public License v3.0. The Fortnite music and pictures in it are Epic's and are not." />
+            <TextBlock Margin="0,12,0,18" TextWrapping="Wrap" Text="The launcher's code is under the GNU General Public License v3.0. The Fortnite music and pictures in it belong to Epic and are not covered by it." />
             <TextBlock Text="{Binding DataFolder, StringFormat=Data folder: {0}}" Style="{StaticResource Subtle}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Runtime}" Style="{StaticResource Subtle}" TextWrapping="Wrap" />
         </StackPanel>
+        </Border>
     </ScrollViewer>
 </UserControl>

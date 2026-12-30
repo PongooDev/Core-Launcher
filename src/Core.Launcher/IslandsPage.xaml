@@ -1,110 +1,95 @@
 <UserControl x:Class="Core.Launcher.IslandsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Core.Launcher">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="Visible" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Controls/PageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </UserControl.Resources>
-
     <DockPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+        <DockPanel DockPanel.Dock="Top">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,300,0" WindowChrome.IsHitTestVisibleInChrome="True">
-                <Button Command="{Binding RefreshCommand}" IsEnabled="{Binding Idle}" ToolTip="Read your islands from the backend again">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                        <TextBlock Text="Refresh" />
-                    </StackPanel>
+                <Button Command="{Binding RefreshCommand}" IsEnabled="{Binding Idle}" ToolTip="Read your islands again">
+                    <local:IconLabel Kind="Restart" Text="Refresh" />
                 </Button>
-                <Button Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Command="{Binding ImportCommand}" IsEnabled="{Binding Idle}"
-                        ToolTip="Make an island file someone shared a new island of yours, in your first free slot of its kind">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                        <TextBlock Text="Import island file…" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                    </StackPanel>
+                <Button Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Command="{Binding ImportCommand}" IsEnabled="{Binding Idle}" ToolTip="Adds an island file someone shared as a new island of yours">
+                    <local:IconLabel Kind="Download" Text="Import island" />
                 </Button>
             </StackPanel>
-            <TextBlock Text="Islands" Style="{StaticResource PageTitle}" />
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Islands" Style="{StaticResource PageTitle}" />
+                <Border Background="Transparent" Padding="10" Cursor="Help" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True" ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="60000"
+                        ToolTip="Your Creative islands on the backend you play on. Export one to a .coreisland file to share it; importing a file makes a new island in your first free slot of its kind (on 10.10 and later, one more of your 50). An island loads on the build it was saved on or a newer one. A published island's code can be locked to one of its versions.">
+                    <local:PixelIcon Kind="Info" Foreground="{DynamicResource SubtleBrush}" />
+                </Border>
+            </StackPanel>
         </DockPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock DockPanel.Dock="Right" Text="&#xE946;" Style="{StaticResource Icon}" FontSize="13" Foreground="{DynamicResource SubtleBrush}" Margin="8,1,0,0" VerticalAlignment="Top"
-                       ToolTip="Importing an island makes it a new island of yours, in your first free slot of its kind (on 10.10 and later, one more of your 50 islands). An island loads on the build it was saved on or a newer one. A published island's code can be locked to one of its versions." />
-            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
-                       Text="Your Creative islands on the backend you play on. Export one to a .coreisland file to share it, or import someone's file to play their island here." />
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"><Run Text="{Binding Description, Mode=OneWay}" /></TextBlock>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding SlotsText}" Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,3,0,0" />
+
+        <!-- What is wrong, or what the selected build can't do. -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,12,0,0" Visibility="{Binding HasError, Converter={StaticResource Visible}}">
+            <local:PixelIcon Kind="Error" Foreground="{StaticResource BadBrush}" Margin="0,1,10,0" VerticalAlignment="Top" />
+            <TextBlock Text="{Binding Error}" Style="{StaticResource Problem}" />
         </DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Description}" Style="{StaticResource Subtle}" Margin="0,0,0,18" />
-
-        <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,18" MaxWidth="760" HorizontalAlignment="Left"
-                Visibility="{Binding HasError, Converter={StaticResource Visible}}">
-            <DockPanel>
-                <TextBlock Text="&#xE783;" Style="{StaticResource Icon}" Foreground="{StaticResource BadBrush}" Margin="0,0,12,0" VerticalAlignment="Top" />
-                <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
-            </DockPanel>
-        </Border>
-
-        <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,18" MaxWidth="760" HorizontalAlignment="Left"
-                Visibility="{Binding HasBuildNote, Converter={StaticResource Visible}}">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"
-                        Command="{Binding DataContext.OpenBuildsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                        ToolTip="Choose the folder that holds Engine and FortniteGame">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,8,0" />
-                        <TextBlock Text="Add build" />
-                    </StackPanel>
-                </Button>
-                <TextBlock Text="{Binding BuildNote}" Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
-            </DockPanel>
-        </Border>
-
-        <TextBlock DockPanel.Dock="Top" Text="{Binding SlotsText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
-        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Margin="0,0,0,12"
-                     Visibility="{Binding Loading, Converter={StaticResource Visible}}" />
+        <DockPanel DockPanel.Dock="Top" Margin="0,12,0,0" Visibility="{Binding HasBuildNote, Converter={StaticResource Visible}}">
+            <local:PixelIcon Kind="Info" Foreground="{StaticResource BusyBrush}" Margin="0,0,10,0" />
+            <Button DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center" Command="{Binding DataContext.OpenBuildsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    ToolTip="Choose the folder that holds Engine and FortniteGame">
+                <local:IconLabel Kind="Plus" Text="Add build" />
+            </Button>
+            <TextBlock Text="{Binding BuildNote}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
+        <!-- Always its height, so the islands don't jump when they are read. -->
+        <Grid DockPanel.Dock="Top" Height="6" Margin="0,8,0,8">
+            <ProgressBar IsIndeterminate="{Binding Loading}" Visibility="{Binding Loading, Converter={StaticResource Visible}}" />
+        </Grid>
 
         <Grid>
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding HasEmptyText, Converter={StaticResource Visible}}">
-                <TextBlock Text="&#xE909;" Style="{StaticResource Icon}" FontSize="40" Foreground="{DynamicResource SubtleBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="No islands yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,4" />
-                <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Muted}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520" />
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,40" Visibility="{Binding HasEmptyText, Converter={StaticResource Visible}}">
+                <local:IslandPicture Id="empty" Built="False" Width="300" />
+                <TextBlock Text="No islands yet" Style="{StaticResource SectionTitle}" FontSize="22" HorizontalAlignment="Center" Margin="0,18,0,6" />
+                <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" />
             </StackPanel>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding Islands}" Margin="0,0,-16,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" local:Spot.Name="islands.list" local:Spot.Room="0.72,1">
+                <ItemsControl ItemsSource="{Binding Islands}" Focusable="False">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel />
+                            <local:TilePanel Narrowest="230" Gap="12" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource Panel}" Width="300" Margin="0,0,16,16">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <Border DockPanel.Dock="Right" Style="{StaticResource Pill}">
+                            <Border Style="{StaticResource Sheet}">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top">
+                                        <local:IslandPicture Id="{Binding PlotItemId}" Kind="{Binding Kind}" Built="{Binding CanExport}" Gone="{Binding Gone}" />
+                                        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" CornerRadius="4" Padding="7,3,8,4" Background="{DynamicResource PopupBrush}">
                                             <StackPanel Orientation="Horizontal">
-                                                <Ellipse Width="7" Height="7" Fill="{Binding StateBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding State}" FontSize="12" />
+                                                <Rectangle Style="{StaticResource Dot}" Width="6" Height="6" Fill="{Binding StateBrush}" Margin="0,1,7,0" />
+                                                <TextBlock Text="{Binding State}" FontSize="11" />
                                             </StackPanel>
                                         </Border>
-                                        <TextBlock Text="{Binding Name}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    </DockPanel>
-                                    <TextBlock Text="{Binding Title}" FontSize="14" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"
-                                               Visibility="{Binding HasTitle, Converter={StaticResource Visible}}" />
-                                    <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding Note}" Style="{StaticResource Subtle}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                               Visibility="{Binding HasNote, Converter={StaticResource Visible}}" />
-                                    <ComboBox ItemsSource="{Binding VersionOptions}" SelectedItem="{Binding SelectedVersion}" DisplayMemberPath="Label" Margin="0,10,0,0"
-                                              IsEnabled="{Binding DataContext.Idle, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                              ToolTip="The version of this island players get from its code by default"
-                                              Visibility="{Binding HasVersionOptions, Converter={StaticResource Visible}}" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                                        <Button Command="{Binding ExportCommand}" IsEnabled="{Binding CanExport}" ToolTip="Save this island as a .coreisland file to share it"
-                                                ToolTipService.ShowOnDisabled="False">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="&#xEDE1;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                                <TextBlock Text="Export…" />
-                                            </StackPanel>
+                                    </Grid>
+                                    <DockPanel DockPanel.Dock="Bottom" Margin="14,0,10,10">
+                                        <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Command="{Binding ExportCommand}" ToolTip="Save this island as a file to share it" Visibility="{Binding CanExport, Converter={StaticResource Visible}}">
+                                            <local:IconLabel Kind="Upload" Text="Export" />
                                         </Button>
+                                        <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,2" />
+                                    </DockPanel>
+                                    <StackPanel Margin="14,11,14,10">
+                                        <TextBlock Text="{Binding Heading}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Heading}" />
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Muted}" FontSize="12" Margin="0,1,0,0" Visibility="{Binding HasTitle, Converter={StaticResource Visible}}" />
+                                        <TextBlock Text="{Binding Note}" Style="{StaticResource Subtle}" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource Visible}}" />
+                                        <ComboBox ItemsSource="{Binding VersionOptions}" SelectedItem="{Binding SelectedVersion}" DisplayMemberPath="Label" Margin="0,8,0,0" FontSize="12"
+                                                  IsEnabled="{Binding DataContext.Idle, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.Name="The version players get"
+                                                  ToolTip="The version of this island players get from its code by default" Visibility="{Binding HasVersionOptions, Converter={StaticResource Visible}}" />
                                     </StackPanel>
-                                </StackPanel>
+                                </DockPanel>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

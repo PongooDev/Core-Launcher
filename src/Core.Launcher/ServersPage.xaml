@@ -34,7 +34,7 @@
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,14,0">
                     <TextBlock Text="{Binding Headline}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" />
-                    <ProgressBar IsIndeterminate="{Binding Booting}" MaxWidth="240" HorizontalAlignment="Stretch" Margin="0,6,0,0" Visibility="{Binding Booting, Converter={StaticResource Visible}}" />
+                    <ProgressBar IsIndeterminate="{Binding Booting}" Width="200" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="{Binding Booting, Converter={StaticResource Visible}}" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                     <StackPanel.Style>
@@ -123,6 +123,7 @@
 
                 <!-- What to host. Its top edge, between the summary and the buttons, is Corey's. -->
                 <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,14,4,16" local:Spot.Name="servers.kinds" local:Spot.Room="0.45,0.66">
+                    <StackPanel>
                     <UniformGrid Rows="1">
                         <StackPanel Style="{StaticResource Kind}" ToolTip="How many servers host Save the World. Each one is a whole game process, so more use more memory.">
                             <TextBlock Text="Save the World" Style="{StaticResource KindName}" />
@@ -157,8 +158,9 @@
                             <CheckBox Style="{StaticResource Switch}" Height="30" IsChecked="{Binding HostPartyRoyale}" AutomationProperties.Name="Host Party Royale" />
                         </StackPanel>
                     </UniformGrid>
+                    <TextBlock Text="{Binding PortsHint}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,14,14,0" Visibility="{Binding HasAnyPorts, Converter={StaticResource Visible}}" />
+                    </StackPanel>
                 </Border>
-                <TextBlock DockPanel.Dock="Top" Text="{Binding PortsHint}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="2,10,0,0" Visibility="{Binding HasAnyPorts, Converter={StaticResource Visible}}" />
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,14,-14,0" Padding="0,0,14,0">
                     <StackPanel>

@@ -19,7 +19,7 @@ public sealed class LookSettings
     /// <summary>The background pictures. Off shows the theme's gradient alone.</summary>
     public bool Pictures { get; set; } = true;
 
-    /// <summary>The picture shown last, so the next start opens with another one.</summary>
+    /// <summary>The picture the launcher opened with, so the next start opens with another one.</summary>
     public string LastPicture { get; set; } = "";
 
     public bool Music { get; set; } = true;
@@ -30,6 +30,7 @@ public sealed class LookSettings
     /// <summary>Plays the player's own mp3 files too (the Music folder in the data folder).</summary>
     public bool OwnMusic { get; set; }
 
+    /// <summary>The track the launcher opened with, for the same reason.</summary>
     public string LastTrack { get; set; } = "";
 
     public bool Corey { get; set; } = true;

@@ -50,6 +50,7 @@ public sealed class CoreyHelpTests
     [InlineData("set the warmup to 45 seconds", "Warmup Island Duration")]
     [InlineData("my bots are stuck", "Epic's own bots")]
     [InlineData("why cant i play??", "Ready to play")]
+    [InlineData("how many wins do i have", "3 wins, 40 eliminations")]
     public async Task UnderstandsTyposAndSlang(string question, string part)
     {
         var answer = await Corey(new State { Hosting = true }).AskAsync(question, CancellationToken.None);
@@ -238,6 +239,8 @@ public sealed class CoreyHelpTests
         public void OpenSettings(int tab) => Last = $"settings {tab}";
 
         public void OpenPanel(string page) => Last = page;
+
+        public Task<string> StatsAsync() => Task.FromResult("3 wins, 40 eliminations, 12 matches.");
 
         public bool Can(string what) => true;
 

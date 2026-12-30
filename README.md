@@ -14,8 +14,8 @@ This repository does NOT include Fortnite game files. Core-Backend, a Node.js ru
 
 | Status | Fortnite versions |
 | --- | --- |
-| Supported ✅ | 1.1 – 15.00 |
-| In progress 🚧 | 15.10 |
+| Supported ✅ | 1.1 – 15.10 |
+| In progress 🚧 | 15.20 |
 
 Core moves forward one build at a time and skips builds nobody has a copy of, so the supported builds are always one range: every build from the first version to the last one listed. Fortnite 3.4, 4.3 and 12.20 are not supported: nobody has a copy of them, so the range skips them. The build Core V2 is being developed on ([Version support](https://github.com/PongooDev/CoreV2#version-support)) is added here as **in progress** once Core runs on it.
 
@@ -138,8 +138,9 @@ Core moves forward one build at a time and skips builds nobody has a copy of, so
 | 14.50 | Release-14.50 CL-14643651 (UE 4.26) | Supported ✅ |
 | 14.60 | Release-14.60 CL-14786821 (UE 4.26) | Supported ✅ |
 | 15.00 | Release-15.00 CL-14835335 (UE 4.26) | Supported ✅ |
-| 15.10 | Release-15.10 CL-14937640 (UE 4.26) | In progress 🚧 |
-| 15.10 | Release-15.10 CL-15014719 (UE 4.26) | In progress 🚧 |
+| 15.10 | Release-15.10 CL-14937640 (UE 4.26) | Supported ✅ |
+| 15.10 | Release-15.10 CL-15014719 (UE 4.26) | Supported ✅ |
+| 15.20 | Release-15.20 CL-15070882 (UE 4.26) | In progress 🚧 |
 
 </details>
 
@@ -409,9 +410,11 @@ it** opens the section) or the backend has no https, and starting the game write
 
 ## Discord
 
-While Discord runs on the same PC, your profile shows **Core**, **Logged in as** your player name (the account's name when you sign in with an email; the email itself is never shown), and **In the launcher**, **Playing Fortnite 6.30** while the game starts, then **In Lobby** or **In a match**, with the time since the game started. The launcher talks to Discord over its local pipe (`\\.\pipe\discord-ipc-0` to `-9`) only when there is something new to show; if Discord isn't running it stays quiet and tries again at the next change. Others also see a **Join Core** button under it that opens the Core Discord (Discord doesn't show you your own). Lobby and match come from Core-Backend's `GET /core/api/presence` (a backend from November 2026 or later, yours or a friend's), one request held open while the game runs that the backend answers when the state changes; an older backend shows **Playing Fortnite 6.30** throughout. Turn it off in Settings → Builds → Discord.
+While Discord runs on the same PC, your profile shows **Core** and what is going on: **In the launcher** with the selected build and its season, **Starting the game**, **In the lobby**, **In a match** (with the mode when your own backend makes it certain) and the time since the game started, or how many servers you host and how many play on them. It never shows your account name, an id or an address. Others also see **Join the Discord** and **Get Core** under it (Discord doesn't show you your own buttons).
 
-It uses Core's application on the Discord Developer Portal, whose id is `DiscordPresence.ApplicationId` (`src/Core.Launcher.Hosting/Discord/DiscordPresence.cs`). With the id empty, nothing is shown and nothing touches Discord.
+The launcher talks to Discord over its local pipe (`\\.\pipe\discord-ipc-0` to `-9`) only when there is something new to show, at most five times in 20 seconds. If Discord isn't running it stays quiet and tries again at the next change or when you come back to the launcher. Lobby and match come from Core-Backend's `GET /core/api/presence`, one request held open while the game runs; an older backend shows **In the game** throughout. Turn it off in Settings → Builds → Discord.
+
+It uses Core's application on the Discord Developer Portal, whose id is `DiscordPresence.ApplicationId` (`src/Core.Launcher.Hosting/Discord/DiscordPresence.cs`). With the id empty, nothing is shown and nothing touches Discord. Pictures uploaded there count once their keys are in `DiscordArt.Uploaded`.
 
 ## Logs
 
@@ -439,6 +442,16 @@ a friend's backend aren't passed on.
 The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`. Include these files in issue reports, and paste **Settings → About → Copy diagnostics** too: it copies the launcher version, OS and .NET, data folder, selected build, backend and server state, and this folder's path (never your password). A log with nothing in it (or hidden by the filter) says so instead of showing a blank pane.
 
 **Wrap lines** breaks long lines instead of scrolling sideways, and the choice is kept for the next launch. When you scroll up from the end, **Jump to newest** appears at the bottom of the pane to go back to the newest lines.
+
+**Send logs** packs the newest logs into a zip in your Downloads folder, shows it in Explorer and opens the bug report page. It uploads nothing: drag the file into your report. Addresses, Windows user and PC names, e-mails, passwords, tokens, keys and account ids are taken out first (`LogRedactor`), and of the client's and the redirect's logs only the known kinds of lines go in (`LogBundle`). Another player's name can stay in a line that doesn't mark it as one, so look through the zip if that matters to you.
+
+## Invite a friend, your stats, what's new
+
+**Invite a friend** shows a message with the launcher's download page, your backend's address and your build, ready to copy. Your address is in it: only send it to friends. The launcher asks your own backend for the addresses and never an outside service, so for friends outside your network the public address must be set in the admin panel, under Friends.
+
+**Your stats** are your wins, eliminations and matches on the backend you play on, from the game's own stats route.
+
+What's new shows once after an update: up to three lines from `src/Core.Launcher/Assets/News.txt`, under the release's version. A release without lines there shows nothing.
 
 ## For developers
 

@@ -205,6 +205,9 @@ public sealed class LauncherHost : IAsyncDisposable
     /// </summary>
     public SessionPlayers? ServerPlayers(ServerSlotView slot) => slot.State == ServerState.Ready ? _starter.Players(slot.Instance, slot.Ports) : null;
 
+    /// <summary>The sessions the backend lists right now, read once (<see cref="Discord.RichPresence"/>).</summary>
+    internal Task<IReadOnlyList<ListedSession>?> ListSessionsAsync(BackendEndpoint backend, CancellationToken cancellation) => _sessions.ListAsync(backend, cancellation);
+
     /// <summary>
     /// Why a friend's backend won't take this PC's servers, when it has said so: its Trusted Hosting IPs don't have this
     /// PC's IP (it answers 403). Null otherwise, and always on this PC's own backend.

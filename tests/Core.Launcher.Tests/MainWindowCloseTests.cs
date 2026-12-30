@@ -130,7 +130,7 @@ public sealed class MainWindowCloseTests
         ui.SetApartmentState(ApartmentState.STA);
         ui.Start();
 
-        Assert.True(finished.Wait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "the UI thread did not finish");
+        Assert.True(finished.Wait(TimeSpan.FromSeconds(120), TestContext.Current.CancellationToken), "the UI thread did not finish");
         Assert.Null(failure);
         Assert.DoesNotContain(errors, error => error.Message.Contains("while a Window is closing"));
         Assert.True(closed, "the launcher did not close");

@@ -3,13 +3,12 @@ using System.Windows;
 namespace Core.Launcher;
 
 /// <summary>Replace a profile or cancel: Enter and Escape cancel.</summary>
-public partial class ReplaceProfilePrompt : Window
+public partial class ReplaceProfilePrompt : DialogWindow
 {
-    private ReplaceProfilePrompt(string question, string message)
+    internal ReplaceProfilePrompt(string question, string message)
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
-        (Title, Question.Text, Message.Text) = ("Move profile", question, message);
+        (Title, Message.Text) = (question, message);
     }
 
     public static bool Ask(Window owner, string question, string message) => new ReplaceProfilePrompt(question, message) { Owner = owner }.ShowDialog() == true;

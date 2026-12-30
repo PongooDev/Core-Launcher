@@ -226,7 +226,11 @@
                 <Button Style="{StaticResource PlayButton}" Command="{Binding PlayCommand}" Visibility="{Binding PlayVisible, Converter={StaticResource Visible}}">
                     <StackPanel Orientation="Horizontal">
                         <local:PixelIcon Kind="Play" Margin="0,0,12,0" Visibility="{Binding Busy, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
-                        <TextBlock Text="{Binding PlayLabel}" />
+                        <TextBlock Text="{Binding PlayLabel}" Visibility="{Binding Busy, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
+                        <StackPanel Visibility="{Binding Busy, Converter={StaticResource Visible}}">
+                            <TextBlock Text="{Binding PlayLabel}" FontSize="17" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding PlayStep}" FontFamily="{StaticResource UiFont}" FontSize="11.5" FontWeight="Normal" HorizontalAlignment="Center" />
+                        </StackPanel>
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource PlayButton}" FontSize="16" Command="{Binding RunStatusActionCommand}" Visibility="{Binding FixVisible, Converter={StaticResource Visible}}">

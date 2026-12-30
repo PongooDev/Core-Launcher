@@ -12,6 +12,9 @@ public interface IHelpDoors
     /// <param name="page">The panel's own address part, "#/players".</param>
     void OpenPanel(string page);
 
+    /// <summary>The player's numbers in a sentence, or why there are none.</summary>
+    Task<string> StatsAsync();
+
     /// <summary>The names of answers.json's "doing" that work now; a button for the others is left out.</summary>
     bool Can(string what);
 
@@ -96,6 +99,8 @@ public sealed partial class CoreyHelp : IHelp
             case "trouble":
                 _topic = entry;
                 return Trouble(question);
+            case "stats":
+                return new HelpAnswer(await _doors.StatsAsync(), []);
             case "no":
                 return StillBroken(entry, question);
         }
