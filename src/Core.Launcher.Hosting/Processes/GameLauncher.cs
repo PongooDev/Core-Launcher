@@ -187,6 +187,9 @@ public sealed class RunningGame : IServerInstance
 
     public DateTime StartedAt { get; }
 
+    /// <summary>The game's window came up (the launcher's window looks for it): from here on it is played, before that it loads.</summary>
+    public bool HasWindow { get; internal set; }
+
     public Task<uint> Exited => Process.Exited;
 
     /// <summary>Completes when the server DLL logs "Server ready".</summary>

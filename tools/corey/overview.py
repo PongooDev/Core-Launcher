@@ -18,7 +18,7 @@ GL = {'A': '25755', 'B': '65656', 'C': '34443', 'D': '65556', 'E': '74647', 'F':
       '0': '75557', '1': '26227', '2': '61247', '3': '61216', '4': '55711', '5': '74616', '6': '34757', '7': '71122', '8': '75757', '9': '75716', '_': '00007', '-': '00700', ' ': '00000'}
 
 
-NEW = ['ride', 'glide', 'tumble', 'bump', 'petted']
+NEW = ['bus_wait', 'ride_wait', 'ride', 'glide', 'tumble', 'bump', 'petted']
 DROPS = ['carried', 'carried_tight', 'drop_small', 'drop_middle', 'drop_high', 'stretch', 'scratch', 'one_leg', 'knock']
 SITS = ['ground_down', 'ground', 'ground_look', 'ground_lean', 'ground_yawn', 'ground_doze', 'ground_up', 'sit_look', 'sit_yawn', 'sit_doze', 'llama_sit', 'pond', 'pond_boot']
 PAST = ['headphones', 'fish', 'fish_boot', 'fish_llama', 'ramp', 'chest', 'bush_in', 'bush', 'bush_out', 'peek', 'campfire']

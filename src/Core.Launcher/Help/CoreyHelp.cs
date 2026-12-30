@@ -330,6 +330,7 @@ public sealed partial class CoreyHelp : IHelp
         "stopped" => !_state.BackendRunning,
         "hosting" => _state.Hosting,
         "nothosting" => !_state.Hosting,
+        "loading" => _state.GameLoading,
         "ingame" => _state.GameRunning,
         "nobuild" => _state.Build is null,
         "fix" => _state.NeedsFix && !_state.Status.StartsWith("Ready", StringComparison.Ordinal),

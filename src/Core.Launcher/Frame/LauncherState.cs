@@ -28,6 +28,8 @@ public interface ILauncherState
 
     string ServersSummary { get; }
 
+    bool GameLoading { get; }
+
     bool GameRunning { get; }
 
     /// <summary>Home's status line, and whether its button offers a fix rather than Play.</summary>
@@ -99,7 +101,9 @@ public sealed class LauncherState : ILauncherState
 
     public string ServersSummary => _model.ServersSummary;
 
-    public bool GameRunning => _model.AnyClientRunning;
+    public bool GameLoading => _parts.Activity.GameLoading;
+
+    public bool GameRunning => _parts.Activity.GameRunning;
 
     public string Status => _model.Status;
 

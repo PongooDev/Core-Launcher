@@ -167,7 +167,7 @@
                                 <DockPanel Margin="0,5">
                                     <Button DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding CloseCommand}" Content="Close" />
                                     <Button DockPanel.Dock="Right" Command="{Binding ViewLogCommand}" Content="View log" />
-                                    <Rectangle Style="{StaticResource Dot}" Fill="{StaticResource GoodBrush}" Margin="0,0,12,0" />
+                                    <Rectangle Style="{StaticResource Dot}" Fill="{Binding StateBrush}" Margin="0,0,12,0" />
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Login}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" />

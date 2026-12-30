@@ -25,10 +25,48 @@ public static class TrickPictures
             // The llama comes along.
             parts.Look.Change(look => look.Unlocked.Add(Wardrobe.Llama));
             corey.Clock.Skip(300);
-            parts.Activity.SetGameRunning(true);
+            // A start whose window is there after 3 seconds, one that takes 60, and one that fails after 10.
+            Load(true);
+            corey.Clock.Skip(3000);
+            Check(corey.IsWaiting && corey.Bubble.Showing, "in the bus, and it waits");
+            Load(false, playing: true);
+            corey.Clock.Skip(3000);
+            Check(corey.IsAway && !corey.Clock.Ticking, "3 s: off with the window");
+            corey.Clock.Skip(5000);
+            Check(corey.IsAway, "he stays away during the game");
+            Back();
+
+            Load(true);
+            Strip($"trick-load{suffix}", 12, 330);
+            var updates = corey.Clock.Updates;
+            corey.Clock.Skip(30_000);
+            Check(corey.IsWaiting && corey.View.Opacity == 1, "30 s: he waits");
+            File.AppendAllText(Path.Combine(folder, "trick-load.txt"), $"waiting{suffix}: {(corey.Clock.Updates - updates) / 30.0:0.0} timer updates a second{Environment.NewLine}");
+            corey.Clock.Skip(14_000);
+            Check(corey.Bubble.Showing, "the second line after 45 s");
+            Strip($"trick-still{suffix}", 4, 500);
+
+            // Minimised, nothing runs; back again he still waits. The same with the window up meanwhile.
+            parts.Activity.SetMinimized(true);
+            Check(!corey.Clock.Ticking, "minimised, nothing runs");
+            parts.Activity.SetMinimized(false);
+            Check(corey.IsWaiting && corey.Clock.Ticking, "back, he still waits");
+            foreach (var page in new[] { LauncherPage.Settings, LauncherPage.Servers, LauncherPage.Home })
+            {
+                model.CurrentPage = page;
+                Snapshots.Settle(content, width, height);
+                corey.Clock.Skip(1500);
+                Check(corey.Covers() is null && !(corey.IsWaiting && corey.CoversWithBus()), $"loading, he covers something on {page}{suffix}");
+                Check(corey.IsWaiting == corey.BusIsHere && corey.View.Opacity == 1, $"loading, on {page}{suffix}");
+            }
+
+            corey.Clock.Skip(4000);
+            Check(corey.IsWaiting, "back on Home he is in the bus again");
+            Load(false, playing: true);
             corey.Tell(CoreyNews.StreakGrew, "4");
-            Strip($"trick-bus{suffix}", 24, 330);
+            Strip($"trick-bus{suffix}", 12, 250);
             Check(corey.IsAway && corey.View.Opacity == 0 && !corey.Clock.Ticking, "away, and nothing runs");
+            corey.Clock.Skip(1000);
             parts.Activity.SetFocused(false);
             Check(!corey.Clock.Ticking, "nothing runs during the game");
             parts.Activity.SetFocused(true);
@@ -42,6 +80,64 @@ public static class TrickPictures
             Strip($"trick-throw{suffix}", 32, 90);
             corey.Clock.Skip(3000);
             Check(corey.Covers() is null, "thrown, he covers something");
+
+            // A start that fails: he gets out, no flight.
+            corey.StandForPicture();
+            corey.Bubble.Hide();
+            Load(true);
+            corey.Clock.Skip(10_000);
+            Load(false);
+            corey.Tell(CoreyNews.Failed);
+            Strip($"trick-failed{suffix}", 12, 330);
+            corey.Clock.Skip(1500);
+            Check(!corey.BusIsHere && !corey.IsAway && corey.View.Opacity == 1 && corey.Covers() is null && corey.Bubble.Showing, "failed: he is out again and asks");
+
+            // Failed while minimised, and before the bus was there.
+            Load(true);
+            corey.Clock.Skip(4000);
+            parts.Activity.SetMinimized(true);
+            Load(false);
+            parts.Activity.SetMinimized(false);
+            corey.Clock.Skip(1500);
+            Check(!corey.BusIsHere && !corey.IsAway && corey.View.Opacity == 1, "failed while minimised");
+            corey.StandForPicture();
+            Load(true);
+            corey.Clock.Skip(500);
+            Load(false);
+            corey.Clock.Skip(4000);
+            Check(!corey.BusIsHere && !corey.IsAway && corey.View.Opacity == 1, "failed at once");
+
+            // Animations off: no bus, the same words.
+            parts.Look.Change(look => look.Animations = false);
+            corey.StandForPicture();
+            Load(true);
+            Check(!corey.BusIsHere && corey.Bubble.Showing, "still, he says it loads");
+            Strip($"trick-loadstill{suffix}", 1, 10);
+            corey.Clock.Skip(46_000);
+            Check(corey.Bubble.Showing, "still, the second line");
+            Load(false);
+            Check(!corey.Bubble.Showing, "still, the words go with the loading");
+            parts.Look.Change(look => look.Animations = true);
+            corey.Clock.Skip(2000);
+
+            void Load(bool on, bool playing = false)
+            {
+                parts.Activity.SetGame(on, playing);
+                model.GameLoading = model.Busy = on;
+                model.PlayStep = on ? "Starting the game" : "";
+                model.Status = on ? GameWindows.LoadingText : playing ? "Playing as Player" : "Ready to play";
+            }
+
+            void Back()
+            {
+                parts.Activity.SetFocused(false);
+                parts.Activity.SetFocused(true);
+                parts.Activity.SetGame(false, false);
+                corey.Clock.Skip(5000);
+                Check(!corey.IsAway, "he comes back");
+                corey.StandForPicture();
+                corey.Bubble.Hide();
+            }
 
             void Strip(string name, int count, double step)
             {

@@ -11,7 +11,7 @@ namespace Core.Launcher;
 public sealed class AppActivity
 {
     private readonly LookStore _look;
-    private (bool Awake, bool Animate, bool Focused, bool GameRunning) _announced;
+    private (bool Awake, bool Animate, bool Focused, bool GameLoading, bool GameRunning) _announced;
 
     public AppActivity(LookStore look)
     {
@@ -32,7 +32,10 @@ public sealed class AppActivity
 
     public bool Minimized { get; private set; }
 
-    /// <summary>A game client started here is running.</summary>
+    /// <summary>A game was started here and has no window yet (<see cref="GameWindows"/>). The player is still at the launcher.</summary>
+    public bool GameLoading { get; private set; }
+
+    /// <summary>A game started here is running, its window is there.</summary>
     public bool GameRunning { get; private set; }
 
     /// <summary>Somebody can be looking: not minimized, and during a game only while the player is back on the launcher.</summary>
@@ -44,11 +47,12 @@ public sealed class AppActivity
     /// <summary>Any of the above changed.</summary>
     public event Action? Changed;
 
+    /// <summary>The game's window came up. A start that fails before that never raises this, nor <see cref="GameEnded"/>.</summary>
     public event Action? GameStarted;
 
     public event Action? GameEnded;
 
-    private (bool, bool, bool, bool) State => (Awake, Animate, Focused, GameRunning);
+    private (bool, bool, bool, bool, bool) State => (Awake, Animate, Focused, GameLoading, GameRunning);
 
     public void SetFocused(bool focused)
     {
@@ -62,17 +66,18 @@ public sealed class AppActivity
         Announce();
     }
 
-    public void SetGameRunning(bool running)
+    public void SetGame(bool loading, bool running)
     {
-        if (running == GameRunning)
-        {
-            return;
-        }
-
-        GameRunning = running;
+        var was = GameRunning;
+        (GameLoading, GameRunning) = (loading && !running, running);
         Announce();
-        (running ? GameStarted : GameEnded)?.Invoke();
+        if (running != was)
+        {
+            (running ? GameStarted : GameEnded)?.Invoke();
+        }
     }
+
+    public void SetGameRunning(bool running) => SetGame(false, running);
 
     private void Announce()
     {

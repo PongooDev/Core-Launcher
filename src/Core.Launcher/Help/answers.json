@@ -92,6 +92,7 @@
       "id": "play", "ask": "How do I start playing?", "also": ["how to play", "start the game", "launch fortnite", "first time", "new here what now", "begin playing"], "chip": 5,
       "when": [
         { "if": "nobuild", "say": "First you need a Fortnite build on this PC. Click Choose build folder on Home and pick the folder with Engine and FortniteGame in it. Then hit Play.", "do": ["fix", "ask:build"] },
+        { "if": "loading", "say": "Your game is loading right now. That can take a minute, its window comes up by itself." },
         { "if": "ingame", "say": "Your game is already open. Look behind this window." },
         { "if": "fix", "say": "Almost. Home says: {status}. Sort that out and Play works.", "do": ["fix"] }
       ],
@@ -103,6 +104,7 @@
       "id": "cantplay", "ask": "Why can't I press Play?", "also": ["play button broken press", "play broken", "cant play", "game broken start", "fortnite broken start", "nothing happens when i press play", "broken play button"], "chip": 9, "chipIf": "fix",
       "when": [
         { "if": "nobuild", "say": "There's no Fortnite build picked yet. Choose the folder that has Engine and FortniteGame in it.", "do": ["fix"] },
+        { "if": "loading", "say": "Because your game is loading right now. That can take a minute, its window comes up by itself." },
         { "if": "ingame", "say": "Because the game is already running. For a second player, use the small plus next to Play." },
         { "if": "fix", "say": "Home says: {status}.", "do": ["fix"] },
         { "if": "own stopped", "say": "Your backend isn't ready yet: {backend}. Play works as soon as it is." }

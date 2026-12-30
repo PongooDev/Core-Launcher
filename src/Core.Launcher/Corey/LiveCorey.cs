@@ -245,7 +245,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         Look();
         Bubble.Show(text, button, action);
         PlaceBubble();
-        _bubbleIsHover = false;
+        (_bubbleIsHover, _bubbleIsLoad) = (false, false);
         _bubbleUntil = Now + BubbleStays + (button is null ? 0 : 5000);
         Clock.Update();
     }
@@ -339,7 +339,8 @@ public sealed partial class LiveCorey : ICorey, IActor
             CloseBubble();
         }
 
-        var due = _bubbleUntil;
+        var told = _trip == Trip.None ? TellLoading(now) : double.PositiveInfinity;
+        var due = Math.Min(_bubbleUntil, told);
         if (_trip == Trip.Away)
         {
             return double.PositiveInfinity;
@@ -348,7 +349,9 @@ public sealed partial class LiveCorey : ICorey, IActor
         if (Leaving)
         {
             due = Math.Min(due, UpdateTrip(now));
-            return Math.Min(due, View.Update(now));
+            due = Math.Min(due, View.Update(now));
+            // Waiting may take minutes: four pictures a second, whatever he wears.
+            return _trip == Trip.Waits ? Math.Max(due, now + 240) : due;
         }
 
         if (!Animate)
@@ -387,6 +390,12 @@ public sealed partial class LiveCorey : ICorey, IActor
                 {
                     return now;
                 }
+            }
+
+            ShowLoading();
+            if (Leaving)
+            {
+                return now;
             }
 
             if (now >= _until && _moving == Moving.No)
@@ -1062,6 +1071,7 @@ public sealed partial class LiveCorey : ICorey, IActor
     private void CloseBubble()
     {
         Bubble.Hide();
+        _bubbleIsLoad = false;
         _bubbleUntil = double.PositiveInfinity;
     }
 
@@ -1072,7 +1082,9 @@ public sealed partial class LiveCorey : ICorey, IActor
             return;
         }
 
-        var body = View.Body;
+        // Aboard, above the whole bus.
+        var body = _trip != Trip.Waits ? View.Body
+            : new Rect(_way.In.To.X - Flights.BusHalf * View.Unit, _way.In.To.Y - Flights.BusTall * View.Unit, Flights.BusHalf * 2 * View.Unit, Flights.BusTall * View.Unit);
         var hat = View.Pieces.Any(piece => CoreySheet.Shared.Pieces.TryGetValue(piece, out var it) && it.Slot == "head") ? 12 * View.Unit : View.Unit;
         Bubble.PlaceAt(CoreyBubble.Place(Bubble.ActualHeight > 0 ? Bubble.RenderSize : Bubble.DesiredSize, body, hat, new Size(_stage.ActualWidth, _stage.ActualHeight), _taken), body);
     }
@@ -1092,8 +1104,16 @@ public sealed partial class LiveCorey : ICorey, IActor
                     // After the new page is laid out.
                     View.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
                     {
+                        if (_trip is Trip.Comes or Trip.Hops or Trip.Waits)
+                        {
+                            WaitElsewhere();
+                            return;
+                        }
+
                         if (_held == 0 && Shown && _ledge is null && _moving != Moving.Carried)
                         {
+                            // There may be room for the bus here.
+                            _loadShown = false;
                             var dancing = Partying;
                             Appear();
                             if (dancing && !Animate)
@@ -1144,7 +1164,8 @@ public sealed partial class LiveCorey : ICorey, IActor
             Freeze();
         }
 
-        Clock.Running = on && (awake || Leaving);
+        Clock.Running = on && (awake || (Leaving && !_parts.Activity.Minimized));
+        ShowLoading();
         Clock.Update();
     }
 

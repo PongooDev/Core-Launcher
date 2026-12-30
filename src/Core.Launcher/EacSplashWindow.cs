@@ -77,7 +77,7 @@ internal sealed class EacSplashWindow : Window
 
         var elapsed = _shown.Elapsed;
         _progress.Value = Math.Min(elapsed / Timeout, 0.95);
-        if (elapsed >= Timeout || _game.Exited.IsCompleted || (elapsed >= MinimumShown && HasWindow()))
+        if (elapsed >= Timeout || _game.Exited.IsCompleted || (elapsed >= MinimumShown && _game.HasWindow))
         {
             CloseOnce();
         }
@@ -99,19 +99,6 @@ internal sealed class EacSplashWindow : Window
         {
             // The window is already closing (Alt+F4, Windows shutting down); nothing to stop.
             Debug.WriteLine($"Splash close: {exception.Message}");
-        }
-    }
-
-    private bool HasWindow()
-    {
-        try
-        {
-            using var process = Process.GetProcessById(_game.Id);
-            return process.MainWindowHandle != 0;
-        }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
-        {
-            return false;
         }
     }
 }

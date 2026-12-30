@@ -265,6 +265,8 @@ public sealed class CoreyHelpTests
         public bool CanOpenAdminPanel => BackendRunning;
         public bool Hosting { get; init; }
         public string ServersSummary => "1 of 2 ready";
+        public bool GameLoading { get; init; }
+
         public bool GameRunning { get; init; }
         public string Status { get; init; } = "Ready to play";
         public bool NeedsFix { get; init; }

@@ -45,6 +45,16 @@ BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.
 
 
 E['bus'] = raw([(110, bus(i)) for i in range(3)])
+
+
+def puff(i):
+    """Out of its back, away from him."""
+    return text(('.g\ngg', '.gg\nggg\n.g.', 'g..g\n....\n.g..')[i], C | {'g': ((206, 212, 228), (174, 182, 204), (138, 146, 170))[i]}, (6, 3, 1)[i], (45, 42, 38)[i])
+
+
+# It waits while the game loads: few pictures, for this may take minutes.
+E['bus_wait'] = raw([(500, bus(0)), (500, bus(1)), (500, bus(2)), (300, bus(0) | puff(0)), (300, bus(1) | puff(1)), (400, bus(2) | puff(2))])
+A['ride_wait'] = anim([f(1500, look=(1, 0)), f(120, eyes='shut'), f(1300, look=(-2, 0)), f(900, look=(0, -1)), f(120, eyes='shut'), f(1200, look=(0, 1)), f(700, **H)], hide=['hand'])
 A['ride'] = anim([f(170, arm='up', **H), f(170, arm='up2', dy=1, **H), f(170, arm='high', **H), f(170, arm='up2', dy=1, **H)], hide=['hand'])
 
 
