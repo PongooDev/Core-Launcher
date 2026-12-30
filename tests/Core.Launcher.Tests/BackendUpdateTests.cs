@@ -228,6 +228,7 @@ public sealed class BackendUpdateTests
             GitHub.Release(tag, files);
             Progress.Clear();
             await Package.UpdateAsync("o/r", new Reports(Progress), cancellation ?? Cancellation, repair);
+            await Package.Cleaning;
             await Task.Delay(20, Cancellation); // the versions are ordered by when they were made
         }
 

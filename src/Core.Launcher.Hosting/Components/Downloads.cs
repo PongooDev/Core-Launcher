@@ -22,7 +22,8 @@ public sealed class DownloadOptions
     /// <summary>(bytes of the file now on disk, the file's total size if known): called as bytes arrive, first with what is kept from an earlier try.</summary>
     public Action<long, long?>? Received { get; init; }
 
-    /// <summary>(bytes hashed, file size): called while the finished download is checked.</summary>
+    /// <summary>(bytes hashed, file size): called while the finished download is checked. One that was hashed as it arrived is
+    /// checked at once.</summary>
     public Action<long, long>? Hashed { get; init; }
 
     /// <summary>(the attempt that failed, why): called before a retry.</summary>
@@ -32,6 +33,9 @@ public sealed class DownloadOptions
 /// <summary>A download that received no bytes for its stall timeout.</summary>
 public sealed class DownloadStalledException(TimeSpan timeout)
     : IOException($"no data received for {(timeout.TotalSeconds < 120 ? $"{timeout.TotalSeconds:0} s" : $"{timeout.TotalMinutes:0} min")}");
+
+/// <summary>A server that didn't answer a question in time.</summary>
+public sealed class NoAnswerException(string message) : HttpRequestException(message);
 
 public static class Downloads
 {
@@ -64,7 +68,7 @@ public static class Downloads
         }
     }
 
-    /// <summary>Sends <paramref name="request"/> and reads the whole answer, or throws <see cref="HttpRequestException"/> after <paramref name="timeout"/>.</summary>
+    /// <summary>Sends <paramref name="request"/> and reads the whole answer, or throws <see cref="NoAnswerException"/> after <paramref name="timeout"/>.</summary>
     public static async Task<HttpResponseMessage> AnswerAsync(HttpClient http, HttpRequestMessage request, CancellationToken cancellation, TimeSpan? timeout = null)
     {
         var limit = timeout ?? AnswerTimeout;
@@ -76,31 +80,59 @@ public static class Downloads
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested && !cancellation.IsCancellationRequested)
         {
-            throw new HttpRequestException($"{request.RequestUri?.Host} didn't answer within {limit.TotalSeconds:0} s");
+            throw new NoAnswerException($"{request.RequestUri?.Host} didn't answer within {limit.TotalSeconds:0} s");
         }
     }
 
     /// <summary>
     /// Downloads <paramref name="url"/> to <paramref name="destination"/> through a temporary file, refusing it when the
-    /// size or SHA-256 given doesn't match. Progress reports "12.3 / 30.1 MB".
+    /// size or SHA-256 given doesn't match. Progress reports "12.3 / 30.1 MB". With a SHA-256, a download that breaks off
+    /// stays (<see cref="PartialPath"/>) and the next try, also a later start's, goes on from there.
     /// </summary>
-    public static async Task FileAsync(HttpClient http, string url, string destination, long? size, string? sha256, IProgress<string>? progress, CancellationToken cancellation, TimeSpan? stallTimeout = null)
+    public static async Task FileAsync(HttpClient http, string url, string destination, long? size, string? sha256, IProgress<string>? progress, CancellationToken cancellation, TimeSpan? stallTimeout = null, int attempts = 1)
     {
-        var temporary = destination + ".download";
+        var temporary = sha256 is null ? destination + ".download" : PartialPath(destination, sha256);
+        var keep = false;
         try
         {
             await VerifiedAsync(http, url, temporary, Path.GetFileName(destination), size, sha256, progress, cancellation,
-                new DownloadOptions { StallTimeout = stallTimeout ?? StallTimeout });
+                new DownloadOptions { StallTimeout = stallTimeout ?? StallTimeout, Resume = sha256 is not null, Attempts = attempts });
             File.Move(temporary, destination, true);
+        }
+        catch (Exception exception) when ((exception is OperationCanceledException || IsTransient(exception)) && !Explain.IsDiskFull(exception))
+        {
+            keep = sha256 is not null;
+            throw;
         }
         finally
         {
-            if (File.Exists(temporary))
+            if (!keep && File.Exists(temporary))
             {
                 File.Delete(temporary);
             }
         }
     }
+
+    /// <summary>Deletes the unfinished downloads (<see cref="PartialPath"/>) of any version of <paramref name="path"/> that weren't written to for <paramref name="kept"/>.</summary>
+    public static void DeletePartials(string path, TimeSpan kept)
+    {
+        try
+        {
+            foreach (var partial in new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(path))!).GetFiles(Path.GetFileName(path) + ".*.download"))
+            {
+                if (DateTime.UtcNow - partial.LastWriteTimeUtc >= kept)
+                {
+                    partial.Delete();
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    /// <summary>The unfinished download of a file with this SHA-256; the hash in the name keeps a partial of another version from being resumed.</summary>
+    public static string PartialPath(string path, string sha256) => $"{path}.{sha256[..12]}.download";
 
     /// <summary>
     /// Downloads <paramref name="url"/> to <paramref name="temporary"/> and checks it, throwing
@@ -117,10 +149,10 @@ public static class Downloads
         {
             try
             {
-                var resumed = await TransferAsync(http, url, temporary, size, progress, options, cancellation);
+                var (resumed, hash) = await TransferAsync(http, url, temporary, size, sha256 is not null, progress, options, cancellation);
                 try
                 {
-                    await CheckAsync(temporary, name, size, sha256, options, cancellation);
+                    await CheckAsync(temporary, name, size, sha256, hash, options, cancellation);
                     return;
                 }
                 catch (InvalidDataException) when (resumed > 0)
@@ -146,8 +178,12 @@ public static class Downloads
         _ => false,
     };
 
-    /// <summary>Downloads into <paramref name="temporary"/>; returns how many bytes of it were already there and kept (0 for a fresh download).</summary>
-    private static async Task<long> TransferAsync(HttpClient http, string url, string temporary, long? size, IProgress<string>? progress, DownloadOptions? options, CancellationToken cancellation)
+    /// <summary>
+    /// Downloads into <paramref name="temporary"/>; returns how many bytes of it were already there and kept (0 for a fresh
+    /// download), and with <paramref name="hashed"/> the SHA-256 of the whole file, made as it arrived: reading a 1 GB pak
+    /// again for it takes seconds. Null when nothing had to be downloaded.
+    /// </summary>
+    private static async Task<(long Resumed, string? Sha256)> TransferAsync(HttpClient http, string url, string temporary, long? size, bool hashed, IProgress<string>? progress, DownloadOptions? options, CancellationToken cancellation)
     {
         long existing = 0;
         if (options?.Resume == true && File.Exists(temporary))
@@ -162,7 +198,15 @@ public static class Downloads
         if (existing > 0 && existing == size)
         {
             options?.Received?.Invoke(existing, size);
-            return existing;
+            return (existing, null);
+        }
+
+        // Before the request, so that the connection doesn't wait for the disk.
+        using var hash = hashed ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
+        if (hash is not null && existing > 0)
+        {
+            await using var partial = File.OpenRead(temporary);
+            await AppendAsync(hash, partial, null, cancellation);
         }
 
         using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -184,6 +228,7 @@ public static class Downloads
                 if (!append)
                 {
                     existing = 0;
+                    _ = hash?.GetHashAndReset();
                 }
 
                 var length = response.Content.Headers.ContentLength;
@@ -203,6 +248,7 @@ public static class Downloads
                         break;
                     }
 
+                    hash?.AppendData(buffer, 0, read);
                     await file.WriteAsync(buffer.AsMemory(0, read), stall.Token);
                     received += read;
                     options?.Received?.Invoke(received, total);
@@ -220,7 +266,7 @@ public static class Downloads
                 }
             }
 
-            return existing;
+            return (existing, hash is null ? null : Convert.ToHexStringLower(hash.GetHashAndReset()));
         }
         catch (OperationCanceledException) when (stall.IsCancellationRequested && !cancellation.IsCancellationRequested)
         {
@@ -239,7 +285,7 @@ public static class Downloads
         return http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
     }
 
-    private static async Task CheckAsync(string temporary, string name, long? size, string? sha256, DownloadOptions? options, CancellationToken cancellation)
+    private static async Task CheckAsync(string temporary, string name, long? size, string? sha256, string? arrived, DownloadOptions? options, CancellationToken cancellation)
     {
         var actual = new FileInfo(temporary).Length;
         if (size is { } expected && actual != expected)
@@ -247,7 +293,13 @@ public static class Downloads
             throw new InvalidDataException($"{name}: downloaded {actual} bytes, expected {expected}");
         }
 
-        if (sha256 is not null && await Sha256Async(temporary, cancellation, options?.Hashed) is var hash && hash != sha256)
+        if (arrived is not null)
+        {
+            options?.Hashed?.Invoke(0, actual);
+            options?.Hashed?.Invoke(actual, actual);
+        }
+
+        if (sha256 is not null && (arrived ?? await Sha256Async(temporary, cancellation, options?.Hashed)) is var hash && hash != sha256)
         {
             throw new InvalidDataException($"{name}: SHA-256 {hash} doesn't match the expected {sha256}");
         }
@@ -263,18 +315,22 @@ public static class Downloads
         }
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hashed(0, file.Length);
+        await AppendAsync(hash, file, hashed, cancellation);
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+
+    private static async Task AppendAsync(IncrementalHash hash, FileStream file, Action<long, long>? hashed, CancellationToken cancellation)
+    {
         var buffer = new byte[1048576];
         long done = 0;
-        hashed(0, file.Length);
         int read;
         while ((read = await file.ReadAsync(buffer, cancellation)) > 0)
         {
             hash.AppendData(buffer, 0, read);
             done += read;
-            hashed(done, file.Length);
+            hashed?.Invoke(done, file.Length);
         }
-
-        return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
     /// <summary>Extracts a zip into <paramref name="destination"/>, dropping the single top folder GitHub and nodejs.org archives wrap everything in.</summary>

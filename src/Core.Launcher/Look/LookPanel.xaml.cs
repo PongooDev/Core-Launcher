@@ -30,6 +30,7 @@ public partial class LookPanel : UserControl
         if (_parts is null && parts is not null)
         {
             _parts = parts;
+            ThemePlace.Content = new ThemePanel(parts);
             parts.Look.Changed += Show;
             parts.Music.Changed += Show;
         }
@@ -46,7 +47,7 @@ public partial class LookPanel : UserControl
 
         _showing = true;
         var look = _parts.Look.Current;
-        (Pictures.IsChecked, Corey.IsChecked, Animations.IsChecked, Music.IsChecked) = (look.Pictures, look.Corey, look.Animations, _parts.Music.On);
+        (Pictures.IsChecked, Corey.IsChecked, Animations.IsChecked, Music.IsChecked, OwnMusic.IsChecked) = (look.Pictures, look.Corey, look.Animations, _parts.Music.On, look.OwnMusic);
         Volume.Value = _parts.Music.Volume;
         _showing = false;
     }
@@ -71,6 +72,10 @@ public partial class LookPanel : UserControl
             {
                 look.Pictures = on;
             }
+            else if (sender == OwnMusic)
+            {
+                look.OwnMusic = on;
+            }
             else if (sender == Corey)
             {
                 look.Corey = on;
@@ -80,6 +85,24 @@ public partial class LookPanel : UserControl
                 look.Animations = on;
             }
         });
+    }
+
+    private void OnMusicFolder(object sender, RoutedEventArgs e)
+    {
+        if (_parts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            System.IO.Directory.CreateDirectory(_parts.MusicFolder);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_parts.MusicFolder) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            MessageBox.Show(Window.GetWindow(this)!, $"Couldn't open {_parts.MusicFolder}: {exception.Message}", "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void OnVolume(object sender, RoutedPropertyChangedEventArgs<double> e)

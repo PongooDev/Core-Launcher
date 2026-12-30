@@ -10,7 +10,14 @@ namespace Core.Launcher;
 /// </summary>
 public static class Themes
 {
-    public static void Apply(GradientTheme theme) => Apply(theme, Application.Current.Resources);
+    public static void Apply(GradientTheme theme)
+    {
+        // Another thread's application is only there in tests; touching its resources from here would block both.
+        if (Application.Current is { } app && app.CheckAccess())
+        {
+            Apply(theme, app.Resources);
+        }
+    }
 
     public static void Apply(GradientTheme theme, ResourceDictionary resources)
     {
@@ -29,6 +36,12 @@ public static class Themes
         var glow = AtMost(theme.Glow, 0.17);
         var bolt = AtLeast(theme.Bolt, 0.24);
 
+        var hover = Mix(cloud, fog, 0.22);
+        // The lightest surface text stands on decides how light the dim texts have to be.
+        var text = Mix(Colors.White, fog, 0.06);
+        var muted = ReadableOn(hover, Mix(Colors.White, fog, 0.42));
+        var subtle = ReadableOn(hover, ReadableOn(night, Mix(Colors.White, fog, 0.6)));
+
         var side = new LinearGradientBrush(Alpha(Mix(night, Colors.Black, 0.25), 0.88), Alpha(night, 0.62), 0);
         side.Freeze();
         var brushes = new Dictionary<string, Brush>
@@ -40,13 +53,13 @@ public static class Themes
             ["PopupBrush"] = Solid(Mix(night, shadow, 0.9)),
             ["InsetBrush"] = Solid(Alpha(Mix(night, Colors.Black, 0.35), 0.72)),
             ["RaisedBrush"] = Solid(Mix(shadow, cloud, 0.62)),
-            ["HoverBrush"] = Solid(Mix(cloud, fog, 0.22)),
+            ["HoverBrush"] = Solid(hover),
             ["VeilBrush"] = Solid(Alpha(Mix(fog, Colors.White, 0.35), 0.17)),
             ["VeilHoverBrush"] = Solid(Alpha(Mix(fog, Colors.White, 0.35), 0.09)),
             ["BorderBrush"] = Solid(Alpha(Mix(fog, Colors.White, 0.12), 0.38)),
-            ["TextBrush"] = Solid(Mix(Colors.White, fog, 0.06)),
-            ["MutedBrush"] = Solid(Mix(Colors.White, fog, 0.42)),
-            ["SubtleBrush"] = Solid(Mix(Colors.White, fog, 0.6)),
+            ["TextBrush"] = Solid(text),
+            ["MutedBrush"] = Solid(muted),
+            ["SubtleBrush"] = Solid(subtle),
             ["AccentBrush"] = Solid(glow),
             ["AccentHoverBrush"] = Solid(AtMost(Mix(glow, bolt, 0.35), 0.19)),
             ["AccentPressedBrush"] = Solid(Mix(glow, night, 0.3)),
@@ -76,6 +89,18 @@ public static class Themes
     {
         static double Linear(byte value) => value / 255d is var part && part <= 0.03928 ? part / 12.92 : Math.Pow((value / 255d + 0.055) / 1.055, 2.4);
         return 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+    }
+
+    /// <summary>The colour, made lighter until it has 4.6:1 on a dark surface.</summary>
+    private static Color ReadableOn(Color surface, Color color)
+    {
+        var needed = (Luminance(surface) + 0.05) * 4.6 - 0.05;
+        for (var step = 0; step < 60 && Luminance(color) < needed; ++step)
+        {
+            color = Mix(color, Colors.White, 0.06);
+        }
+
+        return color;
     }
 
     private static Color AtMost(Color color, double luminance)

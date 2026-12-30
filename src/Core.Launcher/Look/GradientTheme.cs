@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Media;
 using Core.Launcher.Hosting.Settings;
 
@@ -13,25 +14,46 @@ public sealed record GradientTheme(string Id, string Name, Color Night, Color Sh
     public static GradientTheme Storm { get; } = new(LookSettings.DefaultTheme, "Storm",
         Rgb("#1A0A2E"), Rgb("#2F0D45"), Rgb("#4B206B"), Rgb("#7C52A6"), Rgb("#B00DCC"), Rgb("#E845FF"));
 
-    public static IReadOnlyList<GradientTheme> Presets { get; } = [Storm];
+    public static IReadOnlyList<GradientTheme> Presets { get; } =
+    [
+        Storm,
+        Of("slurp", "Slurp", "#04172B", "#07294A", "#0B4A72", "#3A8FB0", "#0077C8", "#4FE3FF"),
+        Of("lava", "Lava", "#1C0A08", "#34100B", "#5E1F12", "#A85A34", "#C93A12", "#FF9A3D"),
+        Of("cherry", "Cherry", "#1F0716", "#3A0B27", "#66183F", "#B0567E", "#CF1B5E", "#FF7DAA"),
+        Of("jungle", "Jungle", "#0A1812", "#10291E", "#1C4A34", "#5B8F68", "#8A6A00", "#FFD23F"),
+        Of("dusk", "Dusk", "#121130", "#231D4F", "#523566", "#C0778A", "#C4461F", "#FFB067"),
+        Of("ice", "Ice", "#0D1726", "#182840", "#2F4B6B", "#8FAFC9", "#2F6FC4", "#BFE8FF"),
+        Of("night", "Night", "#0C0D11", "#16181F", "#282C37", "#6B7180", "#4A5470", "#D5DCEB"),
+    ];
+
+    /// <summary>In the order they are saved, shown and shared: darkest to lightest, then the two accents.</summary>
+    public IReadOnlyList<Color> Colors => [Night, Shadow, Cloud, Fog, Glow, Bolt];
+
+    public List<string> ToHex() => [.. Colors.Select(Hex)];
 
     /// <summary>The theme the settings name; the storm when they name nothing usable.</summary>
-    public static GradientTheme Of(LookSettings look)
-    {
-        if (look.Theme == LookSettings.OwnTheme && look.OwnGradient is { Count: 6 } own)
-        {
-            try
-            {
-                return new(LookSettings.OwnTheme, "My own", Rgb(own[0]), Rgb(own[1]), Rgb(own[2]), Rgb(own[3]), Rgb(own[4]), Rgb(own[5]));
-            }
-            catch (Exception exception) when (exception is FormatException or NotSupportedException)
-            {
-                return Storm;
-            }
-        }
+    public static GradientTheme Of(LookSettings look) =>
+        (look.Theme == LookSettings.OwnTheme ? Own(look) : Presets.FirstOrDefault(preset => preset.Id == look.Theme)) ?? Storm;
 
-        return Presets.FirstOrDefault(preset => preset.Id == look.Theme) ?? Storm;
+    /// <summary>The player's own, used or not; null when there is none that can be read.</summary>
+    public static GradientTheme? Own(LookSettings look) =>
+        look.OwnGradient is { Count: 6 } own && own.Select(TryRgb).OfType<Color>().ToArray() is { Length: 6 } colors
+            ? new(LookSettings.OwnTheme, "My own", colors[0], colors[1], colors[2], colors[3], colors[4], colors[5])
+            : null;
+
+    private static GradientTheme Of(string id, string name, params string[] colors) =>
+        new(id, name, Rgb(colors[0]), Rgb(colors[1]), Rgb(colors[2]), Rgb(colors[3]), Rgb(colors[4]), Rgb(colors[5]));
+
+    public static string Hex(Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+
+    /// <summary>#RRGGBB, with or without the #; null when it is anything else.</summary>
+    public static Color? TryRgb(string? hex)
+    {
+        var digits = (hex ?? "").Trim().TrimStart('#');
+        return digits.Length == 6 && digits.All(char.IsAsciiHexDigit) && uint.TryParse(digits, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb)
+            ? Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)
+            : null;
     }
 
-    public static Color Rgb(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+    private static Color Rgb(string hex) => TryRgb(hex) ?? throw new FormatException(hex);
 }

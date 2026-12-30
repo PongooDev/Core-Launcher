@@ -116,6 +116,69 @@ public sealed class ComponentsTests
     }
 
     [Fact]
+    public async Task AnUpdateFetchedAheadIsInstalledWithoutAnotherDownloadUnlessItWasChanged()
+    {
+        using var folder = new TempFolder();
+        var executable = folder.Combine("CoreLauncher.exe");
+        File.WriteAllText(executable, "old");
+        var downloads = 0;
+        var updater = new LauncherUpdater(Github(new Routes
+        {
+            ["https://api.github.com/repos/PongooDev/Core-Launcher/releases/latest"] = Json(Release("v0.2.0", ("CoreLauncher.exe", "new"))),
+            ["https://example.test/CoreLauncher.exe"] = () =>
+            {
+                downloads++;
+                return Text("new")();
+            },
+        }), new Version(0, 1, 0), executable, _ => { });
+        var release = await updater.CheckAsync(TestContext.Current.CancellationToken);
+
+        await updater.PrepareAsync(release!, null, TestContext.Current.CancellationToken);
+        LauncherUpdater.CleanUp(executable); // a restart in between keeps it
+        Assert.Equal("old", File.ReadAllText(executable));
+        await updater.InstallAsync(release!, null, TestContext.Current.CancellationToken);
+        Assert.Equal((1, "new"), (downloads, File.ReadAllText(executable)));
+
+        await updater.PrepareAsync(release!, null, TestContext.Current.CancellationToken);
+        File.WriteAllText(executable + ".new", "bad");
+        await updater.InstallAsync(release!, null, TestContext.Current.CancellationToken);
+        Assert.Equal((3, "new"), (downloads, File.ReadAllText(executable)));
+    }
+
+    [Fact]
+    public async Task AnInstallTakesOverAnUpdateThatIsStillBeingFetchedAhead()
+    {
+        using var folder = new TempFolder();
+        var executable = folder.Combine("CoreLauncher.exe");
+        File.WriteAllText(executable, "old");
+        var http = new FirstHangs();
+        var updater = new LauncherUpdater(new GitHubClient(new HttpClient(http)), new Version(0, 1, 0), executable, _ => { });
+        var release = new Release("v0.2.0", DateTimeOffset.UtcNow, [new ReleaseAsset("CoreLauncher.exe", 3, null, "https://example.test/CoreLauncher.exe")]);
+
+        var ahead = updater.PrepareAsync(release, null, TestContext.Current.CancellationToken);
+        await http.Asked.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        await updater.InstallAsync(release, null, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ahead);
+        Assert.Equal("new", File.ReadAllText(executable));
+    }
+
+    private sealed class FirstHangs : HttpMessageHandler
+    {
+        public TaskCompletionSource Asked { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (Asked.TrySetResult())
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("new") };
+        }
+    }
+
+    [Fact]
     public async Task TheServerHosterUpdatesFromItsOwnAssetAndRefusesAPartialDownload()
     {
         using var folder = new TempFolder();
@@ -174,7 +237,7 @@ public sealed class ComponentsTests
         var github = new GitHubClient(new HttpClient(new Silent()) { Timeout = TimeSpan.FromMinutes(10) }, TimeSpan.FromMilliseconds(100));
 
         // The type every caller of a check already handles by going on with what is installed.
-        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => github.LatestReleaseAsync("o/r", TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+        var exception = await Assert.ThrowsAsync<NoAnswerException>(() => github.LatestReleaseAsync("o/r", TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
 
         Assert.Contains("api.github.com didn't answer", exception.Message);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => github.LatestReleaseAsync("o/r", new CancellationToken(true)));
@@ -202,7 +265,7 @@ public sealed class ComponentsTests
         var unreleased = new BackendPackage(new LauncherPaths("unused"), Github(new Routes
         {
             ["https://api.github.com/repos/PongooDev/Core-Backend"] = Json("""{"default_branch":"main"}"""),
-            ["https://api.github.com/repos/PongooDev/Core-Backend/commits/main"] = Text("12bd0461bcb4d79a4e20496b2eec40495b383e97"),
+            ["https://api.github.com/repos/PongooDev/Core-Backend/commits/HEAD"] = Text("12bd0461bcb4d79a4e20496b2eec40495b383e97"),
         }), null!, _ => { });
         version = await unreleased.LatestAsync("PongooDev/Core-Backend", TestContext.Current.CancellationToken);
         Assert.Equal(("main-12bd046", "https://github.com/PongooDev/Core-Backend/archive/12bd0461bcb4d79a4e20496b2eec40495b383e97.zip"), (version.Id, version.ArchiveUrl));
@@ -331,6 +394,7 @@ public sealed class ComponentsTests
 
         var running = await package.InstallAsync(Version("v1"), null, TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<InvalidOperationException>(() => package.InstallAsync(Version("v2"), null, TestContext.Current.CancellationToken));
+        await package.Cleaning;
         var left = Directory.GetFileSystemEntries(paths.BackendVersions).Select(Path.GetFileName).ToList();
         await package.InstallAsync(Version("v3"), null, TestContext.Current.CancellationToken);
 
@@ -366,10 +430,12 @@ public sealed class ComponentsTests
         await Install("v2");
         await Install("v3");
         await Install("v4");
+        await package.Cleaning;
         Assert.Equal(["v1", "v3", "v4"], Directory.GetDirectories(paths.BackendVersions).Select(Path.GetFileName).Order());
 
         inUse = null;
         await Install("v5");
+        await package.Cleaning;
         Assert.Equal(["v4", "v5"], Directory.GetDirectories(paths.BackendVersions).Select(Path.GetFileName).Order());
     }
 

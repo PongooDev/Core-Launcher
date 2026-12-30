@@ -120,7 +120,8 @@ public sealed class DllStore
         }
 
         Directory.CreateDirectory(folder);
-        foreach (var asset in assets.Where(asset => gone is null || gone.Contains(asset.Name)))
+        // All of them even when one fails, so that none still writes into the folder after this returned.
+        await Task.WhenAll(assets.Where(asset => gone is null || gone.Contains(asset.Name)).Select(async asset =>
         {
             _log($"Downloading {asset.Name} ({asset.Size:N0} bytes) from release {release.Tag}");
             // GitHub's download host sometimes answers a 5xx or times out (Core-Launcher #19): try again a couple of times
@@ -139,7 +140,7 @@ public sealed class DllStore
                     await Task.Delay(TimeSpan.FromSeconds(2 * attempt), cancellation);
                 }
             }
-        }
+        }));
 
         await File.WriteAllTextAsync(Path.Combine(folder, MarkerName),
             JsonSerializer.Serialize(new ReleaseMarker(release.Tag, release.PublishedAt, assets.Select(asset => asset.Name).ToList())), cancellation);
@@ -158,7 +159,7 @@ public sealed class DllStore
         _ => false
     };
 
-        private void UseRelease(string folder, string tag)
+    private void UseRelease(string folder, string tag)
     {
         lock (_gate)
         {
@@ -217,6 +218,18 @@ public sealed class DllStore
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
             return null;
+        }
+    }
+
+    /// <summary>Whether a release was downloaded, so games can start without asking GitHub.</summary>
+    public bool HasDownloaded => NewestDownloaded() is not null;
+
+    /// <summary><see cref="Resolve(DllRole)"/> for each of a game's DLLs, all of one release although an update may arrive meanwhile.</summary>
+    public List<(DllRole Role, string Path)> Resolve(IEnumerable<DllRole> roles)
+    {
+        lock (_gate)
+        {
+            return [.. roles.Select(role => (role, Resolve(role)))];
         }
     }
 

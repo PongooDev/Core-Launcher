@@ -190,8 +190,7 @@ public partial class MainWindow : Window
         }
 
         if (!_asked && _model.Host.GamesRunning &&
-            MessageBox.Show(this, "Closing the launcher stops the game, the servers and the backend. Close anyway?", "Core Launcher",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            !MessageDialog.Ask(this, "Close the launcher?", "This stops the game, the servers and the backend.", "Close", "Cancel", "Warning"))
         {
             return;
         }

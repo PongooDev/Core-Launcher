@@ -33,7 +33,7 @@ public partial class App : Application
         _single = new Mutex(true, SingleName, out var first);
         if (!first && Option("--snapshot") is null)
         {
-            MessageBox.Show("Core Launcher is already running.", "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageDialog.Tell(null, "Already open", "Core Launcher is already running.");
             Shutdown();
             return;
         }
@@ -47,20 +47,20 @@ public partial class App : Application
             // ShutdownMode is OnExplicitShutdown: without this the launcher ran on without a window, and every later start
             // said that it is already running.
             _host?.Log.Write($"Couldn't start: {exception}");
-            MessageBox.Show(StartFailure(exception), "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageDialog.Tell(null, "Core Launcher can't start", StartFailure(exception, DataFolder().Root), bad: true);
             Shutdown();
         }
     }
 
     /// <summary>Why the launcher can't start; nearly always its data folder, which it can't do without.</summary>
-    internal static string StartFailure(Exception exception) => exception is IOException or UnauthorizedAccessException
-        ? $"Core Launcher can't use its folder {LauncherPaths.Default.Root}: {Explain.Why(exception)}."
+    internal static string StartFailure(Exception exception, string folder) => exception is IOException or UnauthorizedAccessException
+        ? $"Core Launcher can't use its folder {folder}: {Explain.Why(exception)}."
         : $"Core Launcher couldn't start: {Explain.Why(exception)}.";
 
     private async Task StartAsync(bool softwareRendering)
     {
         await WaitForPreviousAsync();
-        var host = new LauncherHost(Option("--data") is { } folder ? new LauncherPaths(Path.GetFullPath(folder)) : LauncherPaths.Default);
+        var host = new LauncherHost(DataFolder());
         _host = host;
 
         // An exception on a background thread (the server pool's timer, the backend's pipe) never reaches the
@@ -149,6 +149,21 @@ public partial class App : Application
         }
     }
 
+    /// <summary>A file of this name beside the exe keeps everything in <c>data</c> beside it: a copy to try out, or one on a stick.</summary>
+    private const string OwnFolderMarker = "own-data-folder.txt";
+
+    private LauncherPaths DataFolder()
+    {
+        if (Option("--data") is { } folder)
+        {
+            return new LauncherPaths(Path.GetFullPath(folder));
+        }
+
+        return Path.GetDirectoryName(Environment.ProcessPath) is { } beside && File.Exists(Path.Combine(beside, OwnFolderMarker))
+            ? new LauncherPaths(Path.Combine(beside, "data"))
+            : LauncherPaths.Default;
+    }
+
     /// <summary><c>--data &lt;folder&gt;</c> keeps settings, downloads and logs in that folder instead of %LOCALAPPDATA%\Core-Launcher.</summary>
     private string? Option(string name)
     {
@@ -201,7 +216,7 @@ public partial class App : Application
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         _host?.Log.Write($"Unhandled: {e.Exception}");
-        MessageBox.Show(e.Exception.Message, "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageDialog.Tell(MainWindow, "Something went wrong", e.Exception.Message, bad: true);
         e.Handled = true;
     }
 

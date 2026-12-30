@@ -3,259 +3,250 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Core.Launcher">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="Visible" />
-        <local:InverseBooleanConverter x:Key="Not" />
-        <Style x:Key="Label" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Muted}">
-            <Setter Property="Margin" Value="0,14,0,5" />
-        </Style>
-        <!-- Two lines at most: a setting is a label, a control and a sentence, not a paragraph. The whole text is its tooltip. -->
-        <Style x:Key="Hint" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Subtle}">
-            <Setter Property="Margin" Value="0,5,0,0" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="MaxHeight" Value="34" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
-        </Style>
-        <Style x:Key="Section" TargetType="{x:Type Border}" BasedOn="{StaticResource Panel}">
-            <Setter Property="Margin" Value="0,0,0,14" />
-            <Setter Property="Padding" Value="20,16,20,20" />
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Controls/PageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Hint" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Subtle}">
+                <Setter Property="Margin" Value="0,5,0,0" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="Section" TargetType="{x:Type Border}" BasedOn="{StaticResource Panel}">
+                <Setter Property="Margin" Value="0,0,0,14" />
+                <Setter Property="Padding" Value="20,16,20,20" />
+            </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Settings" Style="{StaticResource PageTitle}" Margin="0,0,0,14" />
 
-        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="Discard changes" Command="{Binding DiscardCommand}" />
-                    <Button Content="Save" Margin="8,0,0,0" MinWidth="90" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
-                </StackPanel>
-                <TextBlock Text="{Binding Message}" Foreground="{StaticResource BusyBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
-            </DockPanel>
-        </Border>
+        <!-- Look and sound saves by itself and About has nothing to save: no buttons there, unless there is something to say. -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <DockPanel.Style>
+                <Style TargetType="{x:Type DockPanel}">
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding SelectedTab}" Value="4" />
+                                <Condition Binding="{Binding Message}" Value="" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding SelectedTab}" Value="5" />
+                                <Condition Binding="{Binding Message}" Value="" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Discard changes" Command="{Binding DiscardCommand}" />
+                <Button Content="Save" Margin="8,0,0,0" MinWidth="90" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
+            </StackPanel>
+            <TextBlock Text="{Binding Message}" Foreground="{StaticResource BusyBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,12,0" />
+        </DockPanel>
 
-        <TabControl SelectedIndex="{Binding SelectedTab}">
+        <TabControl SelectedIndex="{Binding SelectedTab}" local:Spot.Name="settings.tabs" local:Spot.Room="0.18,0.6">
             <TabItem Header="Builds">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="230" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border Style="{StaticResource Panel}" Padding="8"
-                            Visibility="{Binding HasBuild, Converter={StaticResource Visible}}">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="4,8,4,4">
-                                <Button Command="{Binding AddBuildCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,8,0" />
-                                        <TextBlock Text="Add build" />
+                <Border Style="{StaticResource Sheet}">
+                    <DockPanel>
+                        <!-- The builds are the sheet's own left side; the right side is the picked one, then what counts for all. -->
+                        <Border DockPanel.Dock="Left" Width="196" Background="{DynamicResource InsetBrush}" CornerRadius="8,0,0,8" Padding="8">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Command="{Binding AddBuildCommand}">
+                                        <local:IconLabel Kind="Plus" Text="Add build" />
+                                    </Button>
+                                    <Button Style="{StaticResource GhostButton}" Margin="4,0,0,0" Padding="9" Command="{Binding RemoveBuildCommand}" ToolTip="Take this build off the list. Its files stay." AutomationProperties.Name="Remove build"
+                                            Visibility="{Binding HasBuild, Converter={StaticResource Visible}}">
+                                        <local:PixelIcon Kind="Trash" />
+                                    </Button>
+                                </StackPanel>
+                                <Grid>
+                                    <ListBox ItemsSource="{Binding Builds}" SelectedItem="{Binding SelectedBuild}" DisplayMemberPath="Name" Background="Transparent" BorderThickness="0" Padding="0" AutomationProperties.Name="Builds"
+                                             Visibility="{Binding HasBuild, Converter={StaticResource Visible}}" />
+                                    <StackPanel Margin="8,8,8,0" Visibility="{Binding HasBuild, Converter={StaticResource Not}, ConverterParameter=Visibility}">
+                                        <TextBlock Text="No build yet" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+                                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="Pick the folder that holds Engine and FortniteGame." />
                                     </StackPanel>
-                                </Button>
-                                <Button Content="Remove" Margin="6,0,0,0" Command="{Binding RemoveBuildCommand}" IsEnabled="{Binding HasBuild}" />
-                            </StackPanel>
-                            <ListBox ItemsSource="{Binding Builds}" SelectedItem="{Binding SelectedBuild}" DisplayMemberPath="Name" Background="Transparent" BorderThickness="0" />
-                        </DockPanel>
-                    </Border>
-
-                    <!-- No build yet: the list column says how to add one; the settings below it still apply. -->
-                    <Border Grid.Column="0" Style="{StaticResource Panel}" Padding="16" VerticalAlignment="Top"
-                            Visibility="{Binding HasBuild, Converter={StaticResource Not}, ConverterParameter=Visibility}">
-                        <StackPanel>
-                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="26" Foreground="{DynamicResource SubtleBrush}" />
-                            <TextBlock Text="No build yet" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,4" />
-                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12"
-                                       Text="Pick the folder that holds Engine and FortniteGame; the launcher reads its Build.version." />
-                            <Button Style="{StaticResource PrimaryButton}" Content="Add build" Command="{Binding AddBuildCommand}" Margin="0,12,0,0" />
-                        </StackPanel>
-                    </Border>
-
-                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-                        <StackPanel>
-                        <Grid>
-                            <StackPanel DataContext="{Binding SelectedBuild}" Visibility="{Binding DataContext.HasBuild, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}">
-                                <Border Style="{StaticResource Section}">
-                                    <StackPanel>
-                                        <TextBlock Text="BUILD" Style="{StaticResource Heading}" />
-                                        <TextBlock Text="Name" Style="{StaticResource Label}" Margin="0,4,0,5" />
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                        <ScrollViewer x:Name="BuildScroll" VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="22,16,22,20" MaxWidth="800">
+                                <StackPanel DataContext="{Binding SelectedBuild}" Visibility="{Binding DataContext.HasBuild, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}">
+                                    <TextBlock Text="This build" Style="{StaticResource SectionTitle}" />
+                                    <local:SettingRow Header="Name" Hint="{Binding Support}" Wide="True">
                                         <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{Binding Support}" Style="{StaticResource Hint}" />
-                                        <TextBlock Text="Build folder (holds Engine and FortniteGame)" Style="{StaticResource Label}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Header="Folder"
+                                                                          More="The folder that holds Engine and FortniteGame" Wide="True">
                                         <DockPanel>
-                                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" ToolTip="Open the folder"
+                                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,8" ToolTip="Open the folder" AutomationProperties.Name="Open the folder"
                                                     Command="{Binding DataContext.OpenBuildFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                                <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="12" />
+                                                <local:PixelIcon Kind="Folder" />
                                             </Button>
                                             <TextBox Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" />
                                         </DockPanel>
-                                        <TextBlock Text="Executable, relative to the build folder" Style="{StaticResource Label}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Header="Game program" Hint="{Binding ExecutableStatus}"
+                                                                          More="The exe, from the build folder on" Wide="True">
                                         <TextBox Text="{Binding Executable, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{Binding ExecutableStatus}" Style="{StaticResource Hint}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource Section}">
-                                    <StackPanel>
-                                        <TextBlock Text="LAUNCH" Style="{StaticResource Heading}" />
-                                        <TextBlock Text="Client arguments" Style="{StaticResource Label}" Margin="0,4,0,5" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Header="Client arguments"
+                                                                          More="The launcher adds -AUTH_LOGIN, -AUTH_PASSWORD and -AUTH_TYPE=epic itself, and -CoreBackend=http://127.0.0.1:&lt;port&gt; (or your friend's address) when CoreRedirect.dll is loaded." Wide="True">
                                         <TextBox Text="{Binding ClientArguments, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Server arguments" Style="{StaticResource Label}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Header="Server arguments"
+                                                                          More="Servers also get -nullrhi and -unattended." Wide="True">
                                         <TextBox Text="{Binding ServerArguments, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Style="{StaticResource Hint}"
-                                                   Text="The launcher adds -AUTH_LOGIN, -AUTH_PASSWORD and -AUTH_TYPE=epic itself, -CoreBackend=http://127.0.0.1:&lt;port&gt; (or your friend's address) when CoreRedirect.dll is loaded, and -nullrhi -unattended for servers." />
-                                        <CheckBox Style="{StaticResource Switch}" Content="Send HTTP through the backend (-httpproxy)" IsChecked="{Binding UseHttpProxy}" Margin="0,16,0,0" />
-                                        <TextBlock Text="Extra servers" Style="{StaticResource Label}" />
-                                        <TextBox Text="{Binding ExtraServers, UpdateSourceTrigger=PropertyChanged}" Width="110" HorizontalAlignment="Left" />
-                                        <TextBlock Style="{StaticResource Hint}" Text="Servers kept running for this build on top of the selected build's, whichever build is selected, so someone can play it while you play another. Battle Royale on builds that have it, otherwise Save the World. 0 hosts it only while it's the selected build." />
-                                    </StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource Section}">
-                                    <StackPanel>
-                                        <TextBlock Text="CORE DLLS" Style="{StaticResource Heading}" />
-                                        <TextBlock Text="The game client loads" Style="{StaticResource Label}" Margin="0,4,0,8" />
-                                        <StackPanel Orientation="Horizontal">
-                                            <CheckBox Style="{StaticResource Switch}" Content="CoreRedirect.dll" IsChecked="{Binding ClientRedirect}" />
-                                            <CheckBox Style="{StaticResource Switch}" Content="CoreClient.dll" IsChecked="{Binding ClientClient}" Margin="24,0,0,0" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Header="Send HTTP through the backend"
+                                                                          More="Starts the game with -httpproxy">
+                                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding UseHttpProxy}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Header="Extra servers" Hint="Kept running for this build, whichever is selected"
+                                                                          More="So someone can play it while you play another build. They come on top of the selected build's servers: Battle Royale on builds that have it, otherwise Save the World. 0 hosts it only while it's the selected build.">
+                                        <TextBox Text="{Binding ExtraServers, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
+                                    </local:SettingRow>
+                                    <TextBlock Text="Core DLLs" Style="{StaticResource SectionTitle}" Margin="0,30,0,2" ToolTip="They load when the game starts, before anything else, in this order: CoreRedirect, CoreClient, Core." />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="In the game" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+                                            <local:SettingRow Header="CoreRedirect.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ClientRedirect}" /></local:SettingRow>
+                                            <local:SettingRow Header="CoreClient.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ClientClient}" /></local:SettingRow>
                                         </StackPanel>
-                                        <TextBlock Text="Each server loads" Style="{StaticResource Label}" Margin="0,16,0,8" />
-                                        <StackPanel Orientation="Horizontal">
-                                            <CheckBox Style="{StaticResource Switch}" Content="CoreRedirect.dll" IsChecked="{Binding ServerRedirect}" />
-                                            <CheckBox Style="{StaticResource Switch}" Content="Core.dll" IsChecked="{Binding ServerServer}" Margin="24,0,0,0" />
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="In each server" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+                                            <local:SettingRow Header="CoreRedirect.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ServerRedirect}" /></local:SettingRow>
+                                            <local:SettingRow Header="Core.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ServerServer}" /></local:SettingRow>
                                         </StackPanel>
-                                        <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="They load at process start, before WinMain, in this order: CoreRedirect, CoreClient, Core." />
-                                    </StackPanel>
-                                </Border>
+                                    </Grid>
+                                </StackPanel>
+                                <local:UserPaksPanel DataContext="{Binding UserPaks}" Margin="0,30,0,0" Visibility="{Binding DataContext.HasBuild, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}" />
+                                <TextBlock Text="Every build">
+                                    <TextBlock.Style>
+                                        <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource SectionTitle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasBuild}" Value="True">
+                                                    <Setter Property="Margin" Value="0,30,0,10" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <local:SettingRow Header="Allow unsupported builds" Hint="They get Core's defaults, and may not work"
+                                                                      More="{Binding UnsupportedBuildsHint}">
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AllowUnsupportedBuilds}" />
+                                </local:SettingRow>
+                                <local:SettingRow Header="EasyAntiCheat splash when starting" Hint="The launch picture Fortnite had from 3.2"
+                                                                      More="{Binding EacSplashHint}">
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ShowEacSplash}" />
+                                </local:SettingRow>
+                                <local:SettingRow Header="Edit on Release" Hint="Letting go of the select button confirms the edit"
+                                                                      More="{Binding BuildingEditsHint}">
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding EditOnRelease}" />
+                                </local:SettingRow>
+                                <local:SettingRow Header="Reset on Release" Hint="Letting go of the reset button confirms it"
+                                                                      More="{Binding BuildingEditsHint}">
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ResetOnRelease}" />
+                                </local:SettingRow>
+                                <local:SettingRow Header="Show what I'm doing on Discord"
+                                                                      More="{Binding DiscordRichPresenceHint}">
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding DiscordRichPresence}" />
+                                </local:SettingRow>
                             </StackPanel>
-                        </Grid>
-                        <local:UserPaksPanel DataContext="{Binding UserPaks}" Visibility="{Binding DataContext.HasBuild, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}" />
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <TextBlock Text="UNSUPPORTED BUILDS" Style="{StaticResource Heading}" />
-                                <CheckBox Style="{StaticResource Switch}" Content="Allow unsupported builds" IsChecked="{Binding AllowUnsupportedBuilds}" FontSize="14" Margin="0,8,0,0" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                                           Text="{Binding UnsupportedBuildsHint}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <TextBlock Text="LAUNCH" Style="{StaticResource Heading}" />
-                                <CheckBox Style="{StaticResource Switch}" Content="Show the EasyAntiCheat splash when starting" IsChecked="{Binding ShowEacSplash}" FontSize="14" Margin="0,8,0,0" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                                           Text="{Binding EacSplashHint}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <TextBlock Text="BUILDING EDITS" Style="{StaticResource Heading}" />
-                                <CheckBox Style="{StaticResource Switch}" Content="Edit on Release" IsChecked="{Binding EditOnRelease}" FontSize="14" Margin="0,8,0,0" />
-                                <CheckBox Style="{StaticResource Switch}" Content="Reset on Release" IsChecked="{Binding ResetOnRelease}" FontSize="14" Margin="0,8,0,0" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                                           Text="{Binding BuildingEditsHint}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <TextBlock Text="DISCORD" Style="{StaticResource Heading}" />
-                                <CheckBox Style="{StaticResource Switch}" Content="Show what I'm doing on Discord" IsChecked="{Binding DiscordRichPresence}" FontSize="14" Margin="0,8,0,0" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                                           Text="{Binding DiscordRichPresenceHint}" />
-                            </StackPanel>
-                        </Border>
-                        </StackPanel>
-                    </ScrollViewer>
-                </Grid>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
             </TabItem>
 
             <TabItem Header="Core DLLs">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <RadioButton Content="Latest GitHub release (recommended)" IsChecked="{Binding UseRelease}" GroupName="DllSource" FontSize="14" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="28,4,0,0"
-                                           Text="Core.dll, CoreClient.dll and CoreRedirect.dll are downloaded once per release and checked against the release's size and SHA-256." />
-                                <TextBlock Text="Repository (owner/name)" Style="{StaticResource Label}" Margin="28,12,0,5" />
-                                <TextBox Text="{Binding Settings.Dlls.Repository, UpdateSourceTrigger=PropertyChanged}" Margin="28,0,0,0" IsEnabled="{Binding UseRelease}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <RadioButton Content="Local folder (developers)" IsChecked="{Binding UseLocal}" GroupName="DllSource" FontSize="14" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="28,4,0,0"
-                                           Text="For example CoreV2\x64\Release. Each process gets a copy (with its .pdb), so you can rebuild while servers run; restarts pick up the new build." />
-                                <DockPanel Margin="28,12,0,0" IsEnabled="{Binding UseLocal}">
+                <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="22,16,22,20" MaxWidth="880" HorizontalAlignment="Stretch">
+                            <TextBlock Text="Where the Core DLLs come from" Style="{StaticResource SectionTitle}" />
+                            <UniformGrid Columns="2" Margin="-4,0,-4,16">
+                                <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="Latest GitHub release" Tag="Recommended. Downloaded once per release and checked." IsChecked="{Binding UseRelease}" GroupName="DllSource"
+                                             ToolTip="Core.dll, CoreClient.dll and CoreRedirect.dll, checked against the release's size and SHA-256" />
+                                <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="My own folder" Tag="For developers. Each process gets a copy, so you can rebuild while servers run." IsChecked="{Binding UseLocal}" GroupName="DllSource"
+                                             ToolTip="For example CoreV2\x64\Release. The .pdb is copied too; restarts pick up the new build." />
+                            </UniformGrid>
+                            <local:SettingRow Header="Repository" Hint="owner/name on GitHub" Wide="True" Visibility="{Binding UseRelease, Converter={StaticResource Visible}}">
+                                <TextBox Text="{Binding Settings.Dlls.Repository, UpdateSourceTrigger=PropertyChanged}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="Folder" Hint="The one with Core.dll, CoreClient.dll and CoreRedirect.dll" Wide="True" Visibility="{Binding UseLocal, Converter={StaticResource Visible}}">
+                                <DockPanel>
                                     <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseLocalFolderCommand}" />
                                     <TextBox Text="{Binding LocalFolder, UpdateSourceTrigger=PropertyChanged}" />
                                 </DockPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                            </local:SettingRow>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
             </TabItem>
 
             <TabItem Header="Backend">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource Section}" Padding="20,14"
-                                DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
-                            <DockPanel>
+                <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="22,16,22,20" MaxWidth="880" HorizontalAlignment="Stretch">
+                            <!-- What the backend does right now. -->
+                            <DockPanel Margin="0,2,0,18" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Command="{Binding OpenAdminPanelCommand}" IsEnabled="{Binding CanOpenAdminPanel}" Margin="0,0,8,0"
-                                            ToolTip="{Binding AdminPanelHint}" ToolTipService.ShowOnDisabled="True">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Admin panel" />
-                                        </StackPanel>
+                                    <Button Command="{Binding OpenAdminPanelCommand}" IsEnabled="{Binding CanOpenAdminPanel}" ToolTip="{Binding AdminPanelHint}" ToolTipService.ShowOnDisabled="True">
+                                        <local:IconLabel Kind="Admin" Text="Admin panel" />
                                     </Button>
-                                    <Button Command="{Binding RestartBackendCommand}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Restart" />
-                                        </StackPanel>
+                                    <Button Margin="6,0,0,0" Command="{Binding RestartBackendCommand}">
+                                        <local:IconLabel Kind="Restart" Text="Restart" />
                                     </Button>
-                                    <Button Margin="8,0,0,0" Command="{Binding StopBackendCommand}" IsEnabled="{Binding BackendRunning}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE71A;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Stop" />
-                                        </StackPanel>
+                                    <Button Margin="6,0,0,0" Command="{Binding StopBackendCommand}" IsEnabled="{Binding BackendRunning}">
+                                        <local:IconLabel Kind="Stop" Text="Stop" />
                                     </Button>
                                 </StackPanel>
-                                <Ellipse Width="10" Height="10" Fill="{Binding BackendBrush}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                <Rectangle Style="{StaticResource Dot}" Width="10" Height="10" Fill="{Binding BackendBrush}" Margin="0,0,13,0" />
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="{Binding BackendSummary, StringFormat=Core-Backend: {0}}" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding BackendSummary, StringFormat=Core-Backend: {0}}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding BackendDetail}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding BackendDetail}" />
                                 </StackPanel>
                             </DockPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <TextBlock Text="PLAY ON" Style="{StaticResource Heading}" />
-                                <RadioButton Content="My own backend (this PC runs Core-Backend and hosts the servers)" IsChecked="{Binding BackendOwn}" GroupName="BackendWhere" FontSize="14" Margin="0,8,0,0" />
-                                <RadioButton Content="A friend's backend (join a friend)" IsChecked="{Binding BackendRemote}" GroupName="BackendWhere" FontSize="14" Margin="0,10,0,0" />
-                                <StackPanel Margin="28,0,0,0" IsEnabled="{Binding BackendRemote}">
-                                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                                               Text="Your friend turns on remote access in their admin panel (Friends) and gives you its address. You log in to their backend with your player name, and this PC runs no backend meanwhile. You need the same Fortnite build as them. This PC can host servers for their backend too (Settings → Servers) once they add its public IP under Settings → Trusted Hosting IPs in their admin panel." />
-                                    <TextBlock Text="Saved friends" Style="{StaticResource Label}" />
+                            <TextBlock Text="Play on" Style="{StaticResource SectionTitle}" />
+                            <UniformGrid Columns="2" Margin="-4,0">
+                                <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="My own backend" Tag="This PC runs Core-Backend and hosts the servers" IsChecked="{Binding BackendOwn}" GroupName="BackendWhere" />
+                                <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="A friend's backend" Tag="You join a friend; this PC runs no backend" IsChecked="{Binding BackendRemote}" GroupName="BackendWhere" />
+                            </UniformGrid>
+                            <StackPanel Margin="0,14,0,0" Visibility="{Binding BackendRemote, Converter={StaticResource Visible}}">
+                                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                           Text="Your friend turns on remote access in their admin panel (Friends) and gives you its address. You need the same Fortnite build as them."
+                                           ToolTip="You log in to their backend with your player name. This PC can host servers for it too (Settings, Servers) once your friend adds its public IP under Settings, Trusted Hosting IPs in their admin panel." />
+                                <local:SettingRow Header="Saved friends" Wide="True">
                                     <DockPanel>
                                         <Button Content="Remove" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding RemoveSavedRemoteCommand}" />
                                         <ComboBox ItemsSource="{Binding SavedRemotes}" SelectedItem="{Binding SelectedSavedRemote}" DisplayMemberPath="DisplayName" />
                                     </DockPanel>
-                                    <TextBlock Text="Name (optional)" Style="{StaticResource Label}" />
-                                    <TextBox Text="{Binding RemoteName, UpdateSourceTrigger=PropertyChanged}" Width="260" HorizontalAlignment="Left" />
-                                    <TextBlock Text="Address (IP or host name, with :port if it isn't 5595)" Style="{StaticResource Label}" />
+                                </local:SettingRow>
+                                <local:SettingRow Header="Address" Hint="IP or host name, with :port if it isn't 5595" Wide="True">
                                     <TextBox Text="{Binding RemoteAddress, UpdateSourceTrigger=PropertyChanged}" />
-                                    <WrapPanel Margin="0,10,0,0">
-                                        <Button Margin="0,0,8,0" Command="{Binding TestRemoteCommand}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="&#xE703;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                                <TextBlock Text="Test connection" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Content="Save to list" Command="{Binding SaveRemoteToListCommand}" />
-                                    </WrapPanel>
-                                    <TextBlock Text="{Binding RemoteCheckMessage}" TextWrapping="Wrap" Margin="0,8,0,0">
+                                </local:SettingRow>
+                                <local:SettingRow Header="Name (optional)" Wide="True">
+                                    <TextBox Text="{Binding RemoteName, UpdateSourceTrigger=PropertyChanged}" />
+                                </local:SettingRow>
+                                <DockPanel Margin="190,2,0,0">
+                                    <Button Command="{Binding TestRemoteCommand}">
+                                        <local:IconLabel Kind="Globe" Text="Test connection" />
+                                    </Button>
+                                    <Button Content="Save to list" Command="{Binding SaveRemoteToListCommand}" Margin="6,0,0,0" />
+                                    <TextBlock Text="{Binding RemoteCheckMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="14,0,0,0">
                                         <TextBlock.Style>
-                                            <Style TargetType="{x:Type TextBlock}">
+                                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Muted}">
                                                 <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding RemoteCheckFailed}" Value="True">
@@ -265,100 +256,53 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}" DataContext="{Binding RemoteAdmin}">
-                            <StackPanel>
-                                <TextBlock Text="REMOTE ADMIN PANEL" Style="{StaticResource Heading}" />
-                                <CheckBox Style="{StaticResource Switch}" Content="Let others open your admin panel with a password" IsChecked="{Binding On}" IsEnabled="{Binding CanTurnOn}" FontSize="14" Margin="0,8,0,0" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                                           Text="They never get your files, server starting, passwords or connection settings. Changes here count at once." />
-                                <TextBlock Text="Password (at least 8 characters)" Style="{StaticResource Label}" />
-                                <DockPanel IsEnabled="{Binding CanChange}">
-                                    <Button Content="{Binding PasswordButton}" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding SetPasswordCommand}" />
-                                    <PasswordBox x:Name="RemoteAdminPassword" FontSize="14" PasswordChanged="OnRemoteAdminPasswordChanged" AutomationProperties.Name="Remote admin password" />
                                 </DockPanel>
-                                <TextBlock Text="What they may change" Style="{StaticResource Label}" />
-                                <ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" DisplayMemberPath="Name" IsEnabled="{Binding CanChange}" Width="260" HorizontalAlignment="Left"
-                                          ToolTip="Viewer only looks. Helper changes players, bans, matches and bots. Manager changes every page a role can reach. Make your own in the admin panel's Settings." />
-                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,10,0,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Subtle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Failed}" Value="True">
-                                                    <Setter Property="Foreground" Value="{StaticResource BadBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
                             </StackPanel>
-                        </Border>
-                        <TextBlock Text="MY OWN BACKEND" Style="{StaticResource Heading}" Margin="0,8,0,8" />
-                        <StackPanel IsEnabled="{Binding BackendOwn}">
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <RadioButton Content="Installed and updated by the launcher (recommended)" IsChecked="{Binding BackendManaged}" GroupName="BackendSource" FontSize="14" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="28,4,0,0"
-                                           Text="Core-Backend from its latest release (or its main branch until it has one), with its own Node.js. Accounts are kept across updates." />
-                                <TextBlock Text="Repository (owner/name)" Style="{StaticResource Label}" Margin="28,12,0,5" />
-                                <TextBox Text="{Binding Settings.Backend.Repository, UpdateSourceTrigger=PropertyChanged}" Margin="28,0,0,0" IsEnabled="{Binding BackendManaged}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <RadioButton Content="My Core-Backend folder (developers)" IsChecked="{Binding BackendFromFolder}" GroupName="BackendSource" FontSize="14" />
-                                <StackPanel Margin="28,0,0,0" IsEnabled="{Binding BackendFromFolder}">
-                                    <TextBlock Text="Folder (has src\main.js; run npm install there once)" Style="{StaticResource Label}" Margin="0,12,0,5" />
+                            <StackPanel Visibility="{Binding BackendOwn, Converter={StaticResource Visible}}">
+                                <TextBlock Text="Core-Backend on this PC" Style="{StaticResource SectionTitle}" Margin="0,30,0,10" />
+                                <UniformGrid Columns="3" Margin="-4,0,-4,16">
+                                    <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="From the launcher" Tag="Recommended. It installs and updates it; accounts are kept." IsChecked="{Binding BackendManaged}" GroupName="BackendSource"
+                                                 ToolTip="Core-Backend from its latest release (or its main branch until it has one), with its own Node.js" />
+                                    <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="My own folder" Tag="For developers" IsChecked="{Binding BackendFromFolder}" GroupName="BackendSource" />
+                                    <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="Already running" Tag="Started outside the launcher" IsChecked="{Binding BackendExternal}" GroupName="BackendSource" />
+                                </UniformGrid>
+                                <local:SettingRow Header="Repository" Hint="owner/name on GitHub" Wide="True" Visibility="{Binding BackendManaged, Converter={StaticResource Visible}}">
+                                    <TextBox Text="{Binding Settings.Backend.Repository, UpdateSourceTrigger=PropertyChanged}" />
+                                </local:SettingRow>
+                                <local:SettingRow Header="Folder" Hint="Has src\main.js; run npm install there once" Wide="True" Visibility="{Binding BackendFromFolder, Converter={StaticResource Visible}}">
                                     <DockPanel>
                                         <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseBackendFolderCommand}" />
                                         <TextBox Text="{Binding BackendFolder, UpdateSourceTrigger=PropertyChanged}" />
                                     </DockPanel>
-                                    <TextBlock Text="Node.js" Style="{StaticResource Label}" />
+                                </local:SettingRow>
+                                <local:SettingRow Header="Node.js" Wide="True" Visibility="{Binding BackendFromFolder, Converter={StaticResource Visible}}">
                                     <TextBox Text="{Binding Settings.Backend.Node, UpdateSourceTrigger=PropertyChanged}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <RadioButton Content="Already running (started outside the launcher)" IsChecked="{Binding BackendExternal}" GroupName="BackendSource" FontSize="14" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <TextBlock Text="CONNECTION" Style="{StaticResource Heading}" />
-                                <TextBlock Text="Port" Style="{StaticResource Label}" Margin="0,4,0,5" />
-                                <TextBox Text="{Binding Settings.Backend.Port, UpdateSourceTrigger=PropertyChanged}" Width="110" HorizontalAlignment="Left" />
-                                <TextBlock Style="{StaticResource Hint}" Text="0 lets the backend pick a free port." />
-                                <TextBlock Text="Data folder" Style="{StaticResource Label}" />
-                                <DockPanel>
-                                    <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseBackendDataFolderCommand}" />
-                                    <TextBox Text="{Binding BackendDataFolder, UpdateSourceTrigger=PropertyChanged}" />
-                                </DockPanel>
-                                <TextBlock Style="{StaticResource Hint}" Text="Empty uses the launcher's Backend\data, or for your own folder its data folder (the one npm start uses)." />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <TextBlock Text="LOCAL HTTPS (OPTIONAL)" Style="{StaticResource Heading}" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                                           Text="7.00 and later open the V-Bucks purchase page at https://127.0.0.1, which only works once Windows trusts your backend's own certificate. Off until you turn it on; Windows asks you to confirm." />
-                                <TextBlock Style="{StaticResource Hint}"
-                                           Text="The certificate is limited to 127.0.0.1 and localhost, so it can't vouch for any other site. Its private key was never kept, so nothing else can be signed with it." />
-                                <CheckBox Style="{StaticResource Switch}" Content="Ask me at launch when Windows doesn't trust it" IsChecked="{Binding Settings.AskToTrustLocalHttps}" Margin="0,12,0,0" FontSize="14" />
-                                <WrapPanel Margin="0,12,0,0">
-                                    <Button Margin="0,0,8,8" Command="{Binding TrustLocalCertificateCommand}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Trust the local backend's certificate (needed to buy V-Bucks on 7.00 and later)" />
-                                        </StackPanel>
+                                </local:SettingRow>
+                                <local:SettingRow Header="Data folder" Hint="Leave it empty for the usual one"
+                                                                      More="Empty uses the launcher's Backend\data, or for your own folder its data folder (the one npm start uses)." Wide="True">
+                                    <DockPanel>
+                                        <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseBackendDataFolderCommand}" />
+                                        <TextBox Text="{Binding BackendDataFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DockPanel>
+                                </local:SettingRow>
+                                <local:SettingRow Header="Port" Hint="0 lets the backend pick a free one">
+                                    <TextBox Text="{Binding Settings.Backend.Port, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
+                                </local:SettingRow>
+                                <TextBlock Text="Local HTTPS" Style="{StaticResource SectionTitle}" Margin="0,30,0,2" />
+                                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                           Text="For buying V-Bucks on 7.00 and later: the purchase page opens at https://127.0.0.1, which works once Windows trusts your backend's own certificate."
+                                           ToolTip="The certificate is limited to 127.0.0.1 and localhost, so it can't vouch for any other site. Its private key was never kept, so nothing else can be signed with it." />
+                                <local:SettingRow Header="Ask me at launch when it isn't trusted">
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.AskToTrustLocalHttps}" />
+                                </local:SettingRow>
+                                <WrapPanel Margin="0,2,0,0">
+                                    <Button Margin="0,0,6,6" Command="{Binding TrustLocalCertificateCommand}" ToolTip="Windows asks you to confirm">
+                                        <local:IconLabel Kind="Lock" Text="Trust the certificate" />
                                     </Button>
-                                    <Button Margin="0,0,8,8" Content="Remove" Command="{Binding RemoveLocalCertificateCommand}"
-                                            ToolTip="Takes Core's local certificate out of your trusted roots again" />
-                                    <Button Margin="0,0,8,8" Content="Check again" Command="{Binding CheckCertificateTrustCommand}" />
+                                    <Button Margin="0,0,6,6" Content="Remove" Command="{Binding RemoveLocalCertificateCommand}" ToolTip="Takes Core's certificate out of your trusted roots again" />
+                                    <Button Margin="0,0,6,6" Content="Check again" Command="{Binding CheckCertificateTrustCommand}" />
                                 </WrapPanel>
-                                <TextBlock Text="{Binding CertificateTrustMessage}" TextWrapping="Wrap">
+                                <TextBlock Text="{Binding CertificateTrustMessage}" TextWrapping="Wrap" Margin="0,4,0,0">
                                     <TextBlock.Style>
                                         <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Muted}">
                                             <Style.Triggers>
@@ -370,142 +314,132 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                             </StackPanel>
-                        </Border>
-                        </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <TabItem Header="Servers">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <CheckBox Style="{StaticResource Switch}" Content="Host servers" IsChecked="{Binding Settings.Servers.Enabled}" FontSize="14" />
-                                <TextBlock Text="Servers to keep running" Style="{StaticResource Label}" Margin="0,16,0,5" />
-                                <TextBox Text="{Binding Settings.Servers.Instances, UpdateSourceTrigger=PropertyChanged}" Width="110" HorizontalAlignment="Left" />
-                                <TextBlock Text="Battle Royale servers" Style="{StaticResource Label}" />
-                                <TextBox Text="{Binding Settings.Servers.BattleRoyaleInstances, UpdateSourceTrigger=PropertyChanged}" Width="110" HorizontalAlignment="Left" />
-                                <TextBlock Style="{StaticResource Hint}" Text="On builds with Battle Royale (1.7.2 on), these run on top of the servers above, which host Save the World. Each match takes a server of its own. Battle Royale servers also host Creative islands on 7.00 and later. These are the selected build's; other builds can have servers of their own (Builds → Extra servers)." />
-                                <CheckBox Style="{StaticResource Switch}" Content="Host The Combine server too (10.40 and later)" IsChecked="{Binding Settings.Servers.HostTheCombine}" Margin="0,16,0,0" FontSize="14" />
-                                <TextBlock Style="{StaticResource Hint}" Text="The Combine plays on a map of its own, which Epic ran on servers of their own: with 10.40 or later selected, one more Battle Royale server starts on that map and hosts only The Combine. The other servers never take its matches, so without it its queue waits." />
-                                <CheckBox Style="{StaticResource Switch}" Content="Host a Creative server too (12.00 and later)" IsChecked="{Binding Settings.Servers.HostCreative}" Margin="0,16,0,0" FontSize="14" />
-                                <TextBlock Style="{StaticResource Hint}" Text="From 12.00 Creative has a map of its own without the Battle Royale island, which Epic ran on servers of their own: with 12.00 or later selected, one more server starts on that map and hosts only Creative. Creative parties go to it first; while it is busy or off, the Battle Royale servers take them, and there the hub loads on top of the island." />
-                                <CheckBox Style="{StaticResource Switch}" Content="Host a Party Royale server too (12.50 and later)" IsChecked="{Binding Settings.Servers.HostPartyRoyale}" Margin="0,16,0,0" FontSize="14" />
-                                <TextBlock Style="{StaticResource Hint}" Text="Party Royale plays on an island of its own, which Epic ran on servers of their own: with 12.50 or later selected, one more Battle Royale server starts on that island and hosts only Party Royale. The other servers never take its matches, so without it its queue waits." />
-                                <CheckBox Style="{StaticResource Switch}" Content="Switch idle servers to the builds players are on" IsChecked="{Binding Settings.Servers.SwitchIdleServers}" Margin="0,16,0,0" FontSize="14" />
-                                <TextBlock Style="{StaticResource Hint}" Text="When players of one of your builds find no free server for it, a server that has been empty for 30 seconds restarts on their build. It stays there until players of another build need it. Needs a Core-Backend from November 2026 or later." />
-                                <TextBlock Style="{StaticResource Hint}" Text="The servers' region is the first of the Server Regions on the backend's admin panel (Matchmaking), or NA when none is ticked; a friend's backend gives its own. A build's own -McpRegion (Settings → Builds) other than NA wins. Servers take it when they next start." />
-                                <CheckBox Style="{StaticResource Switch}" Content="Download server assets for hosted servers" IsChecked="{Binding Settings.Servers.DownloadServerAssets}" Margin="0,16,0,0" FontSize="14" />
-                                <TextBlock Style="{StaticResource Hint}" Text="Installs the build's pak of server-only assets (from Core-ServerAssets, checked by SHA-256) into its Paks folder before its servers start. Players don't need it." />
-                                <TextBlock Text="Ready timeout (seconds)" Style="{StaticResource Label}" />
-                                <TextBox Text="{Binding Settings.Servers.ReadyTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" Width="110" HorizontalAlignment="Left" />
-                                <TextBlock Style="{StaticResource Hint}" Text="A server that hasn't logged &quot;Server ready&quot; by then is restarted. Servers starting together get longer, as they share the PC. 0 waits forever." />
-                                <TextBlock Text="Server login" Style="{StaticResource Label}" />
-                                <TextBox Text="{Binding Settings.Servers.Login, UpdateSourceTrigger=PropertyChanged}" Width="240" HorizontalAlignment="Left" />
-                                <TextBlock Style="{StaticResource Hint}" Text="{}{n} is the server's number, so each server logs in with its own account; without {n} the number goes at the end." />
-                                <TextBlock Text="PC name on a friend's backend" Style="{StaticResource Label}" />
-                                <TextBox Text="{Binding Settings.Servers.RemoteName, UpdateSourceTrigger=PropertyChanged}" Width="240" HorizontalAlignment="Left" />
-                                <TextBlock Style="{StaticResource Hint}" Text="On a friend's backend these servers log in as CoreServer-&lt;this name&gt;-{n} (letters and digits, up to 10; empty uses this computer's name), so they don't share accounts with your friend's own CoreServer{n}. A Server login changed from CoreServer{n} is used as it is." />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="To host for a friend's backend (Settings → Backend), your friend turns on remote access (admin panel → Friends) and adds this PC's public IP under Settings → Trusted Hosting IPs in their admin panel; until then it refuses these servers (403), which the Servers page shows. Players are sent to this PC's IP, so forward UDP 7777 and 15000 and up for players on the internet." />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <TextBlock Text="WINDOWS FIREWALL" Style="{StaticResource Heading}" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                                           Text="When players on other PCs connect (remote access on in your backend's admin panel, or hosting for a friend's backend), Windows Firewall blocks the game's ports until they are allowed, and those players hang on the loading screen. The launcher can add inbound rules for exactly the ports Core uses: the game servers' UDP, and with remote access your backend's TCP port, its region ping and, while voice chat is on, voice chat's ports." />
-                                <TextBlock Style="{StaticResource Hint}"
-                                           Text="The rules cover Private and Domain networks, and Public ones only while this PC is on a network Windows calls Public. Windows asks you to confirm as administrator; the firewall itself stays on." />
-                                <CheckBox Style="{StaticResource Switch}" Content="Offer to open them when hosting for other PCs needs it" IsChecked="{Binding Settings.AskToOpenFirewall}" Margin="0,12,0,0" FontSize="14" />
-                                <WrapPanel Margin="0,12,0,0">
-                                    <Button Margin="0,0,8,8" Command="{Binding OpenFirewallCommand}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Open the ports for hosting" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="0,0,8,8" Content="Remove Core's rules" Command="{Binding RemoveFirewallRulesCommand}"
-                                            ToolTip="Removes the launcher's rules (group Core-Launcher) from Windows Firewall" />
-                                    <Button Margin="0,0,8,8" Content="Check again" Command="{Binding CheckFirewallCommand}" />
-                                </WrapPanel>
-                                <TextBlock Text="{Binding FirewallMessage}" TextWrapping="Wrap">
+                            <StackPanel DataContext="{Binding RemoteAdmin}">
+                                <TextBlock Text="Admin panel for others" Style="{StaticResource SectionTitle}" Margin="0,30,0,10" />
+                                <local:SettingRow Header="Let others open it with a password" Hint="They never get your files, server starting, passwords or connection settings"
+                                                                      More="Changes here count at once, without Save." IsEnabled="{Binding CanTurnOn}">
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding On}" />
+                                </local:SettingRow>
+                                <local:SettingRow Header="Password" Hint="At least 8 characters" Wide="True" IsEnabled="{Binding CanChange}">
+                                    <DockPanel>
+                                        <Button Content="{Binding PasswordButton}" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding SetPasswordCommand}" />
+                                        <PasswordBox x:Name="RemoteAdminPassword" PasswordChanged="OnRemoteAdminPasswordChanged" AutomationProperties.Name="Remote admin password" />
+                                    </DockPanel>
+                                </local:SettingRow>
+                                <local:SettingRow Header="What they may change"
+                                                                      More="Viewer only looks. Helper changes players, bans, matches and bots. Manager changes every page a role can reach. Make your own in the admin panel's Settings." Wide="True" IsEnabled="{Binding CanChange}">
+                                    <ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" DisplayMemberPath="Name" />
+                                </local:SettingRow>
+                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,4,0,0">
                                     <TextBlock.Style>
-                                        <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Muted}">
+                                        <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Subtle}">
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding FirewallOpen}" Value="True">
-                                                    <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
+                                                <DataTrigger Binding="{Binding Failed}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource BadBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
                             </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="Servers">
+                <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="22,16,22,20" MaxWidth="880" HorizontalAlignment="Stretch">
+                            <TextBlock Text="Hosting" Style="{StaticResource SectionTitle}" />
+                            <local:SettingRow Header="Host servers">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.Enabled}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="Save the World servers">
+                                <TextBox Text="{Binding Settings.Servers.Instances, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="Battle Royale servers" Hint="Each match takes one. They host Creative on 7.00 and later too"
+                                                                  More="On builds with Battle Royale (1.7.2 on), these run on top of the servers above. These numbers are for the selected build; other builds can have servers of their own (Builds, Extra servers).">
+                                <TextBox Text="{Binding Settings.Servers.BattleRoyaleInstances, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="The Combine" Hint="10.40 and later, a server of its own"
+                                                                  More="The Combine plays on a map of its own, which Epic ran on servers of their own: with 10.40 or later selected, one more server starts on that map and hosts only The Combine. The other servers never take its matches, so without it its queue waits.">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostTheCombine}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="Creative" Hint="12.00 and later, a server of its own"
+                                                                  More="From 12.00 Creative has a map of its own without the Battle Royale island: with 12.00 or later selected, one more server starts on that map and hosts only Creative. Creative parties go to it first; while it is busy or off, the Battle Royale servers take them, and there the hub loads on top of the island.">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostCreative}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="Party Royale" Hint="12.50 and later, a server of its own"
+                                                                  More="Party Royale plays on an island of its own: with 12.50 or later selected, one more server starts on that island and hosts only Party Royale. The other servers never take its matches, so without it its queue waits.">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostPartyRoyale}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="Switch idle servers to the builds players are on"
+                                                                  More="When players of one of your builds find no free server for it, a server that has been empty for 30 seconds restarts on their build. It stays there until players of another build need it. Needs a Core-Backend from November 2026 or later.">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.SwitchIdleServers}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="Download server assets" Hint="Only for hosting; players don't need them"
+                                                                  More="Installs the build's pak of server-only assets (from Core-ServerAssets, checked by SHA-256) into its Paks folder before its servers start.">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.DownloadServerAssets}" />
+                            </local:SettingRow>
+                            <TextBlock Text="Starting and logins" Style="{StaticResource SectionTitle}" Margin="0,30,0,10"
+                                       ToolTip="The servers' region is the first of the Server Regions on the backend's admin panel (Matchmaking), or NA when none is ticked; a friend's backend gives its own. A build's own -McpRegion other than NA wins. Servers take it when they next start." />
+                            <local:SettingRow Header="Ready timeout" Hint="In seconds; 0 waits forever"
+                                                                  More="A server that hasn't logged &quot;Server ready&quot; by then is restarted. Servers starting together get longer, as they share the PC.">
+                                <TextBox Text="{Binding Settings.Servers.ReadyTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="Server login" Hint="{}{n} is the server's number, so each logs in with its own account"
+                                                                  More="{}Without {n} the number goes at the end." Wide="True">
+                                <TextBox Text="{Binding Settings.Servers.Login, UpdateSourceTrigger=PropertyChanged}" />
+                            </local:SettingRow>
+                            <local:SettingRow Header="PC name for friends" Hint="Letters and digits, up to 10. Empty uses this computer's name"
+                                                                  More="{}On a friend's backend these servers log in as CoreServer-&lt;this name&gt;-{n}, so they don't share accounts with your friend's own CoreServer{n}. A Server login changed from CoreServer{n} is used as it is." Wide="True">
+                                <TextBox Text="{Binding Settings.Servers.RemoteName, UpdateSourceTrigger=PropertyChanged}" />
+                            </local:SettingRow>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="Hosting for a friend's backend: they add this PC's public IP under Settings, Trusted Hosting IPs in their admin panel, and you forward UDP 7777 and 15000 and up."
+                                       ToolTip="Your friend also turns on remote access (admin panel, Friends). Until then their backend refuses these servers (403), which the Servers page shows. Players are sent to this PC's IP." />
+                            <TextBlock Text="Windows Firewall" Style="{StaticResource SectionTitle}" Margin="0,30,0,2" />
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                       Text="When players on other PCs connect, Windows Firewall blocks the game's ports until they are allowed, and those players hang on the loading screen."
+                                       ToolTip="The launcher adds inbound rules for exactly the ports Core uses: the game servers' UDP, and with remote access your backend's TCP port, its region ping and, while voice chat is on, voice chat's ports. They cover Private and Domain networks, and Public ones only while this PC is on a network Windows calls Public. The firewall itself stays on." />
+                            <local:SettingRow Header="Offer to open them when needed">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.AskToOpenFirewall}" />
+                            </local:SettingRow>
+                            <WrapPanel Margin="0,2,0,0">
+                                <Button Margin="0,0,6,6" Command="{Binding OpenFirewallCommand}" ToolTip="Windows asks you to confirm as administrator">
+                                    <local:IconLabel Kind="Unlock" Text="Open the ports" />
+                                </Button>
+                                <Button Margin="0,0,6,6" Content="Remove Core's rules" Command="{Binding RemoveFirewallRulesCommand}" ToolTip="Removes the launcher's rules (group Core-Launcher) from Windows Firewall" />
+                                <Button Margin="0,0,6,6" Content="Check again" Command="{Binding CheckFirewallCommand}" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding FirewallMessage}" TextWrapping="Wrap" Margin="0,4,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Muted}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FirewallOpen}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
             </TabItem>
 
             <!-- Look, music and Corey: LookPanel, which saves by itself. -->
             <TabItem Header="Look and sound">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <local:LookPanel Parts="{Binding DataContext.Parts, RelativeSource={RelativeSource AncestorType=Window}}" />
-                </ScrollViewer>
+                <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <local:LookPanel Parts="{Binding DataContext.Parts, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    </ScrollViewer>
+                </Border>
             </TabItem>
 
             <TabItem Header="About">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <Image Source="{StaticResource LogoImage}" Width="48" Height="48" RenderOptions.BitmapScalingMode="HighQuality" />
-                                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="Core Launcher" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,14,0,0"
-                                           Text="Core is an independent community project. It is not affiliated with, endorsed by, or supported by Epic Games. Licensed under the GNU General Public License v3.0." />
-                                <WrapPanel Margin="0,16,0,0">
-                                    <Button Margin="0,0,8,8" Command="{Binding DataContext.CheckForUpdatesCommand, RelativeSource={RelativeSource AncestorType=Window}}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE895;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Check for updates" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="0,0,8,8" Command="{Binding OpenDataFolderCommand}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Open data folder" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="0,0,8,8" Command="{Binding DataContext.CopyDiagnosticsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            ToolTip="Copy the launcher version, OS, build, backend and server state, and the log folder, to paste into a bug report">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Copy diagnostics" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="0,0,8,8" Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            CommandParameter="{x:Static local:MainViewModel.IssuesUrl}"
-                                            ToolTip="Open a new GitHub issue for a bug; Copy diagnostics above gives it the state to start from">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Report a bug" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="0,0,8,8" Content="GitHub"
-                                            Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.GitHubUrl}" />
-                                    <Button Margin="0,0,8,8" Content="Discord"
-                                            Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.DiscordUrl}" />
-                                </WrapPanel>
-                                <TextBlock Text="{Binding DataFolder, StringFormat=Data folder: {0}}" Style="{StaticResource Hint}" />
-                                <TextBlock Text="{Binding Runtime}" Style="{StaticResource Hint}" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                <local:AboutPanel />
             </TabItem>
         </TabControl>
     </DockPanel>
