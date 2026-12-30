@@ -498,6 +498,9 @@ public static partial class KnownBuilds
     private sealed record KnownBuild(int Changelist, string Version, string Name, BuildSupport Support, string[] FormerNames, bool BattleRoyale = false,
         bool Creative = false);
 
+    /// <summary>Every known build, for the tests.</summary>
+    internal static IEnumerable<int> Changelists => Builds.Select(build => build.Changelist);
+
     // Core-Docs/Tools/run_server.py and Backend-Evidence-3532353.md (launch line); DLL order from CoreV2 (redirect first).
     // Every known build uses Core's launch settings (WithCore). Oldest first, as Core supports them.
     private static readonly KnownBuild[] Builds =

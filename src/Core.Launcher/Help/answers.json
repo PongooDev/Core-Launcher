@@ -255,7 +255,7 @@
     },
     {
       "id": "update", "ask": "How do I update?", "also": ["new version", "check for updates", "is there an update", "update broken", "am i on the latest version", "auto update"], "chip": 7, "chipIf": "update",
-      "when": [ { "if": "update", "say": "There's a new launcher waiting: the button at the top right. It takes a few seconds and restarts by itself.", "do": ["update"] } ],
+      "when": [ { "if": "update", "say": "There's a new launcher waiting: the button in the menu on the left. It takes a few seconds and restarts by itself.", "do": ["update"] } ],
       "say": "You don't have to. The launcher looks for updates each time it starts: itself, Core's DLLs and the backend. Want to look now?", "do": ["checkupdates", "news"],
       "source": "Core-Launcher README and source, Backend"
     },

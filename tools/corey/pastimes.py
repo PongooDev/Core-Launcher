@@ -35,25 +35,31 @@ BOOT = text('.nnnn.\n.nNNn.\n.nnnn.\n.nnnn.\nnnnnn.\nnnnnnn\ndddddd', C, 11, 34)
 LLAMA = text('f.f....\nfff....\nfkf....\nfft...f\n.fffff.\n.fuuff.\n.fffff.\n.f..f..\n.t..t..', LC, 10, 34)
 
 
-def line(depth, rod=_rod, x=16):
-    end = min(62, 58 + depth)
-    return rod | _line(x, 29, end) | {(x, end): RED, (x - 1, end): RED, (x + 1, end): RED, (x, min(63, end + 1)): W}
+def line(depth, pond, rod=_rod, x=16):
+    end = min(62, 58 + depth) if not pond else 50 + depth // 2
+    return (POND | rod if pond else rod) | _line(x, 29, end) | {(x, end): RED, (x - 1, end): RED, (x + 1, end): RED, (x, min(63, end + 1)): W}
 
 
-def fishing(catch, last):
-    rise = [shift(catch, 0, 63 - min(y for _x, y in catch) - up) for up in (5, 14)]
-    rise = [{p: c for p, c in prop(px).items() if p[1] < CELL} for px in rise]
-    a = shift(_up, 1, -1)
-    return anim([f(300, arm='up', over=shift(_up, 0, -1)), f(900, look=(-2, 0), over=line(0)), f(500, look=(-2, 0), over=line(1)), f(900, look=(-2, 0), over=line(0)),
-                 f(110, eyes='shut', over=line(0)), f(900, look=(1, 0), over=line(1)), f(700, look=(-2, 0), over=line(0)), f(400, look=(-2, 1), over=line(1))]
-                + [f(110, look=(-2, 1), eyes='wide', over=line(d), dx=x) for d, x in ((4, 0), (2, 0), (4, -1), (2, 0), (4, -1), (3, 0))]
-                + [f(130, arm='high', dy=1, eyes='squeeze', over=a | _line(16, 19, 58) | rise[0]), f(130, arm='high', dy=1, eyes='squeeze', over=a | _line(16, 19, 49) | rise[1])]
+POND = {(x, y): (W if (x + y * 3) % 7 == 0 else SKY if y == 52 else BLUE) for y in (52, 53) for x in range(9 + (y == 52) * 2, 23 - (y == 52) * 2)}
+
+
+def fishing(catch, last, pond=False):
+    bottom = 52 if pond else CELL
+    water = POND if pond else {}
+    rise = [shift(catch, 0, bottom - 1 - min(y for _x, y in catch) - up) for up in (5, 14)]
+    rise = [{p: c for p, c in prop(px).items() if p[1] < bottom} for px in rise]
+    a = shift(_up, 1, -1) | water
+    return anim([f(300, arm='up', over=shift(_up, 0, -1)), f(900, look=(-2, 0), over=line(0, pond)), f(500, look=(-2, 0), over=line(1, pond)), f(900, look=(-2, 0), over=line(0, pond)),
+                 f(110, eyes='shut', over=line(0, pond)), f(900, look=(1, 0), over=line(1, pond)), f(700, look=(-2, 0), over=line(0, pond)), f(400, look=(-2, 1), over=line(1, pond))]
+                + [f(110, look=(-2, 1), eyes='wide', over=line(d, pond), dx=x) for d, x in ((4, 0), (2, 0), (4, -1), (2, 0), (4, -1), (3, 0))]
+                + [f(130, arm='high', dy=1, eyes='squeeze', over=a | _line(16, 19, bottom - 6) | rise[0]), f(130, arm='high', dy=1, eyes='squeeze', over=a | _line(16, 19, bottom - 15) | rise[1])]
                 + [f(160, arm='high', over=a | _line(16, 19, 34) | prop(shift(catch, d, 0)), **last) for d in (0, 1, 0, -1) * 3] + [f(300, **H)], False, hide=['hand', 'back'])
 
 
-A['fish'] = fishing(FISH, H)
-A['fish_boot'] = fishing(BOOT, dict(eyes='wide', armr='side'))
-A['fish_llama'] = fishing(LLAMA, dict(eyes='happy', armr='up'))
+for _n, _p in (('fish', False), ('pond', True)):
+    A[_n] = fishing(FISH, H, _p)
+    A[_n + '_boot'] = fishing(BOOT, dict(eyes='wide', armr='side'), _p)
+    A[_n + '_llama'] = fishing(LLAMA, dict(eyes='happy', armr='up'), _p)
 
 
 # ---- A ramp in three pieces on his left; he slides back to where he stood.
@@ -131,7 +137,7 @@ BERRIES = {(24, 44): RED, (41, 45): RED, (30, 50): RED, (37, 48): RED, (21, 49):
 
 
 def hidden(eyes, sway=0):
-    hole = {(x, y) for x in range(28, 40) for y in range(34, 39)}
+    hole = {(x, y) for x in range(28, 39) for y in range(34, 38)}
     return {p: c for p, c in (outlined(bush(sway), K, B) | BERRIES).items() if p not in (hole if eyes else ())}
 
 
@@ -148,7 +154,8 @@ A['bush'] = anim([f(1500, over=hidden(True)), f(700, look=(-2, 0), over=hidden(T
 A['bush_out'] = anim([f(90, dy=2, squash=1, over=hidden(False, 1)), f(120, eyes='happy', arm='high', armr='high', dy=-7, legs=((3, 6, 1), (9, 6, 1)), over=leaves(0)),
                       f(150, eyes='happy', arm='high', armr='high', dy=-8, legs=((2, 7, -1), (10, 7, 1)), over=leaves(1)), f(120, eyes='happy', arm='high', armr='high', dy=-4, legs=((3, 3, 1), (9, 3, 1)), over=leaves(2)),
                       f(130, eyes='happy', arm='side', armr='side', dy=1, squash=1)], False, 'cheer')
-A['bush_in']['hide'] = ['head', 'hand', 'back']
+for _n in ('bush_in', 'bush_out'):
+    A[_n]['hide'] = ['head', 'hand', 'back']
 
 # ---- From behind the window's side
 A['peek'] = anim([f(700, look=(-2, 0), arm='down'), f(110, eyes='shut'), f(500, look=(0, 0)), f(160, eyes='happy', arm='up'), f(160, eyes='happy', arm='up2')] + [f(160, eyes='happy', arm='up'), f(160, eyes='happy', arm='up2')] * 3, hide=['hand', 'back'])

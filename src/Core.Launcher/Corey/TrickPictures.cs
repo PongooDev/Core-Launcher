@@ -69,11 +69,144 @@ public static class TrickPictures
             corey.MouseForPicture(new Point(corey.View.Foot.X + Math.Cos(angle) * 120, corey.View.Foot.Y - 54 - Math.Sin(angle) * 120));
         });
         corey.MouseForPicture(null);
+
+        // Held, shaken, and let go from three heights.
+        corey.StandForPicture();
+        var bar = corey.View.Foot;
+        corey.PickUpForPicture(bar with { Y = bar.Y - 60 });
+        Close("trick-held", 8, 130, index =>
+        {
+            if (index == 4)
+            {
+                corey.ShakeForPicture();
+                Check(corey.View.Animation == "carried_tight", "shaken, he holds on");
+            }
+        });
+        foreach (var (height, reaction) in new[] { (40, "drop_small"), (180, "drop_middle"), (400, "drop_high") })
+        {
+            corey.LetGoForPicture(bar with { Y = bar.Y - height });
+            corey.Clock.Skip(Math.Sqrt(height / 1300d) * 1000 + 40);
+            Check(corey.View.Animation == reaction, $"{height} high: {corey.View.Animation} instead of {reaction}");
+            Check(corey.View.IsHitTestVisible, "he can be picked up again");
+            Close($"trick-{reaction}", 24, 200, _ => { });
+            corey.Clock.Skip(5000);
+        }
+
+        foreach (var rest in new[] { "ground_down", "ground_lean", "ground_yawn", "ground_doze" })
+        {
+            corey.StandForPicture();
+            parts.Look.Change(look => look.Unlocked.Add(Wardrobe.Llama));
+            corey.Clock.Skip(200);
+            corey.SitDownForPicture(rest);
+            Close($"trick-{rest}", 8, Math.Max(200, CoreySheet.Shared.Anims[rest].Length / 8), _ => { });
+            corey.Say("Hello");
+            Check(!Sitting.IsSitting(corey.View.Animation), "a bubble gets him up");
+            corey.Bubble.Hide();
+            parts.Look.Change(look => look.Unlocked.Remove(Wardrobe.Llama));
+        }
+
+        foreach (var idle in new[] { "stretch", "scratch", "one_leg", "knock" })
+        {
+            corey.StandForPicture();
+            corey.Do(idle);
+            Close($"trick-{idle}", 8, CoreySheet.Shared.Anims[idle].Length / 8, _ => { });
+        }
+
+        // Left alone, on every page: does he sit, and does he keep off everything?
+        if (!CoreyMind.IsNight(DateTime.Now))
+        {
+            foreach (var page in Enum.GetValues<LauncherPage>())
+            {
+                model.CurrentPage = page;
+                foreach (var (suffix, width, height) in Snapshots.Sizes)
+                {
+                    Snapshots.Settle(content, width, height);
+                    corey.Clock.Skip(3000);
+                    var (sits, first) = (0, -1);
+                    var did = new SortedSet<string>();
+                    for (var second = 0; second < 240; ++second)
+                    {
+                        corey.Clock.Skip(1000);
+                        did.Add(corey.View.Animation);
+                        if (Sitting.IsSitting(corey.View.Animation))
+                        {
+                            (sits, first) = (sits + 1, first < 0 ? second : first);
+                        }
+
+                        Check(!corey.View.IsHitTestVisible || corey.Covers() is null, $"covers something on {page}{suffix} during {corey.View.Animation}");
+                    }
+
+                    File.AppendAllText(Path.Combine(folder, "trick-sits.txt"), $"{page}{suffix}: sat {sits} of 240 s, first after {first} s; {string.Join(" ", did)}{Environment.NewLine}");
+                    Check(sits >= 15 || corey.View.Opacity == 0, $"never sat on {page}{suffix}");
+                }
+            }
+        }
+
+        model.CurrentPage = LauncherPage.Home;
+        Snapshots.Settle(content, 1060, 595);
+        corey.StandForPicture();
         corey.HearMusic(true);
         corey.Do("headphones", 6000);
         Close("trick-headphones", 8, 240, _ => { });
         corey.HearMusic(false);
         Check(corey.View.Animation == "idle", "headphones off with the music");
+
+        foreach (var (name, pastime, animation) in new (string, Pastime, string?)[]
+        {
+            ("pond", Pastimes.Pond, null), ("boot", Pastimes.Pond, "pond_boot"), ("llama", Pastimes.Pond, "pond_llama"), ("ramp", Pastimes.Ramp, null), ("chest", Pastimes.Chest, null),
+            ("bush", Pastimes.Bush, null), ("peek", Pastimes.Peek, null), ("campfire", Pastimes.Campfire, null),
+        })
+        {
+            // At the smallest size there is no free way to the window's sides from most places.
+            Snapshots.Settle(content, 1180, 820);
+            corey.Bubble.Hide();
+            Check(StandWithRoom(), $"room for {name} on Home");
+            var length = animation is null && name is "bush" or "peek" ? 5200 : CoreySheet.Shared.Anims[animation ?? pastime.Name].Length;
+            Close($"trick-{name}", 24, length / 24, index =>
+            {
+                if (name == "bush" && index == 14)
+                {
+                    corey.MouseForPicture(corey.View.Foot);
+                    Check(corey.View.Animation == "bush_out", "out of the bush when the mouse comes");
+                }
+            });
+            corey.MouseForPicture(null);
+            corey.Clock.Skip(1200);
+            Check(corey.Covers() is null, $"after {name} he covers something");
+
+            // A bubble, and news, end it at once.
+            foreach (var interrupt in new Action[] { () => corey.Say("Hello"), () => corey.Tell(CoreyNews.ServerReady), () => corey.Hold().Dispose() })
+            {
+                corey.Bubble.Hide();
+                Check(StandWithRoom(), $"room for {name} again");
+                corey.Clock.Skip(name == "peek" ? 2500 : 700);
+                interrupt();
+                Check(corey.View.Animation is "idle" or "cheer" or "jump" or "fall" or "land", $"{name} goes on after an interruption: {corey.View.Animation}");
+                corey.Clock.Skip(2500);
+                Check(corey.View.Opacity > 0 && corey.Covers() is null, $"after {name} was interrupted");
+            }
+
+            bool StandWithRoom() => new[] { 800, 100, 300, 500, 1000, 1100 }.Any(x =>
+            {
+                corey.StandForPicture(x);
+                return corey.PassTimeForPicture(pastime, animation);
+            });
+        }
+
+        // Which pages and sizes have room for what.
+        foreach (var page in Enum.GetValues<LauncherPage>())
+        {
+            model.CurrentPage = page;
+            foreach (var (suffix, width, height) in Snapshots.Sizes)
+            {
+                Snapshots.Settle(content, width, height);
+                corey.Clock.Skip(3000);
+                var room = Pastimes.All.Append(Pastimes.Campfire).Append(Pastimes.Pond).Where(pastime => corey.PassTimeForPicture(pastime)).Select(pastime => pastime.Name).ToArray();
+                corey.Hold().Dispose();
+                corey.Clock.Skip(2000);
+                File.AppendAllText(Path.Combine(folder, "trick-room.txt"), $"{page}{suffix}: {string.Join(", ", room)}{Environment.NewLine}");
+            }
+        }
 
         static void Check(bool right, string what)
         {

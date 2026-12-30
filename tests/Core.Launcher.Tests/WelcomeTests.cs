@@ -108,16 +108,19 @@ public sealed class WelcomeTests
         Assert.False(Welcome.IsQuiet(LauncherPage.Home, false, false, true, false, true));
     }
 
-    [Fact]
-    public void TheIntroIsShortAndFlashesOnce()
+    [Theory]
+    [InlineData(IntroPlan.StrikeFirst)]
+    [InlineData(IntroPlan.Strike)]
+    [InlineData(IntroPlan.StrikeLast)]
+    public void TheIntroIsShortAndFlashesOnce(double strike)
     {
-        Assert.InRange(IntroPlan.Length(still: false), 6000, 10000);
+        Assert.InRange(IntroPlan.Length(false, strike), 8000, 10000);
         var peaks = 0;
         var before = 0d;
         var rising = false;
-        for (var ms = 0d; ms <= IntroPlan.Length(false); ms += 10)
+        for (var ms = 0d; ms <= IntroPlan.Length(false, strike); ms += 10)
         {
-            var flash = IntroPlan.At(ms, false).Flash;
+            var flash = IntroPlan.At(ms, false, strike).Flash;
             Assert.InRange(flash, 0, 0.35);
             if (flash > before && !rising)
             {
@@ -128,7 +131,31 @@ public sealed class WelcomeTests
         }
 
         Assert.Equal(1, peaks);
-        Assert.Equal(0, IntroPlan.At(IntroPlan.Length(false), false).Cover);
+        Assert.Equal((1d, 1d, "land"), (IntroPlan.At(strike + IntroPlan.Landed, false, strike) is var last ? last.Leave : 0, last.Open, last.Anim));
+    }
+
+    [Fact]
+    public void HeIsNeverThrownFromOnePlaceToAnother()
+    {
+        var before = IntroPlan.At(IntroPlan.Strike + IntroPlan.Jump, false);
+        for (var ms = IntroPlan.Strike + IntroPlan.Jump; ms <= IntroPlan.Length(false); ms += 10)
+        {
+            var now = IntroPlan.At(ms, false);
+            Assert.InRange(Math.Abs(now.X - before.X) + Math.Abs(now.Y - before.Y), 0, 2);
+            before = now;
+        }
+
+        Assert.Equal((0d, 0d), (IntroPlan.At(IntroPlan.Strike, false).X, IntroPlan.At(IntroPlan.Strike, false).Y));
+    }
+
+    [Fact]
+    public void TheStrikeWaitsForTheMusicWhenThatFits()
+    {
+        Assert.Equal(4700, IntroPlan.StrikeFor(900, 3800));
+        Assert.Equal(IntroPlan.Strike, IntroPlan.StrikeFor(900, null));
+        // The track has been playing for a while, or the bus is already on its way.
+        Assert.Equal(IntroPlan.Strike, IntroPlan.StrikeFor(900, -2000));
+        Assert.Equal(IntroPlan.Strike, IntroPlan.StrikeFor(1200, 3500));
     }
 
     [Fact]
@@ -137,7 +164,7 @@ public sealed class WelcomeTests
         for (var ms = 0; ms < IntroPlan.Length(still: true); ms += 50)
         {
             var now = IntroPlan.At(ms, true);
-            Assert.Equal((1d, 0d, null, 1d), (now.Sky, now.Flash, now.Bolt, now.Cover));
+            Assert.Equal((1d, 0d, 0d, 0d, 0d), (now.Sky, now.Slide, now.Flash, now.Bolt, now.Leave));
             Assert.Equal(ms < 1200 ? "intro_logo" : "idle", now.Anim);
         }
     }

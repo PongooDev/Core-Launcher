@@ -3,11 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Core.Launcher">
     <DockPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
-            <!-- Beside the title: the window's own buttons are at the right. -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,16">
             <TextBlock Text="Ask Corey" Style="{StaticResource PageTitle}" />
-            <Button Content="Quiz me" Margin="18,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Click="OnQuiz" ToolTip="Questions about Fortnite's old seasons" />
-        </DockPanel>
+            <!-- Beside the title: the right end belongs to the window's own buttons. -->
+            <Button Content="Quiz me" Margin="20,0,0,0" VerticalAlignment="Center" Click="OnQuiz" ToolTip="Questions about Fortnite's old seasons" WindowChrome.IsHitTestVisibleInChrome="True" />
+        </StackPanel>
         <!-- Corey stands on this row's edge: the box starts just under his feet. -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,2,0,0" local:Spot.Name="corey.box" local:Spot.Room="0,1">
             <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Ask" MinWidth="84" Margin="8,2,0,0" Click="OnAsk" />

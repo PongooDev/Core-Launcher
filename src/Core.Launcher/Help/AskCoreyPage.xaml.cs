@@ -121,8 +121,7 @@ public partial class AskCoreyPage : UserControl
         }
 
         var line = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-        var face = new Image { Source = FaceImage(), Width = 56, Height = 56, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top };
-        RenderOptions.SetBitmapScalingMode(face, BitmapScalingMode.NearestNeighbor);
+        var face = new PixelImage { Source = FaceImage(), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top };
         DockPanel.SetDock(face, Dock.Left);
         line.Children.Add(face);
         line.Children.Add(text);

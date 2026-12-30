@@ -18,7 +18,7 @@ public sealed class SpriteView : FrameworkElement
     private readonly WriteableBitmap _bitmap;
     private readonly int[] _pixels;
     private readonly DrawingVisual _glowPart = new();
-    private readonly DrawingVisual _body = new();
+    private readonly PixelVisual _body = new();
     private readonly TranslateTransform _place = new();
     private (string Anim, int Frame) _shown;
     private double _started;
@@ -33,7 +33,6 @@ public sealed class SpriteView : FrameworkElement
         Size = size;
         _pixels = new int[_sheet.Cell * _sheet.Cell];
         _bitmap = new WriteableBitmap(_sheet.Cell, _sheet.Cell, 96, 96, PixelFormats.Pbgra32, null);
-        RenderOptions.SetBitmapScalingMode(_body, BitmapScalingMode.NearestNeighbor);
         RenderTransform = _place;
         if (glow)
         {

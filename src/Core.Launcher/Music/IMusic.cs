@@ -16,6 +16,9 @@ public interface IMusic
     /// <summary>Something is to be heard now.</summary>
     bool Playing { get; }
 
+    /// <summary>Milliseconds until the first strong beat of a track of the launcher's that has just begun; negative once it was, null when there is none to wait for.</summary>
+    double? ToBeat { get; }
+
     /// <summary>0 to 1. Heard at once; saved when the slider is let go (<see cref="SaveVolume"/>).</summary>
     double Volume { get; set; }
 
@@ -47,6 +50,8 @@ public sealed class SilentMusic : IMusic
     }
 
     public bool Playing => false;
+
+    public double? ToBeat => null;
 
     public double Volume
     {
