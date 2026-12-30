@@ -48,7 +48,7 @@ public sealed partial class MainViewModel
         {
             return await Task.Run(() => SupportLogs.Write(_host.Paths, _host.Settings, logins, about, folder));
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.RegularExpressions.RegexMatchTimeoutException)
         {
             _host.Log.Write($"Send logs: {exception.Message}");
             Toast($"Couldn't make the zip: {Explain.Why(exception)}", "BadBrush");
