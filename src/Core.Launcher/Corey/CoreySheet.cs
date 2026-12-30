@@ -125,7 +125,8 @@ public sealed class CoreySheet
 
     public static ImageSource Picture(string file)
     {
-        var picture = new BitmapImage(Address(file));
+        using var stream = Application.GetResourceStream(Address(file)).Stream;
+        var picture = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         picture.Freeze();
         return picture;
     }
