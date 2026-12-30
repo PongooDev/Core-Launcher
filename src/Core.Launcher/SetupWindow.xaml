@@ -42,6 +42,22 @@
 
             <Grid>
                 <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
+                    <DockPanel>
+                        <!-- The three titles stay when a long message makes the rest scroll. -->
+                        <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="0,20,0,12">
+                            <StackPanel Orientation="Horizontal" Margin="22,0">
+                                <TextBlock Text="1" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
+                                <TextBlock Text="Your player name" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="22,0">
+                                <TextBlock Text="2" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
+                                <TextBlock Text="Your Fortnite build" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="22,0">
+                                <TextBlock Text="3" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
+                                <TextBlock Text="Whose backend" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </UniformGrid>
                     <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <Grid IsEnabled="{Binding Editable}">
@@ -53,11 +69,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
     
-                                <StackPanel Margin="22,20">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                        <TextBlock Text="1" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
-                                        <TextBlock Text="Your player name" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
-                                    </StackPanel>
+                                <StackPanel Margin="22,0,22,20">
                                     <TextBox Text="{Binding PlayerName, UpdateSourceTrigger=PropertyChanged}" FontSize="15" AutomationProperties.Name="Your player name" ToolTip="The name other players see" />
                                     <TextBlock Text="Password (optional)" Style="{StaticResource FieldLabel}" Margin="1,14,0,5" />
                                     <PasswordBox x:Name="SetupPassword" FontSize="15" PasswordChanged="OnPasswordChanged" AutomationProperties.Name="Password" ToolTip="Without one, the launcher signs in with Core's own" />
@@ -65,12 +77,8 @@
                                     <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Or register one now" Command="{Binding RegisterCommand}" Margin="-7,2,0,0" HorizontalAlignment="Left" />
                                 </StackPanel>
     
-                                <Rectangle Grid.Column="1" Fill="{DynamicResource BorderBrush}" Margin="0,20" />
-                                <StackPanel Grid.Column="2" Margin="22,20">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                        <TextBlock Text="2" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
-                                        <TextBlock Text="Your Fortnite build" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
-                                    </StackPanel>
+                                <Rectangle Grid.Column="1" Fill="{DynamicResource BorderBrush}" Margin="0,0,0,20" />
+                                <StackPanel Grid.Column="2" Margin="22,0,22,20">
                                     <TextBox Text="{Binding BuildFolder, UpdateSourceTrigger=PropertyChanged}" FontSize="15" AutomationProperties.Name="Your Fortnite build's folder" />
                                     <Button Command="{Binding BrowseBuildCommand}" Margin="0,8,0,0" HorizontalAlignment="Left">
                                         <local:IconLabel Kind="Folder" Text="Browse…" />
@@ -78,12 +86,8 @@
                                     <TextBlock Text="{Binding BuildStatus}" Foreground="{Binding BuildStatusBrush}" Margin="1,12,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
     
-                                <Rectangle Grid.Column="3" Fill="{DynamicResource BorderBrush}" Margin="0,20" />
-                                <StackPanel Grid.Column="4" Margin="22,20">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                        <TextBlock Text="3" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
-                                        <TextBlock Text="Whose backend" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
-                                    </StackPanel>
+                                <Rectangle Grid.Column="3" Fill="{DynamicResource BorderBrush}" Margin="0,0,0,20" />
+                                <StackPanel Grid.Column="4" Margin="22,0,22,20">
                                     <RadioButton Style="{StaticResource Choice}" Content="My own" Tag="This PC runs Core-Backend" IsChecked="{Binding UseOwnBackend}" GroupName="SetupBackend" />
                                     <RadioButton Style="{StaticResource Choice}" Content="A friend's" Tag="You join theirs" IsChecked="{Binding UseFriendBackend}" GroupName="SetupBackend" Margin="0,8,0,0" />
                                     <StackPanel Margin="0,14,0,0" Visibility="{Binding UseFriendBackend, Converter={StaticResource Visible}}">
@@ -157,6 +161,7 @@
                             </Expander>
                         </StackPanel>
                     </ScrollViewer>
+                    </DockPanel>
                 </Border>
                 <!-- Corey stands on the sheet's edge: row 54 of his 64, three pixels each, is his ground. -->
                 <Canvas x:Name="CoreyPlace" Width="192" Height="192" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-162,130,0" IsHitTestVisible="False" />

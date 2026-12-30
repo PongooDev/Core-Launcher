@@ -116,6 +116,7 @@
         </Grid>
 
         <!-- Corey's. No background, so clicks beside him reach the pages. -->
+        <local:NewsPanel x:Name="News" Margin="184,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
         <Canvas x:Name="CoreyStage" ClipToBounds="True" />
     </Grid>
 </Window>

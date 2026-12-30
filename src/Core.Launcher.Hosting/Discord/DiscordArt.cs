@@ -11,7 +11,7 @@ public static class DiscordArt
 
     public const string Corey = "state_corey";
 
-    public static readonly IReadOnlySet<string> Uploaded = new HashSet<string> { Logo };
+    public static readonly IReadOnlySet<string> Uploaded = new HashSet<string> { Logo, Corey, "state_hosting", "state_launcher", "state_lobby", "state_match", "state_starting" };
 
     public static string StateKey(PresenceStage stage, bool hosting) => stage switch
     {
