@@ -57,6 +57,8 @@ public sealed partial class MainViewModel : ObservableObject
     private string? _announcedUpdate;
     private Action? _statusAction;
     private bool _refreshQueued;
+    internal GameWindows Windows => _windows;
+
     private readonly GameWindows _windows = new();
     private bool _syncing;
 

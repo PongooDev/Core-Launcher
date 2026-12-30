@@ -22,7 +22,7 @@ public sealed class TricksTests
             Assert.True(Flights.IsFree(come, 78, 162, Home) && Flights.IsFree(go, 78, 162, Home));
             Assert.Equal(come.To, go.From);
             // It never turns round, and he gets on somewhere on his own edge.
-            Assert.True(left ? come.From.X > come.To.X && go.To.X <= go.From.X : come.From.X < come.To.X && go.To.X >= go.From.X);
+            Assert.True(left ? come.From.X >= come.To.X && go.To.X <= go.From.X : come.From.X <= come.To.X && go.To.X >= go.From.X);
             Assert.InRange(come.To.X + (left ? 1 : -1) * 36, Bar.Left, Bar.Right);
         }
 

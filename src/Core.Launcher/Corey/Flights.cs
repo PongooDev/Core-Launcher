@@ -55,7 +55,7 @@ public static class Flights
                 var ahead = left ? -1 : 1;
                 var at = new Point(stop + ahead * SeatAside * unit, y);
                 double behind = left ? stage.Width + half : -half, before = left ? -half : stage.Width + half;
-                Point[] froms = [new(behind, y), new(behind, y - 120), new(behind, y - 260), new(at.X - ahead * 300, -10), new(at.X - ahead * 120, -10)];
+                Point[] froms = [new(behind, y), new(behind, y - 120), new(behind, y - 260), new(at.X - ahead * 300, -10), new(at.X - ahead * 120, -10), new(at.X, -10)];
                 Point[] tos = [new(before, y - 60), new(before, y - 330), new(at.X + ahead * 380, -10), new(at.X + ahead * 160, -10), new(at.X, -10)];
                 if (froms.Select(from => new Way(from, at)).FirstOrDefault(way => IsFree(way, half, tall, taken)) is { } into && into != default)
                 {

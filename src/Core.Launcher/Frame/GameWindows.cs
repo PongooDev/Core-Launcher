@@ -19,17 +19,21 @@ public sealed partial class GameWindows(Func<int, bool>? hasWindow = null, Func<
     private readonly Func<int, Action, IDisposable?> _listen = listen ?? Listen;
     private readonly Dictionary<int, (IDisposable? Listening, long Since)> _waiting = [];
     private readonly HashSet<int> _shown = [];
+    private (bool Loading, bool Playing)? _pretends;
 
     /// <summary>A game was started and none has a window yet.</summary>
     public bool Loading { get; private set; }
 
     /// <summary>A game's window is there.</summary>
-    public bool Playing => _shown.Count > 0;
+    public bool Playing => _pretends?.Playing ?? _shown.Count > 0;
 
     /// <summary>A window came up. On the thread that called <see cref="Follow"/>.</summary>
     public event Action? Appeared;
 
     public bool IsShown(int game) => _shown.Contains(game);
+
+    /// <summary>For the pictures: a start without a game.</summary>
+    internal void Pretend(bool loading, bool playing) => (_pretends, Loading) = ((loading, playing), loading);
 
     /// <param name="starting">Play was pressed and its game has no process yet.</param>
     /// <param name="games">The processes of the games that run now.</param>
@@ -55,7 +59,7 @@ public sealed partial class GameWindows(Func<int, bool>? hasWindow = null, Func<
             }
         }
 
-        Loading = !Playing && (starting || games.Count > 0);
+        Loading = _pretends?.Loading ?? (!Playing && (starting || games.Count > 0));
     }
 
     private void Look(int game)
