@@ -27,6 +27,7 @@ public enum LauncherPage
     Islands,
     Profile,
     Logs,
+    Corey,
     Settings,
 }
 
@@ -34,7 +35,7 @@ public sealed partial class MainViewModel : ObservableObject
 {
     public const string GitHubUrl = "https://github.com/PongooDev/Core-Launcher";
     public const string IssuesUrl = "https://github.com/PongooDev/Core-Launcher/issues/new/choose";
-    public const string DiscordUrl = "https://discord.gg/auzEaKs7AS";
+    public const string DiscordUrl = "https://discord.gg/coreuni";
 
     private const int ActivityLines = 6;
     private const int MaxToasts = 4;
@@ -86,6 +87,14 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public LauncherHost Host => _host;
+
+    /// <summary>Background, music, Corey and the rest around the pages; set by the window.</summary>
+    public LauncherParts? Parts { get; set; }
+
+    /// <summary>Opens the top bar's account panel; set by the window.</summary>
+    public Action? ShowAccount { get; set; }
+
+    partial void OnAnyClientRunningChanged(bool value) => Parts?.Activity.SetGameRunning(value);
 
     /// <summary>
     /// The once-a-second clock only redraws (uptimes, notes), so it stops while the window is minimized and the launcher
@@ -340,7 +349,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(PlayLabel))]
     public partial bool Busy { get; set; }
 
-    public string PlayLabel => Busy ? "STARTING…" : ClientRunning ? "CLOSE GAME" : "PLAY";
+    public string PlayLabel => Busy ? "Starting…" : ClientRunning ? "Close game" : "Play";
 
     [ObservableProperty]
     public partial string Status { get; set; } = "";
@@ -1001,6 +1010,7 @@ public sealed partial class MainViewModel : ObservableObject
         else if (PlayerName.Trim().Length == 0)
         {
             (text, brush) = ("Enter a player name to play", "BusyBrush");
+            (actionText, action) = ("Enter your name", () => ShowAccount?.Invoke());
         }
         else if (_buildProblem is { } problem)
         {
@@ -1403,10 +1413,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         HomeTile[] tiles =
         [
-            new("SERVERS", ServersSummary, ServersDetail, ServersDetail, ServersBrush, NavigateCommand, LauncherPage.Servers),
-            new("CORE-BACKEND", BackendSummary, BackendTileDetail, BackendDetail, BackendBrush, OpenSettingsTabCommand, "2"),
-            new("CORE DLLS", DllSummary, DllTileDetail, DllDetail, DllBrush, OpenSettingsTabCommand, "1"),
-            new("PLAYERS", PlayersSummary, PlayersDetail, PlayersDetail, PlayersBrush, NavigateCommand, LauncherPage.Servers),
+            new("Servers", ServersSummary, ServersDetail, ServersDetail, ServersBrush, NavigateCommand, LauncherPage.Servers),
+            new("Core-Backend", BackendSummary, BackendTileDetail, BackendDetail, BackendBrush, OpenSettingsTabCommand, "2"),
+            new("Core DLLs", DllSummary, DllTileDetail, DllDetail, DllBrush, OpenSettingsTabCommand, "1"),
+            new("Players", PlayersSummary, PlayersDetail, PlayersDetail, PlayersBrush, NavigateCommand, LauncherPage.Servers),
         ];
 
         if (!tiles.SequenceEqual(HomeTiles))

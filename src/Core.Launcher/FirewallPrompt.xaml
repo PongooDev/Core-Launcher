@@ -23,8 +23,8 @@
             <Button Content="Skip" IsCancel="True" IsDefault="True" />
             <Button x:Name="Open" Margin="8,0,0,0" MinWidth="170" Style="{StaticResource PrimaryButton}" Click="OnOpen">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" Foreground="White" FontSize="12" Margin="0,0,8,0" />
-                    <TextBlock Text="Open these ports" Foreground="White" FontWeight="SemiBold" />
+                    <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                    <TextBlock Text="Open these ports" FontWeight="SemiBold" />
                 </StackPanel>
             </Button>
         </StackPanel>

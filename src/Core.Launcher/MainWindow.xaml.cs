@@ -21,9 +21,17 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel model)
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
         _model = model;
+        Parts = new LauncherParts(model);
+        model.Parts = Parts;
         DataContext = model;
+        BackdropPlace.Content = Parts.Backdrop.View;
+        Appear.Allowed = () => Parts.Activity.Animate;
+        Music.Attach(Parts.Music);
+        AskCorey.Attach(Parts);
+        Parts.Corey.Attach(CoreyStage, Parts, model);
+        Activated += (_, _) => Parts.Activity.SetFocused(true);
+        Deactivated += (_, _) => Parts.Activity.SetFocused(false);
         ApplyWindowSize(model.Host.Settings);
         StateChanged += (_, _) =>
         {
@@ -33,7 +41,11 @@ public partial class MainWindow : Window
             }
 
             _model.SetMinimized(WindowState == WindowState.Minimized);
+            Parts.Activity.SetMinimized(WindowState == WindowState.Minimized);
+            FitMaximized();
         };
+        FitMaximized();
+        model.ShowAccount = Account.Show;
         model.PickFolder = PickFolder;
         model.PromptLogin = (suggestion, validate) => LoginPrompt.Ask(this, suggestion, validate, _model.RegisterUrl);
         model.Islands.PickSaveFile = PickIslandSaveFile;
@@ -42,6 +54,23 @@ public partial class MainWindow : Window
         model.AskUnsaved = () => UnsavedChangesPrompt.Ask(this);
         Loaded += OnLoaded;
     }
+
+    /// <summary>Background, music, Corey and the rest around the pages.</summary>
+    public LauncherParts Parts { get; }
+
+    /// <summary>A maximized window with its own title bar reaches over the screen's edges by the resize frame, so the content moves in.</summary>
+    private void FitMaximized()
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        Root.Margin = maximized ? new Thickness(7) : default;
+        MaximizeIcon.Kind = maximized ? "RestoreDown" : "Maximize";
+    }
+
+    private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximize(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnClose(object sender, RoutedEventArgs e) => Close();
 
     /// <summary>The size and maximized state the window was last closed at, held to the screen it opens on.</summary>
     private void ApplyWindowSize(LauncherSettings settings)

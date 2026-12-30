@@ -1,0 +1,15 @@
+<UserControl x:Class="Core.Launcher.MusicButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Core.Launcher">
+    <Grid>
+        <Button x:Name="Toggle" Style="{StaticResource GhostButton}" Width="36" Height="32" Padding="0" Click="OnToggle" MouseRightButtonUp="OnVolume">
+            <local:PixelIcon x:Name="Note" Kind="Music" />
+        </Button>
+        <Popup x:Name="Volume" PlacementTarget="{Binding ElementName=Toggle}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
+            <Border Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                <Slider x:Name="Level" Width="150" Maximum="1" LargeChange="0.1" SmallChange="0.05" ValueChanged="OnLevel" AutomationProperties.Name="Music volume" />
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

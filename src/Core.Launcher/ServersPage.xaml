@@ -53,7 +53,7 @@
                             <TextBlock Text="{Binding Players}" FontSize="13" VerticalAlignment="Center">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{StaticResource SubtleBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource SubtleBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Occupied}" Value="True">
                                                 <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
@@ -132,7 +132,7 @@
                 <TextBlock Text="{Binding AssetsText}" TextWrapping="Wrap" FontSize="13" Margin="0,8,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{StaticResource SubtleBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource SubtleBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding AssetsFailed}" Value="True">
                                     <Setter Property="Foreground" Value="{StaticResource BadBrush}" />
@@ -152,7 +152,7 @@
             <Border Style="{StaticResource Panel}" Padding="32" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560"
                     Visibility="{Binding Hosting, Converter={StaticResource Not}, ConverterParameter=Visibility}">
                 <StackPanel>
-                    <TextBlock Text="&#xE968;" Style="{StaticResource Icon}" FontSize="38" Foreground="{StaticResource SubtleBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="&#xE968;" Style="{StaticResource Icon}" FontSize="38" Foreground="{DynamicResource SubtleBrush}" HorizontalAlignment="Center" />
                     <TextBlock Text="Hosting is off" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,6" />
                     <TextBlock Text="{Binding HostingOffText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" />
                     <Button Style="{StaticResource PrimaryButton}" Content="Turn on hosting" Command="{Binding TurnOnHostingCommand}"
@@ -172,7 +172,7 @@
                         </Border>
                         <Border Style="{StaticResource Pill}" Margin="8,0,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE716;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,7,0" />
+                                <TextBlock Text="&#xE716;" Style="{StaticResource Icon}" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,0,7,0" />
                                 <TextBlock Text="{Binding PlayersSummary}" FontSize="12" />
                             </StackPanel>
                         </Border>

@@ -1,0 +1,49 @@
+<UserControl x:Class="Core.Launcher.AccountButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Core.Launcher">
+    <UserControl.Resources>
+        <local:InverseBooleanConverter x:Key="Not" />
+    </UserControl.Resources>
+    <Grid>
+        <Button x:Name="Open" Style="{StaticResource GhostButton}" Height="32" Padding="10,0" Click="OnOpen" ToolTip="The account you play as">
+            <StackPanel Orientation="Horizontal">
+                <local:PixelIcon Kind="Account" Margin="0,0,8,0" />
+                <TextBlock MaxWidth="120" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Text" Value="{Binding PlayerName}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PlayerName}" Value="">
+                                    <Setter Property="Text" Value="Account" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </Button>
+        <Popup x:Name="Panel" PlacementTarget="{Binding ElementName=Open}" Placement="Custom" StaysOpen="False" AllowsTransparency="True">
+            <Border x:Name="Sheet" Width="290" Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="18,14,18,12">
+                <StackPanel>
+                    <TextBlock Text="Player name" Style="{StaticResource Muted}" Margin="0,0,0,6" />
+                    <TextBox x:Name="PlayerName" Text="{Binding PlayerName, UpdateSourceTrigger=PropertyChanged}" FontSize="14"
+                             IsEnabled="{Binding ClientRunning, Converter={StaticResource Not}}" LostFocus="OnPlayerNameLostFocus" />
+                    <DockPanel Margin="0,14,0,6">
+                        <TextBlock Text="{Binding PasswordHint}" Style="{StaticResource Subtle}" DockPanel.Dock="Right" />
+                        <TextBlock Text="Password" Style="{StaticResource Muted}" />
+                    </DockPanel>
+                    <PasswordBox x:Name="Password" FontSize="14" IsEnabled="{Binding ClientRunning, Converter={StaticResource Not}}"
+                                 PasswordChanged="OnPasswordChanged" LostFocus="OnPasswordLostFocus" />
+                    <Button Style="{StaticResource GhostButton}" Command="{Binding RegisterCommand}" HorizontalAlignment="Left" Margin="-8,10,0,0"
+                            Foreground="{DynamicResource LinkBrush}" ToolTip="Make a Core account on this backend">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Create an account" />
+                            <local:PixelIcon Kind="Link" Size="12" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

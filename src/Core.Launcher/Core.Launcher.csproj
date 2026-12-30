@@ -16,6 +16,8 @@
   <ItemGroup>
     <Resource Include="Assets\Core.ico" />
     <Resource Include="Assets\Logo.png" />
+    <Resource Include="Assets\Fonts\*.ttf;Assets\Fonts\*.otf" />
+    <Resource Include="Assets\Corey\*.png;Assets\Corey\*.json" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Core.Launcher.Hosting\Core.Launcher.Hosting.csproj" />

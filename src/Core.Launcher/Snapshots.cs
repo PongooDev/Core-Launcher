@@ -23,12 +23,13 @@ public static class Snapshots
         (LauncherPage.Islands, "islands"),
         (LauncherPage.Profile, "profile"),
         (LauncherPage.Logs, "logs"),
+        (LauncherPage.Corey, "corey"),
         (LauncherPage.Settings, "settings"),
     ];
 
     private const double PromptWidth = 460;
 
-    private static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 980, 660)];
+    private static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 1060, 595)];
 
     /// <param name="logFilter">What the Logs page's filter box holds while it is drawn, so the filter can be reviewed too.</param>
     /// <param name="hostingPreview">Also draw Servers as it looks hosting, from sample readings (nothing starts).</param>
@@ -77,7 +78,7 @@ public static class Snapshots
             // Settings is five pages behind one tab strip: draw each one, not just the one it opens on.
             if (page == LauncherPage.Settings && model.Settings is { } settings)
             {
-                for (var tab = 1; tab <= 4; ++tab)
+                for (var tab = 1; tab <= 5; ++tab)
                 {
                     settings.SelectedTab = tab;
                     Settle(content, 1180, 820);

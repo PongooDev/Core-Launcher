@@ -79,7 +79,7 @@ public sealed class MainWindowCloseTests
                 var (logs, settings) = (nav.First(button => button.Content as string == "Logs"), nav.First(button => button.Content as string == "Settings"));
                 settings.IsChecked = true;
                 Assert.Equal(LauncherPage.Settings, model.CurrentPage);
-                for (var tab = 0; tab <= 4; ++tab)
+                for (var tab = 0; tab <= 5; ++tab)
                 {
                     model.Settings!.SelectedTab = tab;
                     content.UpdateLayout();

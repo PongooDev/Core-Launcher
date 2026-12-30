@@ -33,24 +33,24 @@
             </ListBox.ItemsPanel>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="{x:Type ListBoxItem}">
-                    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
                     <Setter Property="Cursor" Value="Hand" />
                     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="{x:Type ListBoxItem}">
-                                <Border x:Name="Chrome" Background="Transparent" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                <Border x:Name="Chrome" Background="Transparent" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                         CornerRadius="14" Padding="13,5" Margin="0,0,6,6">
                                     <ContentPresenter />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="Chrome" Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                        <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -82,7 +82,7 @@
                 </Button.Style>
                 <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="10" />
             </Button>
-            <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource SubtleBrush}"
+            <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="12" Foreground="{DynamicResource SubtleBrush}"
                        Margin="11,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" />
             <TextBlock Text="Filter lines&#x2026;" Margin="35,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                 <TextBlock.Style>
@@ -122,7 +122,7 @@
             </Grid>
         </DockPanel>
 
-        <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="2">
+        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="2">
             <local:LogView Channel="{Binding SelectedLog.Channel}" Filter="{Binding LogFilter}" Wrap="{Binding LogWrap}" />
         </Border>
     </DockPanel>

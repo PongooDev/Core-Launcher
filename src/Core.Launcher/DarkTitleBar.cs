@@ -22,9 +22,9 @@ internal static partial class DarkTitleBar
         {
             var handle = new WindowInteropHelper(window).Handle;
             DwmSetWindowAttribute(handle, DWMWA_USE_IMMERSIVE_DARK_MODE, 1, sizeof(int));
-            DwmSetWindowAttribute(handle, DWMWA_CAPTION_COLOR, ColorRef("BackgroundColor"), sizeof(int));
-            DwmSetWindowAttribute(handle, DWMWA_TEXT_COLOR, ColorRef("TextColor"), sizeof(int));
-            DwmSetWindowAttribute(handle, DWMWA_BORDER_COLOR, ColorRef("BorderColor"), sizeof(int));
+            DwmSetWindowAttribute(handle, DWMWA_CAPTION_COLOR, ColorRef("BackgroundBrush"), sizeof(int));
+            DwmSetWindowAttribute(handle, DWMWA_TEXT_COLOR, ColorRef("TextBrush"), sizeof(int));
+            DwmSetWindowAttribute(handle, DWMWA_BORDER_COLOR, ColorRef("HoverBrush"), sizeof(int));
         }
         catch
         {
@@ -33,5 +33,5 @@ internal static partial class DarkTitleBar
     }
 
     // COLORREF is 0x00BBGGRR.
-    private static int ColorRef(string key) => Application.Current.Resources[key] is Color color ? color.R | color.G << 8 | color.B << 16 : 0;
+    private static int ColorRef(string key) => Application.Current.Resources[key] is SolidColorBrush { Color: var color } ? color.R | color.G << 8 | color.B << 16 : 0;
 }

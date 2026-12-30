@@ -1,0 +1,27 @@
+<UserControl x:Class="Core.Launcher.LookPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Core.Launcher">
+    <!-- Settings, Look and sound. Everything here counts at once, without Save. -->
+    <StackPanel MaxWidth="820" HorizontalAlignment="Left" MinWidth="560">
+        <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
+            <StackPanel>
+                <CheckBox x:Name="Pictures" Style="{StaticResource Switch}" Content="Background pictures" Click="OnSwitch" />
+                <ContentControl x:Name="ThemePlace" Focusable="False" />
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
+            <DockPanel>
+                <CheckBox x:Name="Music" Style="{StaticResource Switch}" Content="Music" Click="OnSwitch" Width="180" />
+                <Slider x:Name="Volume" Maximum="1" Width="220" HorizontalAlignment="Left" ValueChanged="OnVolume" LostMouseCapture="OnVolumeSet" LostKeyboardFocus="OnVolumeSet" AutomationProperties.Name="Music volume" />
+            </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Panel}">
+            <StackPanel>
+                <CheckBox x:Name="Corey" Style="{StaticResource Switch}" Content="Corey" Click="OnSwitch" />
+                <CheckBox x:Name="Animations" Style="{StaticResource Switch}" Content="Animations" Click="OnSwitch" Margin="0,12,0,0" />
+                <ContentControl x:Name="WardrobePlace" Focusable="False" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

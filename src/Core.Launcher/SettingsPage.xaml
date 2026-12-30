@@ -25,7 +25,7 @@
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Settings" Style="{StaticResource PageTitle}" Margin="0,0,0,14" />
 
-        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="Discard changes" Command="{Binding DiscardCommand}" />
@@ -63,7 +63,7 @@
                     <Border Grid.Column="0" Style="{StaticResource Panel}" Padding="16" VerticalAlignment="Top"
                             Visibility="{Binding HasBuild, Converter={StaticResource Not}, ConverterParameter=Visibility}">
                         <StackPanel>
-                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="26" Foreground="{StaticResource SubtleBrush}" />
+                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="26" Foreground="{DynamicResource SubtleBrush}" />
                             <TextBlock Text="No build yet" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,4" />
                             <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12"
                                        Text="Pick the folder that holds Engine and FortniteGame; the launcher reads its Build.version." />
@@ -443,6 +443,13 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Look, music and Corey: LookPanel, which saves by itself. -->
+            <TabItem Header="Look and sound">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <local:LookPanel />
                 </ScrollViewer>
             </TabItem>
 

@@ -14,6 +14,12 @@ public sealed class LauncherPaths
 
     public string Settings => Path.Combine(Root, "settings.json");
 
+    /// <summary>The look, music and Corey (<see cref="Settings.LookStore"/>).</summary>
+    public string Look => Path.Combine(Root, "look.json");
+
+    /// <summary>The player's own mp3 files.</summary>
+    public string OwnMusic => Path.Combine(Root, "Music");
+
     public string ReleaseDlls => Path.Combine(Root, "Dlls", "Release");
 
     public string LocalDlls => Path.Combine(Root, "Dlls", "Local");
