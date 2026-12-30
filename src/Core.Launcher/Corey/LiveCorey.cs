@@ -90,7 +90,7 @@ public sealed partial class LiveCorey : ICorey, IActor
     /// <summary>He moved or went out of sight.</summary>
     public event Action? Moved;
 
-    private bool Animate => _parts.Activity.Animate;
+    private bool Animate => _parts.Activity.Animate || (Leaving && MayMove && !_parts.Activity.Minimized);
 
     private double Now => Clock.Now;
 
@@ -135,6 +135,8 @@ public sealed partial class LiveCorey : ICorey, IActor
         model.PropertyChanged += OnModel;
         parts.Activity.Changed += OnActivity;
         parts.Look.Changed += OnActivity;
+        AttachTrips();
+        AttachPastimes();
         parts.Activity.GameStarted += () => Tell(CoreyNews.GameStarted);
         parts.Activity.GameEnded += () => Tell(CoreyNews.GameEnded);
         if (parts.Streak is Streak streak)
@@ -162,8 +164,21 @@ public sealed partial class LiveCorey : ICorey, IActor
             return;
         }
 
+        if (news == CoreyNews.GameStarted && Depart())
+        {
+            return;
+        }
+
+        if (news == CoreyNews.StreakGrew && _trip == Trip.Comes)
+        {
+            // The bus waits until it is read.
+            SayStreak(detail);
+            _busWaits = Now + StreakStays;
+            return;
+        }
+
         // Good news from while nobody looked is told when somebody does.
-        if (!_parts.Activity.Awake || !Shown || _held > 0 || Partying || _moving is Moving.Air or Moving.Carried)
+        if (_trip != Trip.None || !_parts.Activity.Awake || !Shown || _held > 0 || Partying || _moving is Moving.Air or Moving.Carried)
         {
             if (news is not (CoreyNews.GameStarted or CoreyNews.Updating))
             {
@@ -194,7 +209,7 @@ public sealed partial class LiveCorey : ICorey, IActor
                 break;
             case CoreyNews.StreakGrew:
                 Do("cheer", 2640);
-                Say(detail == "1" ? "Day 1 of a new streak!" : $"{detail} days in a row!");
+                SayStreak(detail);
                 break;
             case CoreyNews.StreakLost:
                 Do("wave", 1200);
@@ -211,6 +226,8 @@ public sealed partial class LiveCorey : ICorey, IActor
                 break;
         }
     }
+
+    private void SayStreak(string days) => Say(days == "1" ? "Day 1 of a new streak!" : $"{days} days in a row!");
 
     public void Say(string text, string? button = null, Action? action = null)
     {
@@ -243,6 +260,7 @@ public sealed partial class LiveCorey : ICorey, IActor
     public IDisposable Hold()
     {
         ++_held;
+        EndTrip();
         StopParty();
         _afterWalk = null;
         return new Holding(this);
@@ -315,6 +333,17 @@ public sealed partial class LiveCorey : ICorey, IActor
         }
 
         var due = _bubbleUntil;
+        if (_trip == Trip.Away)
+        {
+            return double.PositiveInfinity;
+        }
+
+        if (Leaving)
+        {
+            due = Math.Min(due, UpdateTrip(now));
+            return Math.Min(due, View.Update(now));
+        }
+
         if (!Animate)
         {
             return Math.Min(due, UpdateStill(now));
@@ -340,6 +369,15 @@ public sealed partial class LiveCorey : ICorey, IActor
             else if (_stale)
             {
                 due = Math.Min(due, _lookedAt + 501);
+            }
+
+            if (_moving == Moving.No && _called > now - 3000)
+            {
+                _called = double.NegativeInfinity;
+                if (Depart())
+                {
+                    return now;
+                }
             }
 
             if (now >= _until && _moving == Moving.No)
@@ -389,7 +427,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         if (_over || Bubble.Showing)
         {
             // Somebody is with him: he stays.
-            View.Play("idle", now);
+            View.Play(Standing(), now);
             _until = now + 1000;
             return;
         }
@@ -413,10 +451,11 @@ public sealed partial class LiveCorey : ICorey, IActor
             return;
         }
 
+        _music = _heard ?? _parts.Music.Playing;
         var x = View.Foot.X;
         var seats = CoreyPlaces.Seats(_ledge, _taken, View.Unit);
         var doing = _mind.Next(new Around(_ledge.Width, seats.Count > 0, x - _ledge.Left > 24 && _ledge.Right - x > 34 && HasHeadroom(),
-            _ledges.Count(ledge => ledge.Width > 30) > 1, CoreyMind.IsNight(_time.GetLocalNow().DateTime), _updating, LookIdle));
+            _ledges.Count(ledge => ledge.Width > 30) > 1, CoreyMind.IsNight(_time.GetLocalNow().DateTime), _updating, LookIdle, _music));
         if (doing.Walk)
         {
             _afterWalk = doing;
@@ -436,7 +475,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         }
         else
         {
-            View.Play(doing.Animation, now);
+            View.Play(doing.Animation == "idle" ? Standing() : doing.Animation, now);
             _until = now + (doing.Ms > 0 ? doing.Ms : CoreySheet.Shared.Anims[doing.Animation].Length);
         }
     }
@@ -518,6 +557,11 @@ public sealed partial class LiveCorey : ICorey, IActor
     /// <summary>Comes onto the page: drops the last bit onto one of its places. Gone while it has none.</summary>
     private void Appear()
     {
+        if (_trip != Trip.None)
+        {
+            return;
+        }
+
         CloseBubble();
         _stale = true;
         Look();
@@ -537,7 +581,11 @@ public sealed partial class LiveCorey : ICorey, IActor
         var foot = new Point(ledge.Left + _random.NextDouble() * ledge.Width, ledge.Y);
         View.Opacity = 1;
         View.IsHitTestVisible = true;
-        if (Animate)
+        if (Animate && GlideTo(foot, ledge))
+        {
+            // He is on his way down.
+        }
+        else if (Animate)
         {
             Stand(foot with { Y = foot.Y - 44 });
             FallTo(foot, null, wave: false);
@@ -553,6 +601,7 @@ public sealed partial class LiveCorey : ICorey, IActor
     private void Stand(Point foot)
     {
         _moving = Moving.No;
+        _toss = null;
         Place(foot);
         View.Play("idle", Now);
         _until = Now + 1500;
@@ -578,7 +627,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         if (_over || Bubble.Showing)
         {
             _moving = Moving.No;
-            View.Play("idle", now);
+            View.Play(Standing(), now);
             _until = now + 1000;
             return _until;
         }
@@ -590,7 +639,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         {
             _moving = Moving.No;
             Place(View.Foot with { X = _to.X });
-            View.Play(_afterWalk?.Animation ?? "idle", now);
+            View.Play(_afterWalk is { Animation: not "idle" } doing ? doing.Animation : Standing(), now);
             _until = now + (_afterWalk?.Ms ?? 1500);
             _afterWalk = null;
             return _until;
@@ -609,6 +658,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         // He leaves the ground when the crouch is over.
         _since = Now + CoreySheet.Shared.Anims["jump"].Frames[0].Ms;
         _takes = Math.Clamp(380 + way.Length * 0.55, 420, 900);
+        (_glides, _toss) = (false, null);
         _arc = 46 + Math.Max(0, -way.Y) * 0.12;
         _moving = Moving.Air;
         View.IsHitTestVisible = false;
@@ -624,6 +674,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         _waveAfter = wave;
         _moving = Moving.Air;
         View.IsHitTestVisible = false;
+        (_glides, _toss) = (false, null);
         View.Play("fall", Now);
         Clock.Update();
     }
@@ -632,6 +683,11 @@ public sealed partial class LiveCorey : ICorey, IActor
 
     private double UpdateAir(double now)
     {
+        if (_toss is { } toss)
+        {
+            return UpdateToss(toss, now);
+        }
+
         var part = Math.Clamp((now - _since) / _takes, 0, 1);
         if (now < _since)
         {
@@ -641,7 +697,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         if (part < 1)
         {
             var y = _arc > 0 ? _from.Y + (_to.Y - _from.Y) * part - 4 * _arc * part * (1 - part) : _from.Y + (_to.Y - _from.Y) * part * part;
-            Place(new Point(_from.X + (_to.X - _from.X) * part, y));
+            Place(_glides ? Gliding(part) : new Point(_from.X + (_to.X - _from.X) * part, y));
             return now + 16;
         }
 
@@ -651,7 +707,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         View.Play("land", now, again: true);
         var landing = CoreySheet.Shared.Anims["land"].Length;
         _until = now + landing + (_waveAfter ? CoreySheet.Shared.Anims["wave"].Length : 0);
-        _waveAfter = false;
+        (_waveAfter, _glides) = (false, false);
         _stale = true;
         var then = _then;
         _then = null;
@@ -806,7 +862,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         if (_konami == Code.Length)
         {
             _konami = 0;
-            if (Shown && _held == 0 && _parts.Activity.Awake && _moving != Moving.Carried)
+            if (Shown && _held == 0 && _parts.Activity.Awake && _moving is Moving.No or Moving.Walk && _trip == Trip.None)
             {
                 _party.StartSecret(Now);
                 StartParty(true);
@@ -866,11 +922,13 @@ public sealed partial class LiveCorey : ICorey, IActor
             CloseBubble();
             _moving = Moving.Carried;
             _ledge = null;
+            _hand.Clear();
             View.Play("carried", Now, again: true);
             Clock.Update();
         }
 
         // By the top of his head.
+        Hand(at);
         Place(new Point(Math.Clamp(at.X, 20, Math.Max(20, _stage.ActualWidth - 20)), Math.Clamp(at.Y + 20 * View.Unit, 24 * View.Unit, Math.Max(24 * View.Unit, _stage.ActualHeight))));
     }
 
@@ -899,6 +957,11 @@ public sealed partial class LiveCorey : ICorey, IActor
         _moving = Moving.No;
         _stale = true;
         Look();
+        if (TossIt())
+        {
+            return;
+        }
+
         if (CoreyPlaces.Nearest(_ledges, View.Foot) is not { } ledge)
         {
             Appear();
@@ -983,14 +1046,17 @@ public sealed partial class LiveCorey : ICorey, IActor
     /// <summary>Awake, animations or his switch changed: everything stops or goes on from here.</summary>
     private void OnActivity()
     {
+        OnActivityTrip();
         var on = _parts.Look.Current.Corey || _held > 0;
         var awake = _parts.Activity.Awake;
         if (on != Shown)
         {
             View.Visibility = on ? Visibility.Visible : Visibility.Hidden;
             (_ledge, _stale, _moving, _until) = (null, true, Moving.No, 0);
+            _toss = null;
             if (!on)
             {
+                EndTrip();
                 StopParty();
                 CloseBubble();
                 Moved?.Invoke();
@@ -1002,12 +1068,12 @@ public sealed partial class LiveCorey : ICorey, IActor
             StopParty();
         }
 
-        if (!Animate && on)
+        if (!Animate && on && _trip == Trip.None)
         {
             Freeze();
         }
 
-        Clock.Running = on && awake;
+        Clock.Running = on && (awake || Leaving);
         Clock.Update();
     }
 
@@ -1019,6 +1085,8 @@ public sealed partial class LiveCorey : ICorey, IActor
             _moving = Moving.No;
             Place(_to);
             View.IsHitTestVisible = true;
+            // Thrown out of his places: he appears on one.
+            (_toss, _glides) = (null, false);
         }
 
         View.Play("idle", Now, again: true);

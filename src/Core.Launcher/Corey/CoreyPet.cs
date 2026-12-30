@@ -3,8 +3,9 @@ using System.Windows;
 namespace Core.Launcher;
 
 /// <summary>What the pet knows about Corey right now.</summary>
+/// <param name="Rides">Its place on the bus.</param>
 /// <param name="Edge">The edge he stands on; null in the air, in somebody's hand, or gone.</param>
-public readonly record struct PetSees(bool Here, bool Animate, Ledge? Edge, double X, bool Party, bool Sleeps);
+public readonly record struct PetSees(bool Here, bool Animate, Ledge? Edge, double X, bool Party, bool Sleeps, Point? Rides = null);
 
 /// <summary>
 /// The llama of a 60 day streak. It keeps a little way beside Corey on the same edge, jumps after him, dances and sleeps
@@ -24,7 +25,7 @@ public sealed class CoreyPet : IActor
     private Ledge? _edge;
     private Point _from, _to;
     private double _since, _takes;
-    private bool _walks, _jumps;
+    private bool _walks, _jumps, _rides;
 
     public CoreyPet(Func<PetSees> look)
     {
@@ -56,7 +57,7 @@ public sealed class CoreyPet : IActor
     public void Hide()
     {
         View.Visibility = Visibility.Hidden;
-        (_edge, _walks, _jumps) = (null, false, false);
+        (_edge, _walks, _jumps, _rides) = (null, false, false, false);
     }
 
     public double Update(double now)
@@ -66,6 +67,30 @@ public sealed class CoreyPet : IActor
         {
             Hide();
             return double.PositiveInfinity;
+        }
+
+        if (sees.Rides is { } seat && !_rides && View.Visibility == Visibility.Visible)
+        {
+            // Up on the roof; from there on it goes where the bus goes.
+            (_rides, _from, _since, _takes, _walks, _jumps) = (true, View.Foot, now, 480, false, true);
+            View.Play("llama_jump", now, again: true);
+        }
+
+        if (_rides && sees.Rides is { } roof)
+        {
+            _to = roof;
+            if (_jumps)
+            {
+                return Jump(now);
+            }
+
+            View.MoveTo(roof);
+            return View.Update(now);
+        }
+
+        if (_rides)
+        {
+            Hide();
         }
 
         if (_jumps && sees.Animate)

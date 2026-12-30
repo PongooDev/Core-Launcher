@@ -78,6 +78,8 @@ public sealed class Jukebox : IMusic
         set => _look.Change(settings => settings.Music = value);
     }
 
+    public bool Playing => _playing;
+
     public double Volume
     {
         get => _volume;

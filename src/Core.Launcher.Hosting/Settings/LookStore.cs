@@ -35,8 +35,15 @@ public sealed class LookStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path + ".tmp", after);
+            using (var file = new FileStream(_path + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                file.Write(System.Text.Encoding.UTF8.GetBytes(after));
+                // As the settings (SettingsStore.Save): without it a power cut can leave an empty file.
+                file.Flush(flushToDisk: true);
+            }
+
             File.Move(_path + ".tmp", _path, overwrite: true);
+            File.Copy(_path, _path + ".bak", overwrite: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -47,12 +54,14 @@ public sealed class LookStore
         Changed?.Invoke();
     }
 
-    /// <summary>The saved look, or the defaults: a damaged file is no reason not to open.</summary>
-    private LookSettings Load()
+    /// <summary>The saved look, else its copy (the streak and the outfits are in it), else the defaults: a damaged file is no reason not to open.</summary>
+    private LookSettings Load() => Read(_path) ?? Read(_path + ".bak") ?? new LookSettings();
+
+    private LookSettings? Read(string path)
     {
         try
         {
-            if (File.Exists(_path) && JsonSerializer.Deserialize<LookSettings>(File.ReadAllText(_path), Options) is { } saved)
+            if (File.Exists(path) && JsonSerializer.Deserialize<LookSettings>(File.ReadAllText(path), Options) is { } saved)
             {
                 saved.Theme ??= LookSettings.DefaultTheme;
                 saved.LastPicture ??= "";
@@ -66,9 +75,9 @@ public sealed class LookStore
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
-            _log?.Invoke($"Couldn't read {_path}, using the default look: {exception.Message}");
+            _log?.Invoke($"Couldn't read {path}: {exception.Message}");
         }
 
-        return new LookSettings();
+        return null;
     }
 }
