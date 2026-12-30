@@ -30,6 +30,7 @@ public partial class MainWindow : Window
         Music.Attach(Parts.Music);
         AskCorey.Attach(Parts);
         Parts.Corey.Attach(CoreyStage, Parts, model);
+        Parts.Welcome.Attach(this, Root, CoreyStage);
         Activated += (_, _) => Parts.Activity.SetFocused(true);
         Deactivated += (_, _) => Parts.Activity.SetFocused(false);
         ApplyWindowSize(model.Host.Settings);
@@ -102,10 +103,13 @@ public partial class MainWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        _model.PromptLocalHttps = ShowLocalHttpsPromptAsync;
-        _model.TryPromptLocalHttps();
-        _model.PromptFirewall = ShowFirewallPromptAsync;
-        _model.TryPromptFirewall();
+        Parts.Welcome.AfterIntro(() =>
+        {
+            _model.PromptLocalHttps = ShowLocalHttpsPromptAsync;
+            _model.TryPromptLocalHttps();
+            _model.PromptFirewall = ShowFirewallPromptAsync;
+            _model.TryPromptFirewall();
+        });
     }
 
     /// <summary>

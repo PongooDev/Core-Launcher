@@ -19,6 +19,7 @@ public sealed class LauncherParts
         Admin = new NoAdminActions();
         Help = new NoHelp();
         State = new LauncherState(model, this);
+        Welcome = new Welcome(this, model);
     }
 
     public LookStore Look { get; }
@@ -39,4 +40,7 @@ public sealed class LauncherParts
 
     /// <summary>What the launcher really knows right now, for the help's answers, Discord and Corey.</summary>
     public ILauncherState State { get; }
+
+    /// <summary>The first start's intro, Corey's question and the tour.</summary>
+    public Welcome Welcome { get; }
 }

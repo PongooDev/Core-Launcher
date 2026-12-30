@@ -14,7 +14,10 @@ namespace Core.Launcher.Tests;
 public sealed class PagePictures
 {
     [Fact]
-    public void DrawEveryPage()
+    public void DrawEveryPage() => Draw((window, model, target) => Snapshots.Write(window, model, target, hostingPreview: true));
+
+    /// <summary>Sets up the sample launcher and lets <paramref name="draw"/> make its pictures of it.</summary>
+    internal static void Draw(Action<MainWindow, MainViewModel, string> draw)
     {
         var target = Environment.GetEnvironmentVariable("CORE_PICTURES");
         Assert.SkipWhen(string.IsNullOrEmpty(target), "CORE_PICTURES isn't set");
@@ -40,7 +43,7 @@ public sealed class PagePictures
                 // Nothing moves, so a picture shows the page at rest.
                 new LookStore(host.Paths.Look).Change(look => look.Animations = false);
                 var model = new MainViewModel(host);
-                Snapshots.Write(new MainWindow(model), model, Path.GetFullPath(target!), hostingPreview: true);
+                draw(new MainWindow(model), model, Path.GetFullPath(target!));
             }
             catch (Exception exception)
             {
