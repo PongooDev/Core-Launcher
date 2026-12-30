@@ -91,7 +91,7 @@ public sealed class BackendAdminActionsTests
         var actions = new BackendAdminActions(new HttpClient(_panel), () => null, () => new Version(14, 60));
         Assert.Empty(await actions.OffersAsync(["bots", "event.galactusEvent1460"], "", CancellationToken.None));
         Assert.False((await actions.DoAsync(new AdminAction("bots=on", ""), CancellationToken.None)).Done);
-        Assert.Empty((await Corey(own: false).AskAsync("turn on bots", CancellationToken.None)).Actions.Where(action => action.Reply is not null));
+        Assert.DoesNotContain((await Corey(own: false).AskAsync("turn on bots", CancellationToken.None)).Actions, action => action.Reply is not null);
         Assert.Empty(_panel.Requests);
     }
 

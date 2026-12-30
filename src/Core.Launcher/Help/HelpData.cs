@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace Core.Launcher;
 
-/// <summary>What Corey can say: Help/answers.json, inside the exe. docs/agents/ask-corey.md explains its fields.</summary>
+/// <summary>What Corey can say: Help/answers.json, inside the exe. Its first line explains the fields.</summary>
 public sealed record HelpData(
     string Skip,
     Dictionary<string, string> Swap,

@@ -46,6 +46,10 @@ public sealed class CoreyHelpTests
     [InlineData("discord link", "Right here")]
     [InlineData("will epic ban me", "never logs in to Epic")]
     [InlineData("cheat commands", "corecheats")]
+    [InlineData("server crashed", "antivirus")]
+    [InlineData("set the warmup to 45 seconds", "Warmup Island Duration")]
+    [InlineData("my bots are stuck", "Epic's own bots")]
+    [InlineData("why cant i play??", "Ready to play")]
     public async Task UnderstandsTyposAndSlang(string question, string part)
     {
         var answer = await Corey(new State { Hosting = true }).AskAsync(question, CancellationToken.None);

@@ -137,7 +137,23 @@ public static class Snapshots
             model.Profile.ShowPreview();
             Settle(content, 1180, 1120);
             Save(content, Path.Combine(folder, "profile-moving.png"), 1180, 1120);
+
+            WriteHelp(window, model, content, folder);
         }
+    }
+
+    /// <summary>A talk with Corey: an answer with steps, small talk, a "which one?" and one he doesn't know.</summary>
+    private static void WriteHelp(MainWindow window, MainViewModel model, FrameworkElement content, string folder)
+    {
+        model.CurrentPage = LauncherPage.Corey;
+        foreach (var question in (string[])["hi", "hwo do i turn on bots", "tell me a joke", "how do i start the live event", "whats the capital of france"])
+        {
+            _ = window.AskCorey.AskAsync(question);
+            Settle(content, 1180, 1100);
+        }
+
+        Settle(content, 1180, 1100);
+        Save(content, Path.Combine(folder, "corey-talk.png"), 1180, 1100);
     }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject

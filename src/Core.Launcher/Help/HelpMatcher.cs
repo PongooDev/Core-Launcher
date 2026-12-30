@@ -31,8 +31,14 @@ public sealed class HelpMatcher
             foreach (var word in group)
             {
                 _known.Add(word);
-                _same[word] = _same[Stem(word)] = Stem(group[0]);
+                _same[word] = Stem(group[0]);
             }
+        }
+
+        // A listed word beats another one's stem: "help" isn't "helped".
+        foreach (var (word, first) in _same.ToList())
+        {
+            _same.TryAdd(Stem(word), first);
         }
 
         foreach (var word in _skip.Concat(_swap.SelectMany(pair => pair.From.Concat(pair.To))))
@@ -100,7 +106,7 @@ public sealed class HelpMatcher
     internal HashSet<string> Words(string text)
     {
         var words = Swap([.. Split(text).Select(Spell)]);
-        var kept = words.Where(word => !_skip.Contains(word)).ToList();
+        var kept = words.Where(word => !_skip.Contains(word) && !word.All(char.IsDigit)).ToList();
         // "how are you" and the like are only small words: then those count.
         return [.. (kept.Count > 0 ? kept : words).Select(word => _same.GetValueOrDefault(word) ?? _same.GetValueOrDefault(Stem(word)) ?? Stem(word))];
     }

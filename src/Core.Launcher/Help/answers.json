@@ -1,13 +1,13 @@
 {
-  "about": "Everything Corey answers. How to add one: docs/agents/ask-corey.md. HelpDataTests checks this file.",
-  "skip": "a an the i im me my mine we us our you your u it its is are am was were be been do does did can could would should will shall may might to of in on at for with and or but so if then there here this that these those some any please pls hey just really very also too get got have has had how what whats where wheres when why who which about from by as let lets want need wanna gonna gotta know tell show make way thing stuff core corey launcher fortnite game actually even still again ok okay well like into im ive id ur r ya yo bro dude man mate not no dont cant wont doesnt isnt didnt",
+  "about": "Everything Corey says. A new answer: copy one under answers and give it a new id. ask = the question as a button, also = other ways to ask it, say = the text (or a list to pick from), when = other texts for a state (first match), more = said after No, do = buttons (go:Page, settings:tab, panel:#/page, ask:id, change:setting, fix, or a name of doing), host = it is about the admin panel, builds = 12.41-15.10, chip = suggested, the highest first, chat = small talk. {name} {build} {status} {backend} {servers} {streak} {support} are filled in. Synonyms go into same, slang into swap. CoreyHelpTests checks this file.",
+  "skip": "a an the i im me my mine we us our you your u it its is are am was were be been do does did can could would should will shall may might to of in on at for with and or but so if then there here this that these those some any please pls hey just really very also too get got have has had how what whats where wheres when why who which about from by as let lets want need wanna gonna gotta know tell show make way thing stuff core corey launcher fortnite game actually even still again ok okay well like into im ive id ur r ya yo bro dude man mate not no dont cant wont doesnt isnt didnt someone somebody anyone anybody everybody something anything myself see bad hell heck wtf youre second seconds minute minutes unable code work working works",
   "swap": {
     "v bucks": "vbucks", "v buck": "vbucks", "v-bucks": "vbucks", "vbuck": "vbucks", "vbux": "vbucks", "chapter 1": "ch1", "chapter one": "ch1", "chap 1": "ch1", "c1": "ch1",
     "chapter 2": "ch2", "chapter two": "ch2", "chap 2": "ch2", "c2": "ch2", "battle royale": "br", "save the world": "stw", "late join": "latejoin", "late joining": "latejoin",
     "join late": "latejoin", "warm up": "warmup", "black screen": "blackscreen", "item shop": "shop", "battle pass": "battlepass", "live event": "event", "party royale": "partyroyale",
     "creative tv": "creativetv", "limited time": "ltm", "game mode": "mode", "travis scott": "travis", "ice king": "iceking", "black hole": "blackhole", "port forward": "portforward",
     "port forwarding": "portforward", "forward ports": "portforward", "shut up": "quiet", "how are you": "howareyou", "hru": "howareyou", "how r u": "howareyou", "whats up": "howareyou", "wassup": "howareyou",
-    "sup": "howareyou", "who made you": "whomade", "who created you": "whomade", "who are you": "whoareyou", "what are you": "whoareyou", "what can you do": "whoareyou", "anti cheat": "anticheat", "easy anti cheat": "anticheat",
+    "sup": "howareyou", "who made you": "whomade", "who created you": "whomade", "who are you": "whoareyou", "what are you": "whoareyou", "what can you do": "whoareyou", "are you an ai": "whoareyou", "are you a bot": "whoareyou", "are you ai": "whoareyou", "are you chatgpt": "whoareyou", "it works": "yes", "works now": "yes", "still broken": "nope", "still doesnt work": "nope", "didnt help": "nope", "doesnt help": "nope", "didnt work": "nope", "unable to login": "broken login", "cant i play": "broken play", "should i play": "bored", "anti cheat": "anticheat", "easy anti cheat": "anticheat",
     "wont start": "broken start", "doesnt start": "broken start", "not starting": "broken start", "cant start": "broken start", "wont open": "broken start", "doesnt open": "broken start", "wont launch": "broken start",
     "wont work": "broken", "doesnt work": "broken", "not working": "broken", "isnt working": "broken", "cant play": "broken play", "cant press": "broken press", "greyed out": "broken press", "grayed out": "broken press",
     "cant join": "broken join", "wont join": "broken join", "cant connect": "broken connect", "wont connect": "broken connect", "cant login": "broken login", "cant log in": "broken login", "log in": "login",
@@ -32,7 +32,7 @@
     ["ban", "kick", "unban"],
     ["cheat", "cheats", "command", "commands", "console"],
     ["queue", "queueing", "matchmaking", "searching", "matchmake"],
-    ["slow", "laggy", "lag", "fps", "ages", "forever"],
+    ["slow", "laggy", "lag", "fps", "forever"],
     ["music", "song", "songs", "soundtrack", "sound", "volume"],
     ["background", "wallpaper", "backgrounds"],
     ["theme", "colour", "color", "colours", "colors", "gradient"],
@@ -45,7 +45,7 @@
     ["hello", "hi", "hey", "heya", "hiya", "hallo", "howdy", "yo"],
     ["bye", "cya", "goodbye", "goodnight", "later"],
     ["thanks", "thx", "ty", "tysm", "cheers", "tnx"],
-    ["yes", "yep", "yeah", "yea", "yup", "worked", "works", "solved", "helped", "fixed"],
+    ["yes", "yep", "yeah", "yea", "yup", "worked", "solved", "helped", "fixed"],
     ["no", "nope", "nah", "nothing"]
   ],
   "unknown": [
@@ -206,13 +206,14 @@
       "say": "You don't have to. The launcher looks for updates each time it starts: itself, Core's DLLs and the backend. Want to look now?", "do": ["checkupdates", "news"]
     },
     { "id": "news", "ask": "What's new?", "also": ["whats new in this version", "changelog", "patch notes", "recent changes"], "special": "news", "say": "The release page has the list.", "do": ["news"] },
-    { "id": "stats", "ask": "Show me my stats", "also": ["my wins", "how many kills do i have", "my statistics", "win count", "how good am i"], "special": "stats", "say": "I can only read them from your own backend, while it's running.", "do": ["stats"] },
+    { "id": "stats", "ask": "Show me my stats", "also": ["my wins", "how many kills do i have", "my statistics", "win count"], "special": "stats", "say": "I can only read them from your own backend, while it's running.", "do": ["stats"] },
     {
-      "id": "streak", "ask": "What's my streak?", "also": ["how does the streak work", "streak days", "daily streak", "lost my streak", "unlock outfits for corey", "corey outfits"],
+      "id": "streak", "ask": "What's my streak?", "also": ["how does the streak work", "streak days", "daily streak", "lost my streak"],
       "when": [ { "if": "nostreak", "say": "Nothing yet. Start a game today and it's 1. At 3 days I get a cap, at 7 sunglasses, at 14 a cape, at 30 a crown. No pressure." } ],
       "say": "{streak}. A day counts when you start a game. 3 days: cap. 7: sunglasses. 14: cape. 30: crown. I look great in all of them.", "do": ["settings:4"]
     },
-    { "id": "tour", "ask": "Show me the tour", "also": ["tutorial", "show me around", "how does the launcher work", "explain the launcher", "guide"], "say": "Takes under a minute. Ready?", "do": ["tour"] },
+    { "id": "mac", "ask": "Does it run on Mac or Linux?", "also": ["mac", "linux", "steam deck", "mobile phone", "console xbox playstation switch"], "say": "Windows only, sorry." },
+    { "id": "tour", "ask": "Show me the tour", "also": ["tutorial", "show me around", "explain the launcher", "guide"], "say": "Takes under a minute. Ready?", "do": ["tour"] },
     {
       "id": "music", "ask": "How do I turn off the music?", "also": ["music too loud", "mute music", "quiet", "music on", "change the volume", "stop the song", "own mp3 music"],
       "say": "The note at the top right: one click, silence. Hover over it for the volume. My party goes silent too, but I'll dance anyway.", "do": ["settings:4"]
@@ -236,7 +237,7 @@
       "say": "Each server is a whole extra Fortnite. Playing alone? One Battle Royale server is plenty, and that alone helps a lot. The launcher itself stops moving while you play.",
       "more": "Turn the game's graphics down, close the browser with the 40 tabs, and keep about 2 GB of memory free per server.", "do": ["go:Servers", "settings:4"]
     },
-    { "id": "uninstall", "ask": "How do I uninstall Core?", "also": ["delete core", "remove launcher", "uninstall launcher", "where is core installed"], "say": "Sad, but fine: close the launcher, delete CoreLauncher.exe and its data folder (Settings, About, Open data folder). Your accounts are in there too, so think twice.", "do": ["settings:5"] },
+    { "id": "uninstall", "ask": "How do I uninstall Core?", "also": ["delete core", "remove launcher", "uninstall launcher", "core install folder"], "say": "Sad, but fine: close the launcher, delete CoreLauncher.exe and its data folder (Settings, About, Open data folder). Your accounts are in there too, so think twice.", "do": ["settings:5"] },
     { "id": "epic", "ask": "Will I get banned by Epic?", "also": ["is it legal", "epic ban", "is this official", "anticheat ban", "is core allowed", "real fortnite account"], "say": "Core never logs in to Epic and never touches your real account. It isn't Epic's and they don't support it. We can't promise what they think of it. Don't type your Epic password anywhere in here." },
 
     {
@@ -332,7 +333,7 @@
       "say": "The host allows a player first: panel, Players, the player, Manage, Custom Matchmaking. Then type the same key in the lobby. From 2.4 on. Those matches have no bots unless you change that rule.", "do": ["panel:#/players"]
     },
     {
-      "id": "ban", "ask": "How do I ban somebody?", "also": ["kick player", "unban player", "remove a player", "ban a cheater", "active bans"], "host": true,
+      "id": "ban", "ask": "How do I ban somebody?", "also": ["kick player", "unban player", "remove a player", "ban a cheater", "ban", "active bans"], "host": true,
       "say": "Panel, Players, pick the player, Manage. Kick only throws them out, Ban can be for hours, days or for good, by account, IP or PC. Active bans on the Players page undoes it. I don't do that part for you, that's between you two.", "do": ["panel:#/players"]
     },
     {
@@ -361,19 +362,20 @@
     { "id": "builds_allowed", "ask": "Can I limit which builds may join?", "also": ["allowed builds", "only allow one build", "update required message"], "host": true, "say": "Panel, Settings, General & Access, Allowed Builds. Tick the ones that may log in.", "do": ["panel:#/settings"] },
 
     { "id": "hi", "ask": "Hi", "also": ["hello", "good morning", "good evening"], "chat": true, "say": ["Hey {name}! What's up?", "Hi {name}. Need something, or just bored?", "Hello! I was only standing here looking pretty."] },
-    { "id": "howareyou", "ask": "How are you?", "also": ["howareyou", "you good", "you alright"], "chat": true, "say": ["Green as ever. You?", "Pretty good. No legs hurt, I hardly have any.", "Can't complain. I live in a launcher with free music."] },
+    { "id": "howareyou", "ask": "How are you?", "also": ["howareyou", "you alright"], "chat": true, "say": ["Green as ever. You?", "Pretty good. No legs hurt, I hardly have any.", "Can't complain. I live in a launcher with free music."] },
     { "id": "fine", "ask": "I'm good", "also": ["im good", "doing fine", "im great", "all good"], "chat": true, "say": ["Nice. Go win something then.", "Good to hear."] },
     { "id": "bored", "ask": "I'm bored", "also": ["bored", "what should i play", "what to do"], "chat": true, "say": ["Land somewhere you never land. Or ask me how to start a live event.", "Pistol only. Go."], "do": ["ask:events"] },
-    { "id": "whoareyou", "ask": "Who are you?", "also": ["whoareyou", "what is corey", "are you an ai", "are you a bot", "are you real", "your name"], "chat": true, "say": ["Corey. A letter C with feet. I know the launcher and the admin panel, and I can dance. I'm not an AI, just a lot of answers somebody typed."] },
+    { "id": "whoareyou", "ask": "Who are you?", "also": ["whoareyou", "what is corey", "are you real", "your name"], "chat": true, "say": ["Corey. A letter C with feet. I know the launcher and the admin panel, and I can dance. I'm not an AI, just a lot of answers somebody typed."] },
     { "id": "whomade", "ask": "Who made you?", "also": ["whomade", "who made core", "who is the owner", "core team", "credits"], "chat": true, "say": ["The Core people, one pixel at a time. Say hi to them on the Discord."], "do": ["discord"] },
     { "id": "joke", "ask": "Tell me a joke", "also": ["joke", "make me laugh", "another joke"], "chat": true, "say": ["Why don't bots ever get lost? They always follow the storm.", "I'd tell you one about Tilted, but it went down badly.", "My favourite key? C. Obviously.", "What does the Battle Bus driver say after a long day? Finally, everybody out.", "I asked a llama for advice once. It was loaded."] },
     { "id": "dance", "ask": "Dance!", "also": ["dance", "party", "do a dance", "confetti", "dance for me"], "chat": true, "say": ["Click me. You'll see.", "Give me a click and stand back."] },
-    { "id": "love", "ask": "I love you", "also": ["you are cute", "you are cool", "best mascot", "good job", "well done", "nice"], "chat": true, "say": ["Aw. You're my favourite {name}.", "Stop it, I'm turning green."] },
+    { "id": "love", "ask": "I love you", "also": ["you are cute", "you are cool", "awesome", "amazing", "best mascot", "good job", "well done", "nice"], "chat": true, "say": ["Aw. You're my favourite {name}.", "Stop it, I'm turning green."] },
     { "id": "rude", "ask": "You suck", "also": ["you are stupid", "idiot", "shut up", "quiet you", "trash", "useless", "i hate you", "dumb"], "chat": true, "say": ["Fair. The humans on the Discord are smarter.", "I'm a letter. Be nice."], "do": ["discord"] },
     { "id": "thanks", "ask": "Thanks", "also": ["thanks", "thanks a lot", "nice one thanks"], "chat": true, "say": ["Any time.", "No problem. Go get that win.", "You're welcome, {name}."] },
     { "id": "yes", "ask": "Yes", "also": ["that helped", "yes it worked", "it works now", "solved"], "chat": true, "say": ["Knew it.", "Good. Off you go then.", "Nice, one less thing."] },
     { "id": "no", "ask": "No", "also": ["didnt help", "that didnt help", "still broken"], "chat": true, "special": "no", "say": ["Hm. Then ask on the Discord, somebody there has seen it before."], "do": ["discord", "logs"] },
     { "id": "bye", "ask": "Bye", "also": ["bye", "see you", "im going to bed"], "chat": true, "say": ["Bye {name}. I'll be here. I'm always here.", "See you. Watch the storm."] },
+    { "id": "lol", "ask": "Lol", "also": ["haha", "lmao", "hahaha", "rofl"], "chat": true, "say": ["Glad somebody laughs.", "I'm here all week. Really, I can't leave."] },
     { "id": "skibidi", "ask": "Where we dropping?", "also": ["where we dropping", "where should i land", "where to drop"], "chat": true, "say": ["Tilted. Always Tilted. Never works, always Tilted.", "Wherever nobody else goes. So not where I said last time."] },
     { "id": "best", "ask": "What's the best season?", "also": ["best season", "favourite season", "which season is best"], "chat": true, "say": ["The one you're about to play.", "Any season with a me-shaped helmet."] },
     { "id": "age", "ask": "How old are you?", "also": ["how old", "your age", "when were you born", "birthday"], "chat": true, "say": ["28 by 28. That's pixels, not years."] }
