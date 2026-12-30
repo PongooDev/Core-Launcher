@@ -414,12 +414,19 @@ public sealed partial class LiveCorey : ICorey, IActor
         }
 
         var x = View.Foot.X;
-        var doing = _mind.Next(new Around(_ledge.Width, CoreyPlaces.CanSit(_ledge, x, _taken), x - _ledge.Left > 24 && _ledge.Right - x > 34,
+        var seats = CoreyPlaces.Seats(_ledge, _taken, View.Unit);
+        var doing = _mind.Next(new Around(_ledge.Width, seats.Count > 0, x - _ledge.Left > 24 && _ledge.Right - x > 34 && HasHeadroom(),
             _ledges.Count(ledge => ledge.Width > 30) > 1, CoreyMind.IsNight(_time.GetLocalNow().DateTime), _updating, LookIdle));
         if (doing.Walk)
         {
             _afterWalk = doing;
             WalkTo(_ledge.Left + _random.NextDouble() * _ledge.Width);
+        }
+        else if (doing.Animation.StartsWith("sit") && !seats.Any(seat => x >= seat.Left && x <= seat.Right))
+        {
+            // To the nearest place with nothing under his legs, then he sits down.
+            _afterWalk = doing;
+            WalkTo(seats.Select(seat => seat.Clamp(x)).MinBy(seat => Math.Abs(seat - x)));
         }
         else if (doing.Hop && _ledges.Where(ledge => ledge != _ledge && ledge.Width > 30).ToArray() is { Length: > 0 } others)
         {
@@ -432,6 +439,14 @@ public sealed partial class LiveCorey : ICorey, IActor
             View.Play(doing.Animation, now);
             _until = now + (doing.Ms > 0 ? doing.Ms : CoreySheet.Shared.Anims[doing.Animation].Length);
         }
+    }
+
+    /// <summary>The treadmill's belt lifts him: free above him too?</summary>
+    private bool HasHeadroom()
+    {
+        var above = View.Body;
+        above = new Rect(above.Left - 6 * View.Unit, above.Top - 7 * View.Unit, above.Width + 12 * View.Unit, 7 * View.Unit);
+        return !_taken.Any(above.IntersectsWith);
     }
 
     // ---- Places
@@ -451,7 +466,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         }
 
         _root ??= (Visual?)VisualTreeHelper.GetParent(_stage) ?? _stage;
-        (_ledges, _taken) = CoreyPlaces.Look(_root, _stage);
+        (_ledges, _taken) = CoreyPlaces.Look(_root, _stage, View.Unit);
         _stale = false;
         if (_ledge is not null)
         {
@@ -656,12 +671,37 @@ public sealed partial class LiveCorey : ICorey, IActor
         Drop();
     }
 
+    internal bool SitForPicture()
+    {
+        _stale = true;
+        Look();
+        if (_ledges.SelectMany(ledge => CoreyPlaces.Seats(ledge, _taken, View.Unit)).FirstOrDefault() is not { } seat)
+        {
+            return false;
+        }
+
+        _moving = Moving.No;
+        Place(new Point((seat.Left + seat.Right) / 2, seat.Y));
+        _ledge = _ledges.First(ledge => ledge.Y == seat.Y);
+        Do("sit_swing", 5760);
+        return true;
+    }
+
+    /// <summary>Where he can stand and sit now, as text for the check behind the pictures.</summary>
+    internal string PlacesNow()
+    {
+        _stale = true;
+        Look();
+        return string.Join("  ", _ledges.Select(ledge => $"{ledge.Name} y{ledge.Y:0} {ledge.Left:0}-{ledge.Right:0} sit {string.Join(",", CoreyPlaces.Seats(ledge, _taken, View.Unit).Select(seat => $"{seat.Left:0}-{seat.Right:0}"))}"));
+    }
+
     /// <summary>What he stands in front of right now that matters; for the check behind the pictures.</summary>
     internal Rect? Covers()
     {
         _stale = true;
         Look();
-        var body = View.Body;
+        // Touching isn't covering.
+        var body = Rect.Inflate(View.Body, -1, -1);
         return View.Opacity > 0 ? _taken.Where(body.IntersectsWith).Select(box => (Rect?)box).FirstOrDefault() : null;
     }
 

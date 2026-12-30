@@ -31,6 +31,9 @@ public sealed class CoreyClock
 
     public bool Ticking => _timer.IsEnabled;
 
+    /// <summary>How often it woke up, for the cost check.</summary>
+    internal int Updates { get; private set; }
+
     public bool Running
     {
         get;
@@ -72,6 +75,7 @@ public sealed class CoreyClock
         }
 
         _updating = true;
+        ++Updates;
         _timer.Stop();
         try
         {

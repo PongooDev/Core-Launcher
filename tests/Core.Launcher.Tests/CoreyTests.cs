@@ -163,12 +163,31 @@ public sealed class CoreyTests
     {
         var edge = new Ledge("bar", 500, 100, 700);
         Rect button = new(300, 450, 80, 30), below = new(100, 501, 600, 40), high = new(100, 300, 600, 100);
-        var free = CoreyPlaces.Free(edge, [button, below, high]);
-        Assert.Equal([(138d, 262d), (418d, 662d)], free.Select(part => (part.Left, part.Right)));
-        Assert.Empty(CoreyPlaces.Free(edge, [new Rect(0, 440, 900, 40)]));
-        Assert.Empty(CoreyPlaces.Free(new Ledge("small", 500, 0, 60), []));
-        Assert.False(CoreyPlaces.CanSit(free[0], 200, [button, below]));
-        Assert.True(CoreyPlaces.CanSit(free[0], 200, [button]));
+        var free = CoreyPlaces.Free(edge, [button, below, high], 3);
+        Assert.Equal([(139d, 261d), (419d, 661d)], free.Select(part => (part.Left, part.Right)));
+        Assert.Empty(CoreyPlaces.Free(edge, [new Rect(0, 440, 900, 40)], 3));
+        Assert.Empty(CoreyPlaces.Free(new Ledge("small", 500, 0, 60), [], 3));
+        Assert.Empty(CoreyPlaces.Seats(free[0], [button, below], 3));
+        Assert.Equal(free[0], Assert.Single(CoreyPlaces.Seats(free[0], [button], 3)));
+        // A label under a part of the edge: he sits beside it.
+        Assert.Equal([(139d, 159d), (241d, 261d)], CoreyPlaces.Seats(free[0], [new Rect(180, 510, 40, 14)], 3).Select(part => (part.Left, part.Right)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(1.75)]
+    [InlineData(2)]
+    [InlineData(2.25)]
+    public void AtEveryScreenScaleHisPixelsAreWholeAndHisRoomIsWideEnough(double scale)
+    {
+        var unit = SpriteView.UnitFor(3, scale);
+        Assert.Equal(Math.Round(unit * scale), unit * scale, 9);
+        Assert.InRange(unit, 2.6, 3.4);
+        var ledge = CoreyPlaces.Free(new Ledge("bar", 500, 100, 400), [], unit)[0];
+        // His box, from 11 of his pixels left of his feet to 13 right of them, stays on the edge.
+        Assert.True(ledge.Left - 11 * unit >= 100 && ledge.Right + 13 * unit <= 400.001);
     }
 
     [Fact]

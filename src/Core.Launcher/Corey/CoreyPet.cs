@@ -81,7 +81,9 @@ public sealed class CoreyPet : IActor
             return View.Visibility == Visibility.Visible ? Do("llama_idle", now, sees.Animate) : double.PositiveInfinity;
         }
 
-        var moved = _edge is null || _edge.Element != edge.Element || _edge.Name != edge.Name;
+        var moved = _edge is null || _edge.Element != edge.Element || _edge.Name != edge.Name
+            // The next free part of the same edge: something is in between, so it jumps.
+            || View.Foot.X < edge.Left - Far || View.Foot.X > edge.Right + Far;
         var shown = View.Visibility == Visibility.Visible;
         if (Place(edge.Left, edge.Right, sees.X, shown && !moved ? View.Foot.X : null) is not { } x)
         {

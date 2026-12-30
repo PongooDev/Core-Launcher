@@ -119,6 +119,47 @@ public sealed class ExtrasTests
         Assert.Null(await BackendStats.ReadAsync(down, backend, "t", "a", cancellation));
     }
 
+    [Fact]
+    public async Task WhoAsksForStatsDuringAReadWaitsForIt()
+    {
+        using var folder = new TempFolder();
+        await using var host = new LauncherHost(new LauncherPaths(folder.Combine("Launcher")));
+        var settings = SettingsStore.Clone(host.Settings);
+        settings.PlayerName = "Somebody";
+        (settings.Backend.UseRemote, settings.Backend.Remote.Address) = (true, "127.0.0.1:5711");
+        host.SaveSettings(settings);
+
+        var gate = new TaskCompletionSource();
+        var reads = 0;
+        using var http = new HttpClient(new Slow(gate.Task, request =>
+        {
+            reads += request.Method == HttpMethod.Get ? 1 : 0;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.Method == HttpMethod.Post
+                    ? """{"access_token":"made-up","expires_in":28800,"account_id":"0123456789abcdef0123456789abcdef"}"""
+                    : """[{"name":"br_kills_pc_m0_p2","value":2}]"""),
+            };
+        }));
+        var stats = new StatsViewModel(host, http);
+        var first = stats.RefreshAsync(again: true);
+        var second = stats.RefreshAsync(again: true);
+        Assert.False(second.IsCompleted);
+        gate.SetResult();
+        await second;
+        Assert.Equal((new PlayerStats(0, 2, 0), 1, true), (stats.Stats, reads, first.IsCompleted));
+    }
+
+    /// <summary>Answers from this process, once the gate opens.</summary>
+    private sealed class Slow(Task gate, Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await gate;
+            return respond(request);
+        }
+    }
+
     private sealed class Answer(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(respond(request));
