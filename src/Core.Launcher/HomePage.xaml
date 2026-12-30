@@ -82,7 +82,7 @@
         </Grid.RowDefinitions>
 
         <!-- Right: how things are, and what happened last. One sheet, not two cards. -->
-        <Border Style="{StaticResource Panel}" Width="248" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,50,0,14" Padding="10,14,10,12">
+        <Border Style="{StaticResource Panel}" local:Spot.Whole="True" Width="248" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,50,0,14" Padding="10,14,10,12">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="8,0,8,10">
                     <DockPanel>

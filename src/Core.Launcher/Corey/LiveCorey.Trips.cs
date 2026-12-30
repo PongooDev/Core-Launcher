@@ -117,7 +117,7 @@ public sealed partial class LiveCorey
             foreach (var ledge in _ledges.OrderBy(ledge => (new Point(ledge.Clamp(View.Foot.X), ledge.Y) - View.Foot).Length))
             {
                 var foot = new Point(ledge.Clamp(View.Foot.X), ledge.Y);
-                if (ledge != _ledge && Flights.Bus(ledge, foot.X, View.Unit, Stage, _taken) is not null)
+                if (ledge != _ledge && Flights.Bus(ledge, foot.X, View.Unit, Stage, _flown) is not null)
                 {
                     _loadShown = false;
                     GoTo(foot);
@@ -179,7 +179,7 @@ public sealed partial class LiveCorey
 
         _stale = true;
         Look();
-        if (_ledge is null || Flights.Bus(_ledge, View.Foot.X, View.Unit, new Size(_stage.ActualWidth, _stage.ActualHeight), _taken) is not { } way)
+        if (_ledge is null || Flights.Bus(_ledge, View.Foot.X, View.Unit, new Size(_stage.ActualWidth, _stage.ActualHeight), _flown) is not { } way)
         {
             return false;
         }
@@ -206,7 +206,7 @@ public sealed partial class LiveCorey
         CloseBubble();
         foreach (var ledge in _ledges.OrderBy(ledge => Math.Abs(ledge.Y - _stop.Y) + Math.Abs(ledge.Clamp(_stop.X) - _stop.X)))
         {
-            if (Flights.Bus(ledge, ledge.Clamp(_stop.X), View.Unit, Stage, _taken) is { } way)
+            if (Flights.Bus(ledge, ledge.Clamp(_stop.X), View.Unit, Stage, _flown) is { } way)
             {
                 (_way, _trip, _tripSince, _boardedFrom, _aboard) = (way, Trip.Waits, Now, ledge, true);
                 _bus.Mirror = way.Left;
@@ -232,7 +232,7 @@ public sealed partial class LiveCorey
         {
             Look();
             var edge = _boardedFrom is { } from ? _ledges.FirstOrDefault(ledge => ledge.Element == from.Element && ledge.Name == from.Name && Math.Abs(ledge.Y - from.Y) < 2) : null;
-            if (edge is null || !Flights.IsFree(new Way(_way.In.To, _way.In.To), half, tall, _taken) || !Flights.IsFree(_way.Out, half, tall, _taken))
+            if (edge is null || !Flights.IsFree(new Way(_way.In.To, _way.In.To), half, tall, _flown) || !Flights.IsFree(_way.Out, half, tall, _flown))
             {
                 WaitElsewhere();
                 return now;
@@ -429,7 +429,7 @@ public sealed partial class LiveCorey
         _arrived = true;
         // The wing is wider than he is: beside a text there is room for him but not for it, so other places on the edge count too.
         var feet = Enumerable.Range(0, 9).Select(part => foot with { X = ledge.Left + ledge.Width * part / 8 }).OrderBy(other => Math.Abs(other.X - foot.X)).Prepend(foot);
-        if (feet.Select(at => Flights.Glide(at, View.Unit, new Size(_stage.ActualWidth, _stage.ActualHeight), _taken, _random)).FirstOrDefault(found => found is not null) is not { } way)
+        if (feet.Select(at => Flights.Glide(at, View.Unit, new Size(_stage.ActualWidth, _stage.ActualHeight), _flown, _random)).FirstOrDefault(found => found is not null) is not { } way)
         {
             return false;
         }
@@ -577,7 +577,7 @@ public sealed partial class LiveCorey
     internal Rect BusBox => new(_bus.Foot.X - Flights.BusHalf * View.Unit, _bus.Foot.Y - Flights.BusTall * View.Unit, Flights.BusHalf * 2 * View.Unit, Flights.BusTall * View.Unit);
 
     /// <summary>After <see cref="Covers"/>.</summary>
-    internal bool CoversWithBus() => _taken.Any(Rect.Inflate(BusBox, -1, -1).IntersectsWith);
+    internal bool CoversWithBus() => _flown.Any(Rect.Inflate(BusBox, -1, -1).IntersectsWith);
 
     internal bool BusIsHere => _bus.Visibility == Visibility.Visible;
 

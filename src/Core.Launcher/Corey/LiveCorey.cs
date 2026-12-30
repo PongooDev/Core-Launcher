@@ -33,7 +33,7 @@ public sealed partial class LiveCorey : ICorey, IActor
     private Visual? _root;
 
     private List<Ledge> _ledges = [];
-    private List<Rect> _taken = [];
+    private List<Rect> _taken = [], _flown = [];
     private Ledge? _ledge;
     private bool _stale = true;
     private double _lookedAt = double.NegativeInfinity;
@@ -551,7 +551,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         }
 
         _root ??= (Visual?)VisualTreeHelper.GetParent(_stage) ?? _stage;
-        (_ledges, _taken) = CoreyPlaces.Look(_root, _stage, View.Unit);
+        (_ledges, _taken, _flown) = CoreyPlaces.Look(_root, _stage, View.Unit);
         _stale = false;
         if (_ledge is not null)
         {

@@ -15,6 +15,13 @@ public static class Spot
 
     public static readonly DependencyProperty TourProperty = DependencyProperty.RegisterAttached("Tour", typeof(string), typeof(Spot));
 
+    /// <summary>All of it counts as something, not only the words on it: nothing flies over a part of it that looks empty.</summary>
+    public static readonly DependencyProperty WholeProperty = DependencyProperty.RegisterAttached("Whole", typeof(bool), typeof(Spot));
+
+    public static bool GetWhole(DependencyObject element) => (bool)element.GetValue(WholeProperty);
+
+    public static void SetWhole(DependencyObject element, bool value) => element.SetValue(WholeProperty, value);
+
     public static string? GetName(DependencyObject element) => (string?)element.GetValue(NameProperty);
 
     public static void SetName(DependencyObject element, string? value) => element.SetValue(NameProperty, value);

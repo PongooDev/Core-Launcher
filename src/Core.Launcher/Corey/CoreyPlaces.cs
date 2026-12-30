@@ -27,12 +27,14 @@ public static class CoreyPlaces
     /// <summary>The menu's width: the floor starts beside it.</summary>
     private const double Menu = 184;
 
-    public static (List<Ledge> Ledges, List<Rect> Taken) Look(Visual root, FrameworkElement stage, double unit)
+    /// <returns>Taken: what he may not stand in front of. Flown: the same and every <c>Spot.Whole</c>, for what comes through the air.</returns>
+    public static (List<Ledge> Ledges, List<Rect> Taken, List<Rect> Flown) Look(Visual root, FrameworkElement stage, double unit)
     {
         var spots = new List<FrameworkElement>();
         var taken = new List<Rect>();
+        var whole = new List<Rect>();
         var controls = new List<FrameworkElement>();
-        Walk(root, stage, new Rect(0, 0, stage.ActualWidth, stage.ActualHeight), spots, taken, controls);
+        Walk(root, stage, new Rect(0, 0, stage.ActualWidth, stage.ActualHeight), spots, taken, whole, controls);
         var ledges = new List<Ledge>();
         foreach (var spot in spots)
         {
@@ -59,7 +61,7 @@ public static class CoreyPlaces
             ledges.AddRange(Free(new Ledge(Floor, stage.ActualHeight, Menu + 8, stage.ActualWidth - 8), taken, unit));
         }
 
-        return (ledges, taken);
+        return (ledges, taken, [.. taken, .. whole]);
     }
 
     /// <summary>The marked part of an element's top edge now, or null when it is scrolled away, off the stage or an empty list, which has no edge to see.</summary>
@@ -132,7 +134,7 @@ public static class CoreyPlaces
             return aside * 1.5 + (down >= -10 ? down : -down * 3);
         }).FirstOrDefault();
 
-    private static void Walk(DependencyObject parent, FrameworkElement stage, Rect seen, List<FrameworkElement> spots, List<Rect> taken, List<FrameworkElement> controls)
+    private static void Walk(DependencyObject parent, FrameworkElement stage, Rect seen, List<FrameworkElement> spots, List<Rect> taken, List<Rect> flown, List<FrameworkElement> controls)
     {
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); ++index)
         {
@@ -147,6 +149,11 @@ public static class CoreyPlaces
                 if (Spot.GetName(element) is { Length: > 0 })
                 {
                     spots.Add(element);
+                }
+
+                if (Spot.GetWhole(element) && Box(element, stage) is { } all)
+                {
+                    flown.Add(all);
                 }
 
                 // A card he may use the edge of: what is written on it counts, not the whole of it.
@@ -169,7 +176,7 @@ public static class CoreyPlaces
             var part = child is ScrollViewer scroller && Box(scroller, stage) is { } view ? Rect.Intersect(seen, view) : seen;
             if (!part.IsEmpty)
             {
-                Walk(child, stage, part, spots, taken, controls);
+                Walk(child, stage, part, spots, taken, flown, controls);
             }
         }
     }

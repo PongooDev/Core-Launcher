@@ -55,7 +55,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Style="{StaticResource Card}" Width="{x:Static local:JumpBackIn.CardWidth}" Height="128" Margin="0,0,12,0" local:Spot.Name="home.card"
+                        <Button Style="{StaticResource Card}" Width="{x:Static local:JumpBackIn.CardWidth}" Height="128" Margin="0,0,12,0" local:Spot.Name="home.card" local:Spot.Whole="True"
                                 Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=local:JumpBackIn}}" CommandParameter="{Binding}"
                                 AutomationProperties.Name="{Binding Says}" />
                     </DataTemplate>

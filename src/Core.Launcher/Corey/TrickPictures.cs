@@ -38,6 +38,15 @@ public static class TrickPictures
             Check(corey.IsAway, "he stays away during the game");
             Back();
 
+            // The whole flight, look by look: over no text, no button, no card and not over the box of states.
+            Load(true);
+            Fly("comes", 90);
+            Check(corey.IsWaiting, $"the bus came{suffix}");
+            Load(false, playing: true);
+            Fly("goes", 60);
+            Check(corey.IsAway, "and went");
+            Back();
+
             Load(true);
             Strip($"trick-load{suffix}", 12, 330);
             var updates = corey.Clock.Updates;
@@ -63,7 +72,7 @@ public static class TrickPictures
             }
 
             corey.Clock.Skip(6000);
-            Check(corey.IsWaiting, $"back on Home he is in the bus again: {corey.View.Animation} at {corey.View.Foot}");
+            Check(corey.IsWaiting, $"back on Home he is in the bus again{suffix}: loading {parts.Activity.GameLoading}, {corey.View.Animation} at {corey.View.Foot}");
             Load(false, playing: true);
             corey.Tell(CoreyNews.StreakGrew, "4");
             Strip($"trick-bus{suffix}", 12, 250);
@@ -72,7 +81,7 @@ public static class TrickPictures
             parts.Activity.SetFocused(false);
             Check(!corey.Clock.Ticking, "nothing runs during the game");
             parts.Activity.SetFocused(true);
-            parts.Activity.SetGameRunning(false);
+            Load(false);
             Strip($"trick-glide{suffix}", 24, 180);
             corey.Clock.Skip(3000);
             Check(!corey.IsAway && corey.Covers() is null, "back on his place");
@@ -124,18 +133,27 @@ public static class TrickPictures
 
             void Load(bool on, bool playing = false)
             {
-                Check(on || parts.Activity.GameLoading, "something else ended the loading");
+                model.Windows.Pretend(on, playing);
                 parts.Activity.SetGame(on, playing);
                 model.GameLoading = model.Busy = on;
                 model.PlayStep = on ? "Starting the game" : "";
                 model.Status = on ? GameWindows.LoadingText : playing ? "Playing as Player" : "Ready to play";
             }
 
+            void Fly(string what, int looks)
+            {
+                for (var look = 0; look < looks; ++look)
+                {
+                    corey.Clock.Skip(50);
+                    Check(!corey.BusIsHere || !corey.CoversWithBus(), $"the bus {what} over something{suffix}: {corey.BusBox}");
+                }
+            }
+
             void Back()
             {
                 parts.Activity.SetFocused(false);
                 parts.Activity.SetFocused(true);
-                parts.Activity.SetGame(false, false);
+                Load(false);
                 corey.Clock.Skip(5000);
                 Check(!corey.IsAway, "he comes back");
                 corey.StandForPicture();

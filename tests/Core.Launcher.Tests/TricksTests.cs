@@ -33,7 +33,8 @@ public sealed class TricksTests
             var (come, go, left) = way.Value;
             Assert.True(Flights.IsFree(come, 78, 162, Home) && Flights.IsFree(go, 78, 162, Home));
             Assert.Equal(come.To, go.From);
-            // It never turns round, straight down is neither way, and he gets on somewhere on his own edge.
+            // It never turns round, and he gets on somewhere on his own edge. Straight down is right too: whether anything is
+            // covered is asked above, for every step (and in TrickPictures on the real page, with the cards and the box of states whole).
             Assert.True(left ? come.From.X >= come.To.X && go.To.X <= go.From.X : come.From.X <= come.To.X && go.To.X >= go.From.X);
             Assert.InRange(come.To.X + (left ? 1 : -1) * 36, Bar.Left, Bar.Right);
         }
