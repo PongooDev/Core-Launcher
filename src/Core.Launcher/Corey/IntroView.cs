@@ -44,9 +44,9 @@ internal sealed class IntroView : Grid
         _flash = new Image { Source = Picture("intro-flash.png"), Stretch = Stretch.Fill, IsHitTestVisible = false };
         _weather = new Painter(PaintWeather);
 
-        var discord = new Button { Content = "discord.gg/coreuni", HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0), FontSize = 14 };
-        discord.SetResourceReference(StyleProperty, "GhostButton");
-        discord.SetResourceReference(Control.ForegroundProperty, "LinkBrush");
+        var link = new StackPanel { Orientation = Orientation.Horizontal, Children = { new PixelIcon { Kind = "Discord", Margin = new Thickness(0, 0, 9, 0) }, new TextBlock { Text = "discord.gg/coreuni" } } };
+        var discord = new Button { Content = link, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0), FontSize = 14 };
+        System.Windows.Automation.AutomationProperties.SetName(discord, "Join the Core Discord");
         discord.ToolTip = "Join the Core Discord";
         discord.Click += (_, _) => openDiscord();
         var title = new TextBlock { Text = "Welcome to Core", FontSize = 52, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };

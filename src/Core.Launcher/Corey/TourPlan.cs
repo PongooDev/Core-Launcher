@@ -24,7 +24,7 @@ public static class TourPlan
         new("play", ["backend", "play"], "Then press Play. \"Play on\" is where: your own backend or a friend's."),
         new("servers", ["servers", "status"], "Servers is for hosting matches. The box on Home shows what is running."),
         new("admin", ["admin"], "The admin panel has the bots, events, item shop and more."),
-        new("corey", ["corey", "music"], "Stuck? Ask me here. Click me for a party, and play every day for new outfits. The note turns the music off, Settings turns me off."),
+        new("corey", ["corey", "music"], "Stuck? Ask me here. Click me for a party. Play every day and I get new outfits. The note switches the music, Settings switches me."),
     ];
 
     /// <summary>

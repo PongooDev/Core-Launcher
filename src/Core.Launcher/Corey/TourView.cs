@@ -176,7 +176,8 @@ internal sealed class TourView : Canvas
     private static TourPlace Asking(Rect spot, Size card)
     {
         var feet = new Point(spot.Left + spot.Width / 2, spot.Top);
-        return new(feet, new Point(feet.X - 46 - card.Width, feet.Y - card.Height - 16));
+        // Over his head: beside him is the build's name.
+        return new(feet, new Point(feet.X - card.Width / 2, feet.Y - TourPlan.Headroom + 18 - card.Height));
     }
 
     private static TourPlace Middle(Size card, Size window)

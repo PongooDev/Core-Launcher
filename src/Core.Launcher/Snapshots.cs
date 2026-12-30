@@ -153,6 +153,8 @@ public static class Snapshots
             look.Change(settings => (settings.Animations, settings.IntroSeen, settings.TourSeen) = (true, false, false));
             Settle(content, width, height);
             welcome.Flow.Open();
+            // Its clock stands still, so each picture shows its own moment.
+            window.Parts.Activity.SetMinimized(true);
             foreach (var ms in new[] { 300, 880, 1500, 1720, 1850, 2400, 3000, 3300, 3700, 4600, 5400, 6500, 7850 })
             {
                 welcome.Intro!.Show(ms);
@@ -161,7 +163,10 @@ public static class Snapshots
             }
 
             welcome.Flow.IntroOver();
+            window.Parts.Activity.SetMinimized(false);
             look.Change(settings => settings.Animations = false);
+            // Its own look for a quiet moment comes first: nothing runs here, so that finds none.
+            Settle(content, width, height);
             welcome.Flow.Quiet();
             Settle(content, width, height);
             Save(content, Path.Combine(folder, $"tour-0{suffix}.png"), width, height);

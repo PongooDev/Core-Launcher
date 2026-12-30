@@ -55,7 +55,12 @@ public sealed class Welcome
                 _tour?.OnKey(e);
             }
         };
-        window.Closed += (_, _) => Flow.Skip();
+        window.Closed += (_, _) =>
+        {
+            // Nothing that waited may open on a closed window.
+            _afterIntro.Clear();
+            Flow.Skip();
+        };
     }
 
     /// <summary>Runs now, or when the intro is over: the first start's Windows prompts wait for it.</summary>
