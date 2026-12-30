@@ -1,0 +1,18 @@
+<UserControl x:Class="Core.Launcher.NewsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Visibility="Collapsed" MaxWidth="380">
+    <Border Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="18,14,18,16">
+        <StackPanel>
+            <TextBlock x:Name="Heading" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8" />
+            <ItemsControl x:Name="Lines" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,6" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="OK" MinWidth="76" HorizontalAlignment="Right" Margin="0,6,0,0" Click="OnClose" />
+        </StackPanel>
+    </Border>
+</UserControl>

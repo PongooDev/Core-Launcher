@@ -29,7 +29,7 @@ public static class Snapshots
         (LauncherPage.Settings, "settings"),
     ];
 
-    private static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 1060, 595)];
+    internal static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 1060, 595)];
 
     /// <param name="logFilter">What the Logs page's filter box holds while it is drawn, so the filter can be reviewed too.</param>
     /// <param name="hostingPreview">Also draw Servers as it looks hosting, from sample readings (nothing starts).</param>
@@ -111,6 +111,8 @@ public static class Snapshots
         WriteSheets(model, content, folder);
         WriteDialogs(model, folder);
 
+        WriteExtras(model, folder);
+
         // After the truthful renders, so the normal set never shows sample servers; nothing here starts. 
         if (hostingPreview)
         {
@@ -137,6 +139,43 @@ public static class Snapshots
             Settle(content, 1060, 595);
             Save(content, Path.Combine(folder, "profile-moving-small.png"), 1060, 595);
         }
+    }
+
+    /// <summary>Send logs, invite, what's new and stats: what they show, from sample data.</summary>
+    private static void WriteExtras(MainViewModel model, string folder)
+    {
+        void Draw(FrameworkElement view, string name, double width)
+        {
+            var back = new Border { Background = Application.Current.Resources["BackgroundBrush"] as Brush, Child = view };
+            // A window gives its text this colour; these are drawn without one.
+            System.Windows.Documents.TextElement.SetForeground(back, Application.Current.Resources["TextBrush"] as Brush);
+            back.Measure(new Size(width, double.PositiveInfinity));
+            var height = Math.Ceiling(back.DesiredSize.Height);
+            Settle(back, width, height);
+            Save(back, Path.Combine(folder, name), width, height);
+        }
+
+        void Prompt(Invite invite, bool friends, string name)
+        {
+            var prompt = new InvitePrompt(invite, friends, () => { });
+            var view = (FrameworkElement)prompt.Content;
+            prompt.Content = null;
+            Draw(view, name, 560);
+        }
+
+        var state = new RemoteAdminState(false, false, "", [], true, []) { Port = 5595, PublicAddress = "203.0.113.7", Networks = ["192.168.1.20"] };
+        Prompt(Invite.Own("Fortnite 14.60", state), false, "invite.png");
+        Prompt(Invite.Own("Fortnite 14.60", state with { RemoteAccess = false, PublicAddress = "" }), false, "invite-off.png");
+        Prompt(Invite.Friends("Fortnite 14.60", "203.0.113.7"), true, "invite-friends.png");
+
+        var news = new NewsPanel { Margin = new Thickness(16) };
+        news.Show(News.Parse(News.Read())[0]);
+        Draw(news, "news.png", 420);
+
+        model.Stats.Stats = new PlayerStats(12, 1348, 203);
+        Draw(new StatsCard { DataContext = model.Stats, Margin = new Thickness(16) }, "stats.png", 260);
+        model.Stats.Stats = null;
+        Draw(new StatsCard { DataContext = model.Stats, Margin = new Thickness(16) }, "stats-none.png", 260);
     }
 
     /// <summary>Corey moving, as strips of pictures in order (one per moment), to check how his animations read.</summary>
@@ -422,7 +461,7 @@ public static class Snapshots
     }
 
     /// <summary>Lays the page out at one size and lets its bindings and templates run before it is drawn.</summary>
-    private static void Settle(FrameworkElement content, double width, double height)
+    internal static void Settle(FrameworkElement content, double width, double height)
     {
         content.Measure(new Size(width, height));
         content.Arrange(new Rect(0, 0, width, height));
@@ -443,7 +482,7 @@ public static class Snapshots
         timer.Stop();
     }
 
-    private static void Save(FrameworkElement content, string path, double width, double height)
+    internal static void Save(FrameworkElement content, string path, double width, double height)
     {
         var bitmap = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(content);

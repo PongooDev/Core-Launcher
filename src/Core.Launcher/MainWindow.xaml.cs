@@ -30,6 +30,7 @@ public partial class MainWindow : Window
         Music.Attach(Parts.Music);
         AskCorey.Attach(Parts);
         Parts.Corey.Attach(CoreyStage, Parts, model);
+        Parts.Welcome.Attach(this, Root, CoreyStage);
         Activated += (_, _) => Parts.Activity.SetFocused(true);
         Deactivated += (_, _) => Parts.Activity.SetFocused(false);
         ApplyWindowSize(model.Host.Settings);
@@ -53,6 +54,8 @@ public partial class MainWindow : Window
         model.Profile.ConfirmReplace = (question, message) => ReplaceProfilePrompt.Ask(this, question, message);
         model.AskUnsaved = () => UnsavedChangesPrompt.Ask(this);
         Loaded += OnLoaded;
+        Loaded += (_, _) => News.ShowUnseen(Parts.Look, model.Host.Updater.Current);
+        Parts.Activity.GameEnded += () => _ = model.Stats.RefreshAsync(again: true);
     }
 
     /// <summary>Background, music, Corey and the rest around the pages.</summary>
@@ -102,10 +105,13 @@ public partial class MainWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        _model.PromptLocalHttps = ShowLocalHttpsPromptAsync;
-        _model.TryPromptLocalHttps();
-        _model.PromptFirewall = ShowFirewallPromptAsync;
-        _model.TryPromptFirewall();
+        Parts.Welcome.AfterIntro(() =>
+        {
+            _model.PromptLocalHttps = ShowLocalHttpsPromptAsync;
+            _model.TryPromptLocalHttps();
+            _model.PromptFirewall = ShowFirewallPromptAsync;
+            _model.TryPromptFirewall();
+        });
     }
 
     /// <summary>

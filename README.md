@@ -443,6 +443,16 @@ The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`
 
 **Wrap lines** breaks long lines instead of scrolling sideways, and the choice is kept for the next launch. When you scroll up from the end, **Jump to newest** appears at the bottom of the pane to go back to the newest lines.
 
+**Send logs** packs the newest logs into a zip in your Downloads folder, shows it in Explorer and opens the bug report page. It uploads nothing: drag the file into your report. Addresses, Windows user and PC names, e-mails, passwords, tokens, keys and account ids are taken out first (`LogRedactor`), and of the client's and the redirect's logs only the known kinds of lines go in (`LogBundle`). Another player's name can stay in a line that doesn't mark it as one, so look through the zip if that matters to you.
+
+## Invite a friend, your stats, what's new
+
+**Invite a friend** shows a message with the launcher's download page, your backend's address and your build, ready to copy. Your address is in it: only send it to friends. The launcher asks your own backend for the addresses and never an outside service, so for friends outside your network the public address must be set in the admin panel, under Friends.
+
+**Your stats** are your wins, eliminations and matches on the backend you play on, from the game's own stats route.
+
+What's new shows once after an update: up to three lines from `src/Core.Launcher/Assets/News.txt`, under the release's version. A release without lines there shows nothing.
+
 ## For developers
 
 - In setup, **Advanced** (or later, Settings) points the launcher at your own Core-Backend checkout and your own DLL folder, such as `CoreV2\x64\Release`. Local DLLs are copied (with their `.pdb`) before each start, so you can rebuild Core V2 while servers run, and restarts pick up the new build.

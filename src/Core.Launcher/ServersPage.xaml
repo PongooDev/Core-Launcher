@@ -112,6 +112,12 @@
                             <TextBlock Text="Restart all" />
                         </StackPanel>
                     </Button>
+                    <Button DockPanel.Dock="Right" Margin="0,0,6,0" ToolTip="Copies what a friend needs to join you" Command="{Binding InviteFriendCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <local:PixelIcon Kind="Friend" Margin="0,0,8,0" />
+                            <TextBlock Text="Invite a friend" />
+                        </StackPanel>
+                    </Button>
                     <Button DockPanel.Dock="Right" Margin="0,0,6,0" Command="{Binding CopyPortsCommand}" Visibility="{Binding HasAnyPorts, Converter={StaticResource Visible}}"
                             ToolTip="Copy the game's UDP ports, to forward on your router">
                         <StackPanel Orientation="Horizontal">
@@ -122,7 +128,7 @@
                 </DockPanel>
 
                 <!-- What to host. Its top edge, between the summary and the buttons, is Corey's. -->
-                <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,14,4,16" local:Spot.Name="servers.kinds" local:Spot.Room="0.45,0.66">
+                <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,14,4,16" local:Spot.Name="servers.kinds" local:Spot.Room="0.36,0.56">
                     <StackPanel>
                     <UniformGrid Rows="1">
                         <StackPanel Style="{StaticResource Kind}" ToolTip="How many servers host Save the World. Each one is a whole game process, so more use more memory.">

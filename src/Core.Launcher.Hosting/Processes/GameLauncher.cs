@@ -302,9 +302,10 @@ public sealed class RunningGame : IServerInstance
         if (_logProblem is null && loadedAt != 0 && Environment.TickCount64 - loadedAt >= _logTimeout.TotalMilliseconds)
         {
             var problem = CoreLogFiles.NotWritten(Path.GetDirectoryName(log.FilePath)!);
-            _logProblem = problem;
             _log.Write($"{_start.Label}: {problem} (processor time so far: {ProcessorTime.TotalSeconds:0} s)");
             _start.Output.Write($"(launcher) {problem}");
+            // Last: whoever sees it finds the lines in the logs.
+            _logProblem = problem;
         }
 
         return false;

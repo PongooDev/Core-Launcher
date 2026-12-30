@@ -12,7 +12,15 @@ public sealed record RemoteAdminRole(string Id, string Name);
 /// <param name="HasPassword">The password a host gives out has been set; the backend never says what it is.</param>
 /// <param name="RemoteAccess">Off, the backend drops every other device before the panel's sign-in.</param>
 /// <param name="Addresses">This PC's on its networks and, when the host set one, the internet's.</param>
-public sealed record RemoteAdminState(bool On, bool HasPassword, string Role, IReadOnlyList<RemoteAdminRole> Roles, bool RemoteAccess, IReadOnlyList<string> Addresses);
+public sealed record RemoteAdminState(bool On, bool HasPassword, string Role, IReadOnlyList<RemoteAdminRole> Roles, bool RemoteAccess, IReadOnlyList<string> Addresses)
+{
+    /// <summary>The backend's port, and its hosts without it: the internet's (empty when the host set none) and this PC's on its networks.</summary>
+    public int Port { get; init; }
+
+    public string PublicAddress { get; init; } = "";
+
+    public IReadOnlyList<string> Networks { get; init; } = [];
+}
 
 public sealed class RemoteAdminException(string message) : Exception(message);
 
@@ -91,15 +99,21 @@ public static class BackendRemoteAdmin
             using var document = JsonDocument.Parse(body);
             var root = document.RootElement;
             var port = root.GetProperty("port").GetInt32();
-            var hosts = root.GetProperty("lanAddresses").EnumerateArray().Select(address => address.GetString() ?? "")
-                .Append(root.GetProperty("publicAddress").GetString() ?? "").Where(address => address.Length > 0);
+            var networks = root.GetProperty("lanAddresses").EnumerateArray().Select(address => address.GetString() ?? "").Where(address => address.Length > 0).ToList();
+            var publicAddress = root.GetProperty("publicAddress").GetString() ?? "";
+            var hosts = networks.Append(publicAddress).Where(address => address.Length > 0);
             return new RemoteAdminState(
                 root.GetProperty("on").GetBoolean(),
                 root.GetProperty("hasPassword").GetBoolean(),
                 root.GetProperty("role").GetString() ?? "",
                 root.GetProperty("roles").EnumerateArray().Select(role => new RemoteAdminRole(role.GetProperty("id").GetString()!, role.GetProperty("name").GetString()!)).ToList(),
                 root.GetProperty("remoteAccess").GetBoolean(),
-                hosts.Distinct(StringComparer.OrdinalIgnoreCase).Select(host => new BackendEndpoint(host, port).Authority + "/admin").ToList());
+                hosts.Distinct(StringComparer.OrdinalIgnoreCase).Select(host => new BackendEndpoint(host, port).Authority + "/admin").ToList())
+            {
+                Port = port,
+                PublicAddress = publicAddress,
+                Networks = networks,
+            };
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {

@@ -15,10 +15,10 @@
         <local:SettingRow Header="Background pictures" Hint="Off shows the theme's storm alone">
             <CheckBox x:Name="Pictures" Style="{StaticResource Switch}" Click="OnSwitch" />
         </local:SettingRow>
+        <ContentControl x:Name="ThemePlace" Focusable="False" />
         <local:SettingRow Header="Animations">
             <CheckBox x:Name="Animations" Style="{StaticResource Switch}" Click="OnSwitch" />
         </local:SettingRow>
-        <ContentControl x:Name="ThemePlace" Focusable="False" />
         <TextBlock Text="Music" Style="{StaticResource SectionTitle}" Margin="0,30,0,10" />
         <local:SettingRow Header="Play music" Hint="Fades out when a game starts">
             <CheckBox x:Name="Music" Style="{StaticResource Switch}" Click="OnSwitch" />
