@@ -148,7 +148,7 @@ public sealed partial class CoreyHelp : IHelp
 
         var lines = _state.NewestLogLines;
         // The line that came last counts most.
-        var found = _data.Troubles.Select(trouble => (trouble, At: LastMatch(lines, trouble.Find))).Where(hit => hit.At >= 0).MaxBy(hit => hit.At).trouble;
+        var found = _data.Troubles.Select(trouble => (trouble, At: LastMatch(lines, trouble.Find))).Where(hit => hit.At >= 0).OrderByDescending(hit => hit.At).FirstOrDefault().trouble;
         if (_state.Error.Length > 0)
         {
             var known = _data.Troubles.FirstOrDefault(trouble => Regex.IsMatch(_state.Error, trouble.Find, RegexOptions.IgnoreCase));
@@ -290,6 +290,7 @@ public sealed partial class CoreyHelp : IHelp
         "error" => _state.Error.Length > 0,
         "update" => _state.UpdateAvailable,
         "nostreak" => _state.StreakDays == 0,
+        _ when word.StartsWith("build>=", StringComparison.Ordinal) => _state.BuildVersion is { } build && build >= Version.Parse(word[7..]),
         _ when word.StartsWith("build<", StringComparison.Ordinal) => _state.BuildVersion is { } build && build < Version.Parse(word[6..]),
         _ => throw new FormatException($"answers.json: unknown condition {word}"),
     });

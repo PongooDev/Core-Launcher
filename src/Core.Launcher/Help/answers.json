@@ -247,7 +247,8 @@
     {
       "id": "bots", "ask": "How do I turn on bots?", "also": ["enable bots", "add bots", "how to get bots in my match", "play against bots", "player bots", "ai players", "no bots in my game", "remove bots", "turn off bots", "force player ais", "bot count"], "chip": 6, "host": true,
       "when": [
-        { "if": "build<11.0", "say": "On {build} it's Core's own bots, and they're off until you say so. Admin panel, Matchmaking, Player Bots & Server Rules: turn on Force player AIs and set Bot count above 0. Then Save Matchmaking Config. From the next match on you have company." }
+        { "if": "build<11.0", "say": "On {build} it's Core's own bots, and they're off until you say so. Admin panel, Matchmaking, Player Bots & Server Rules: turn on Force player AIs and set Bot count above 0. Then Save Matchmaking Config. From the next match on you have company." },
+        { "if": "build>=11.0", "say": "On {build} Epic's own bots are in Solo, Duos and Squads by themselves. Want them in every mode? Admin panel, Matchmaking, Player Bots & Server Rules, Force player AIs. Then Save Matchmaking Config." }
       ],
       "say": "From 11.00 Epic's own bots are in Solo, Duos and Squads by themselves. Want them in every mode? Admin panel, Matchmaking, Player Bots & Server Rules, Force player AIs. Up to 10.40 that switch turns on Core's bots, and Bot count has to be above 0.",
       "more": "Bots come with the next match, not the one you're in. Below 11.00, check that Bot count isn't 0. And a match with a custom key gets no bots unless you turn that rule off.",

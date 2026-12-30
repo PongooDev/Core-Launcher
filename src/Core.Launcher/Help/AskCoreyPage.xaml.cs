@@ -36,7 +36,7 @@ public partial class AskCoreyPage : UserControl
     public void Attach(LauncherParts parts)
     {
         _parts = parts;
-        Picks.ItemsSource = parts.Help.Suggestions;
+        Welcome();
         parts.Help.Opened += question =>
         {
             if (DataContext is MainViewModel model)
@@ -156,9 +156,9 @@ public partial class AskCoreyPage : UserControl
             Padding = new Thickness(14, 8, 14, 9),
             Margin = new Thickness(mine ? 66 : 0, 0, 0, 8),
             CornerRadius = new CornerRadius(8),
-            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalAlignment = mine ? HorizontalAlignment.Right : HorizontalAlignment.Left,
         };
-        bubble.SetResourceReference(Border.BackgroundProperty, mine ? "RaisedBrush" : "PanelBrush");
+        bubble.SetResourceReference(Border.BackgroundProperty, mine ? "AccentSoftBrush" : "PanelBrush");
         return bubble;
     }
 
