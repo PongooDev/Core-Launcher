@@ -107,6 +107,17 @@ public sealed class BackendSessions : IDisposable
     }
 
     /// <summary>
+    /// Whether anybody plays on any server the backend at <paramref name="backend"/> lists, whosever server it is; also
+    /// true until its listing was read. Never blocks, like <see cref="Players"/>.
+    /// </summary>
+    public bool AnyPlayers(BackendEndpoint backend) => Latest(backend) switch
+    {
+        { Sessions: { } sessions } => sessions.Any(session => session.Players is { Current: > 0 }),
+        { Unsupported: true } => false,
+        _ => true,
+    };
+
+    /// <summary>
     /// Whether the friend's backend at <paramref name="backend"/> lets this PC host for it, from the latest listing (a
     /// 403 refuses it); like <see cref="Check(BackendEndpoint, string, DateTimeOffset, IReadOnlyList{int})"/> it never
     /// blocks and reads the listing again in the background when that one is old.

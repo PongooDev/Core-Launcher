@@ -40,6 +40,9 @@ public static class BackendAuthClient
     public const string AuthRequirementsPath = "/core/api/auth-requirements";
     public const string OAuthTokenPath = "/account/api/oauth/token";
 
+    /// <summary>The launcher's version ("2.0.0") on every sign-in: a backend turns away a launcher that is too old for it.</summary>
+    public const string VersionHeaderName = "X-Core-Launcher-Version";
+
     /// <summary>
     /// Checks authentication requirements for a specific username (GET /core/api/status?username={username}).
     /// Returns null if the backend is offline or doesn't support requirement detection.
@@ -169,6 +172,8 @@ public static class BackendAuthClient
         // Standard client credentials for Fortnite / DedicatedServer
         var authBytes = Encoding.UTF8.GetBytes($"{LaunchArguments.DedicatedServerClientId}:{LaunchArguments.DedicatedServerClientSecret}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(authBytes));
+
+        request.Headers.TryAddWithoutValidation(VersionHeaderName, Components.LauncherUpdater.RunningVersion.ToString(3));
 
         // This PC's hashed machine id, for the host's hardware bans (Core-Backend #390); older backends ignore it.
         if ((hardwareId ?? HardwareId.Current) is { } machine)

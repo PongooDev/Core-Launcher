@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -55,6 +56,8 @@ public sealed partial class MainViewModel : ObservableObject
     private string? _firewallChecked;
     private string? _firewallOffered;
     private string? _announcedUpdate;
+    private bool _updating;
+    private volatile bool _occupied;
     private Action? _statusAction;
     private bool _refreshQueued;
     internal GameWindows Windows => _windows;
@@ -83,6 +86,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasActivity = Activity.Count > 0;
         host.Log.LineWritten += (_, line) => Application.Current?.Dispatcher.BeginInvoke(() => AddActivity(line));
         host.Changed += QueueRefresh;
+        host.Update.Occupied = () => _occupied;
         _windows.Appeared += Refresh;
         host.ClientFailed += problem => _clock?.Dispatcher.BeginInvoke(() => Fail(problem));
         _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
@@ -498,8 +502,12 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool CanCheckForUpdates { get; set; }
 
+    /// <summary>The menu's button about the launcher's own update, and all of it when pointed at.</summary>
     [ObservableProperty]
     public partial string UpdateText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string UpdateTip { get; set; } = "";
 
     [ObservableProperty]
     public partial bool HasUpdate { get; set; }
@@ -872,17 +880,24 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var update = _host.Updater.Available;
         HasUpdate = update is not null;
-        if (!Busy)
+        var own = _host.Update;
+        var updating = own.Stage is OwnUpdateStage.Updating or OwnUpdateStage.Restarting;
+        if (updating != _updating)
         {
-            UpdateText = update is null ? ""
-                : _host.Updater.Executable is null ? $"Core Launcher {update.Tag} is available on GitHub."
-                : $"Core Launcher {update.Tag} is available.";
+            _updating = updating;
+            Parts?.Corey.Tell(updating ? CoreyNews.Updating : CoreyNews.UpdateDone);
         }
 
-        if (update is not null && _announcedUpdate != update.Tag)
+        UpdateTip = update is null ? "" : own.ByItself ? own.Text : $"Core Launcher {update.Tag} is available on GitHub.";
+        UpdateText = own.ByItself ? own.ShortText : UpdateTip;
+        UpdateLauncherCommand.NotifyCanExecuteChanged();
+        // The page or a question the restart would close; asked only while there is something to put in.
+        _occupied = update is not null && (Settings?.HasUnsavedChanges == true || ComponentDispatcher.IsThreadModal || Profile.Busy || Islands.Loading);
+        var announce = update is null || own.Stage == OwnUpdateStage.None && own.ByItself ? null : UpdateTip;
+        if (announce is not null && _announcedUpdate != announce)
         {
-            _announcedUpdate = update.Tag;
-            Toast($"Core Launcher {update.Tag} is available", "AccentBrush");
+            _announcedUpdate = announce;
+            Toast(announce, own.Stage == OwnUpdateStage.Failed ? "BusyBrush" : "AccentBrush");
         }
     }
 
@@ -1869,7 +1884,11 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private static void OpenLink(string url) => Open(url);
 
-    [RelayCommand]
+    /// <summary>
+    /// The launcher updates itself (<see cref="OwnUpdate"/>); this is for the player who doesn't want to wait for the next
+    /// start after a failure. A copy that can't replace itself opens GitHub.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanUpdateLauncher))]
     private async Task UpdateLauncherAsync()
     {
         if (_host.Updater.Available is not { } release)
@@ -1877,59 +1896,27 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (_host.Updater.Executable is not { } executable)
+        if (_host.Updater.Executable is not { } executable || !_host.Update.ByItself)
         {
-            Open($"https://github.com/{LauncherUpdater.Repository}/releases/latest");
-            return;
-        }
-
-        if (_host.GamesRunning &&
-            !MessageDialog.Ask(Application.Current.MainWindow, "Update now?", "The launcher restarts, which stops the game and the servers.", "Update", "Not now", "Download"))
-        {
+            Open(CoreLinks.Releases);
             return;
         }
 
         // The update closes the launcher without asking again.
-        if (!LeaveSettings())
+        if (!LeaveSettings() || await _host.Update.NowAsync(CancellationToken.None))
         {
             return;
         }
 
-        Busy = true;
-        Parts?.Corey.Tell(CoreyNews.Updating);
-        try
+        Refresh();
+        if (_host.Update is { Stage: OwnUpdateStage.Failed, Problem: { } why })
         {
-            await _host.Updater.InstallAsync(release, new Progress<string>(status => UpdateText = $"Updating to {release.Tag}: {status}"), CancellationToken.None);
-            ((App)Application.Current).RestartAfterUpdate(executable);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException
-            or TaskCanceledException or System.ComponentModel.Win32Exception)
-        {
-            _host.Log.Write($"Launcher update failed: {exception.Message}");
-            Parts?.Corey.Tell(CoreyNews.UpdateDone);
-            if (exception is System.ComponentModel.Win32Exception)
-            {
-                PutBack(executable);
-            }
-
-            Busy = false;
-            Refresh();
-            MessageDialog.Tell(Application.Current.MainWindow, "The update failed", $"{release.Tag}: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.", bad: true,
-                report: () => Report($"The update to {release.Tag} failed: {Explain.Why(exception)}", ReportAbout.Launcher));
+            MessageDialog.Tell(Application.Current.MainWindow, "The update failed", $"{release.Tag}: {why}.\n\nThis version goes on working, and the next start tries again. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.", bad: true,
+                report: () => Report($"The update to {release.Tag} failed: {why}", ReportAbout.Launcher));
         }
     }
 
-    private void PutBack(string executable)
-    {
-        try
-        {
-            LauncherUpdater.Undo(executable);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _host.Log.Write($"Couldn't put the previous launcher back: {exception.Message}");
-        }
-    }
+    private bool CanUpdateLauncher() => !_host.Update.ByItself || _host.Update.Stage is OwnUpdateStage.None or OwnUpdateStage.Failed;
 
     private async void ChooseBuildFolder()
     {
