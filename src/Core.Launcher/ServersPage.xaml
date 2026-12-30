@@ -128,7 +128,7 @@
                 </DockPanel>
 
                 <!-- What to host. Its top edge, between the summary and the buttons, is Corey's. -->
-                <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,14,4,16" local:Spot.Name="servers.kinds" local:Spot.Room="0.45,0.66">
+                <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Padding="18,14,4,16" local:Spot.Name="servers.kinds" local:Spot.Room="0.36,0.56">
                     <StackPanel>
                     <UniformGrid Rows="1">
                         <StackPanel Style="{StaticResource Kind}" ToolTip="How many servers host Save the World. Each one is a whole game process, so more use more memory.">
