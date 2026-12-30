@@ -12,6 +12,18 @@ public sealed class TricksTests
     private static readonly Rect[] Home = [new(20, 80, 150, 210), new(20, 660, 150, 130), new(214, 645, 274, 70), new(922, 75, 212, 210), new(230, 744, 690, 40), new(947, 728, 204, 68)];
 
     [Fact]
+    public void InTheSmallWindowItComesDownBetweenTheCardsAndTheBoxOfStates()
+    {
+        // 1060 x 595 with two cards: every way in from a side goes over something.
+        Rect[] home = [new(20, 80, 150, 210), new(212, 10, 276, 56), new(212, 111, 372, 128), new(214, 420, 274, 70), new(784, 60, 248, 312), new(230, 515, 580, 40), new(826, 505, 206, 64)];
+        var ledge = new Ledge("home.bar", 505, 610, 760);
+        var way = Flights.Bus(ledge, 700, 3, new Size(1060, 595), home);
+        Assert.NotNull(way);
+        Assert.Equal(way.Value.In.From.X, way.Value.In.To.X);
+        Assert.True(Flights.IsFree(way.Value.In, 78, 162, home) && Flights.IsFree(way.Value.Out, 78, 162, home));
+    }
+
+    [Fact]
     public void TheBusFindsAWayPastEverythingOnHome()
     {
         for (var x = Bar.Left; x <= Bar.Right; x += 23)
@@ -21,8 +33,8 @@ public sealed class TricksTests
             var (come, go, left) = way.Value;
             Assert.True(Flights.IsFree(come, 78, 162, Home) && Flights.IsFree(go, 78, 162, Home));
             Assert.Equal(come.To, go.From);
-            // It never turns round, and he gets on somewhere on his own edge.
-            Assert.True(left ? come.From.X > come.To.X && go.To.X <= go.From.X : come.From.X < come.To.X && go.To.X >= go.From.X);
+            // It never turns round, straight down is neither way, and he gets on somewhere on his own edge.
+            Assert.True(left ? come.From.X >= come.To.X && go.To.X <= go.From.X : come.From.X <= come.To.X && go.To.X >= go.From.X);
             Assert.InRange(come.To.X + (left ? 1 : -1) * 36, Bar.Left, Bar.Right);
         }
 

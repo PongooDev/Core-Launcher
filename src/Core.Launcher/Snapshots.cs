@@ -172,9 +172,13 @@ public static class Snapshots
     }
 
     /// <summary>A talk with Corey: an answer with steps, small talk, a "which one?" and one he doesn't know.</summary>
-    private static void WriteHelp(MainWindow window, MainViewModel model, FrameworkElement content, string folder)
+    internal static void WriteHelp(MainWindow window, MainViewModel model, FrameworkElement content, string folder)
     {
         model.CurrentPage = LauncherPage.Corey;
+        _ = window.AskCorey.AskAsync("what can u help me with");
+        Settle(content, 1180, 820);
+        Settle(content, 1060, 595);
+        Save(content, Path.Combine(folder, "corey-topics-small.png"), 1060, 595);
         foreach (var question in (string[])["hi", "hwo do i turn on bots", "tell me a joke", "how do i start the live event", "whats the capital of france", "how do i spawn henchmen", "quiz me"])
         {
             _ = window.AskCorey.AskAsync(question);

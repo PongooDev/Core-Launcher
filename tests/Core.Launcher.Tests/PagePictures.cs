@@ -21,6 +21,7 @@ public sealed class PagePictures
         {
             Snapshots.WriteThemes(window, model, target);
             Snapshots.WriteCards(window, model, target);
+            Snapshots.WriteHelp(window, model, (FrameworkElement)window.Content, target);
             return;
         }
 
