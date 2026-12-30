@@ -89,6 +89,11 @@ public sealed class WardrobeTests
     [InlineData("easter", "2027-04-01", false)]
     [InlineData("halloween", "2027-10-31", true)]
     [InlineData("birthday", "2027-10-31", false)]
+    [InlineData("corebirthday", "2027-06-13", true)]
+    [InlineData("corebirthday", "2027-06-16", false)]
+    [InlineData("corebirthday", "2027-08-01", false)]
+    [InlineData("corebirthday", "2027-10-18", true)]
+    [InlineData("corebirthday", "2027-10-21", false)]
     public void HolidaysAreOnTheirDays(string id, string day, bool on) => Assert.Equal(on, Wardrobe.IsOn(CoreySheet.Shared.Looks[id], DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture)));
 
     [Theory]
@@ -98,6 +103,7 @@ public sealed class WardrobeTests
     [InlineData("easter", "2026-12-30", "25 to 31 March")]
     [InlineData("easter", "2027-03-31", "25 to 31 March")]
     [InlineData("easter", "2027-04-01", "13 to 19 April")]
+    [InlineData("corebirthday", "2026-12-30", "13 to 15 June and 18 to 20 October")]
     [InlineData("birthday", "2026-12-30", null)]
     public void AHolidaysDatesAreSaid(string id, string today, string? dates) => Assert.Equal(dates, Wardrobe.Dates(CoreySheet.Shared.Looks[id], DateOnly.Parse(today, System.Globalization.CultureInfo.InvariantCulture)));
 

@@ -61,36 +61,40 @@ public sealed class Wardrobe
             return Math.Abs(day.DayNumber - Easter(day.Year).DayNumber) <= around;
         }
 
-        if (look.From is null || look.To is null)
-        {
-            return false;
-        }
-
         var today = day.ToString("MM-dd", CultureInfo.InvariantCulture);
-        var (after, before) = (string.CompareOrdinal(today, look.From) >= 0, string.CompareOrdinal(today, look.To) <= 0);
-        return string.CompareOrdinal(look.From, look.To) <= 0 ? after && before : after || before;
+        return Within(look.From, look.To) || Within(look.AgainFrom, look.AgainTo);
+
+        bool Within(string? from, string? to)
+        {
+            if (from is null || to is null)
+            {
+                return false;
+            }
+
+            var (after, before) = (string.CompareOrdinal(today, from) >= 0, string.CompareOrdinal(today, to) <= 0);
+            return string.CompareOrdinal(from, to) <= 0 ? after && before : after || before;
+        }
     }
 
     /// <summary>A holiday look's days, "15 to 26 December"; Easter's are the next ones. Null for a look without any.</summary>
     internal static string? Dates(SpriteLook look, DateOnly today)
     {
-        DateOnly from, to;
         if (look.Easter is { } around)
         {
             var day = Easter(today.Year);
             day = today > day.AddDays(around) ? Easter(today.Year + 1) : day;
-            (from, to) = (day.AddDays(-around), day.AddDays(around));
+            return Text(day.AddDays(-around), day.AddDays(around));
         }
-        else if (look.From is null || look.To is null)
+
+        if (look.From is null || look.To is null)
         {
             return null;
         }
-        else
-        {
-            (from, to) = (Day(look.From), Day(look.To));
-        }
 
-        return $"{from.ToString(from.Month == to.Month ? "%d" : "d MMMM", CultureInfo.InvariantCulture)} to {to.ToString("d MMMM", CultureInfo.InvariantCulture)}";
+        var once = Text(Day(look.From), Day(look.To));
+        return look.AgainFrom is null || look.AgainTo is null ? once : $"{once} and {Text(Day(look.AgainFrom), Day(look.AgainTo))}";
+
+        static string Text(DateOnly from, DateOnly to) => $"{from.ToString(from.Month == to.Month ? "%d" : "d MMMM", CultureInfo.InvariantCulture)} to {to.ToString("d MMMM", CultureInfo.InvariantCulture)}";
 
         static DateOnly Day(string text) => DateOnly.ParseExact(text, "MM-dd", CultureInfo.InvariantCulture);
     }

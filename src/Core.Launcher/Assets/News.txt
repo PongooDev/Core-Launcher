@@ -2,7 +2,8 @@
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
 2.0.4
-Point at one of Corey's holiday outfits to see its dates.
+Corey has an outfit for Core's birthdays, 13 June and 18 October.
+Point at one of his holiday outfits to see its dates.
 
 2.0.3
 Corey understands more, and can change your admin panel. He asks you first.

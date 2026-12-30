@@ -76,6 +76,11 @@ public sealed record SpriteLook
 
     public string? To { get; init; }
 
+    /// <summary>A second time in the year.</summary>
+    public string? AgainFrom { get; init; }
+
+    public string? AgainTo { get; init; }
+
     /// <summary>Days before and after Easter Sunday.</summary>
     public int? Easter { get; init; }
 
