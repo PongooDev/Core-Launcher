@@ -34,7 +34,7 @@ public sealed class DiscordPipeTests
         Assert.NotNull(pipe);
         Assert.True(pipe.Connected);
 
-        var activity = PresenceText.Activity("MrPodge6", null, null, null, Hosting.Backend.PlayerActivity.Unknown);
+        var activity = PresenceText.Activity(new PresenceFacts(PresenceStage.Launcher));
         var sent = DiscordIpc.ReadAsync(discord, cancellation);
         await pipe.SendAsync(DiscordOpcode.Frame, DiscordIpc.SetActivity(4242, activity, "nonce-1"), cancellation);
         Assert.Equal((DiscordOpcode.Frame, DiscordIpc.SetActivity(4242, activity, "nonce-1")), await sent);

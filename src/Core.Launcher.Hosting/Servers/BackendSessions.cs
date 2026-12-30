@@ -181,13 +181,20 @@ public sealed class BackendSessions : IDisposable
         }
     }
 
+    /// <summary>What the backend at <paramref name="backend"/> lists right now, read once; null when it can't say or doesn't let this PC look.</summary>
+    public async Task<IReadOnlyList<ListedSession>?> ListAsync(BackendEndpoint backend, CancellationToken cancellation = default) =>
+        (await ReadAsync(backend, cancellation)).Sessions is { } sessions
+            ? [.. sessions.Select(session => new ListedSession(session.OwnerName, session.GameMode, session.Players))]
+            : null;
+
     private static Session Parse(JsonElement item)
     {
         var owner = item.TryGetProperty("ownerName", out var name) && name.ValueKind == JsonValueKind.String ? name.GetString()! : "";
         var port = item.TryGetProperty("serverPort", out var number) && number.ValueKind == JsonValueKind.Number && number.TryGetInt32(out var value) ? value : 0;
         DateTimeOffset? updated = item.TryGetProperty("lastUpdated", out var text) && text.ValueKind == JsonValueKind.String
             && DateTimeOffset.TryParse(text.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed) ? parsed : null;
-        return new Session(owner, port, updated, ParsePlayers(item));
+        var mode = item.TryGetProperty("gameMode", out var game) && game.ValueKind == JsonValueKind.String ? game.GetString()! : "";
+        return new Session(owner, port, updated, ParsePlayers(item), mode);
     }
 
     /// <summary>
@@ -205,12 +212,15 @@ public sealed class BackendSessions : IDisposable
 
     public void Dispose() => _http.Dispose();
 
-    private sealed record Session(string OwnerName, int ServerPort, DateTimeOffset? LastUpdated, SessionPlayers? Players);
+    private sealed record Session(string OwnerName, int ServerPort, DateTimeOffset? LastUpdated, SessionPlayers? Players, string GameMode);
 
     /// <summary>One read of the listing: <see cref="Sessions"/> is null when it failed, <see cref="Unsupported"/> when the backend has no listing.</summary>
     // Forbidden: it answered 403, which a friend's backend answers a PC it doesn't trust to host.
     private sealed record Listing(BackendEndpoint Backend, DateTimeOffset ReadAt, IReadOnlyList<Session>? Sessions, bool Unsupported, bool Forbidden = false);
 }
+
+/// <summary>A listed session, for the Discord status: whose server it is on, its GAMEMODE_s and its players.</summary>
+public sealed record ListedSession(string OwnerName, string GameMode, SessionPlayers? Players);
 
 /// <summary>The players in a server's matchmaking session; <see cref="Max"/> is 0 when the backend doesn't say.</summary>
 public sealed record SessionPlayers(int Current, int Max)

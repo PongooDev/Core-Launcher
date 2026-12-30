@@ -19,6 +19,14 @@ public sealed class LauncherParts
         Admin = new NoAdminActions();
         Help = new NoHelp();
         State = new LauncherState(model, this);
+        // Discord may have been started or restarted while the launcher was in the background.
+        Activity.Changed += () =>
+        {
+            if (Activity.Focused)
+            {
+                model.Host.RichPresence.Reconnect();
+            }
+        };
     }
 
     public LookStore Look { get; }
