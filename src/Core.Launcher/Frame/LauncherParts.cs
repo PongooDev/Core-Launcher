@@ -16,9 +16,9 @@ public sealed class LauncherParts
         Music = new SilentMusic(Look);
         Streak = new StillStreak(Look);
         Corey = new StillCorey();
-        Admin = new NoAdminActions();
-        Help = new NoHelp();
+        Admin = new BackendAdminActions(BackendAdminActions.CreateHttpClient(), () => model.Host.Backend.LocalEndpoint, () => State.BuildVersion);
         State = new LauncherState(model, this);
+        Help = new CoreyHelp(State, Admin, new HelpDoors(model, this));
     }
 
     public LookStore Look { get; }

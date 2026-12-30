@@ -1,0 +1,216 @@
+using System.Globalization;
+using System.Text;
+
+namespace Core.Launcher;
+
+/// <summary>
+/// Finds the answer a typed question is about: both are cut down to their word stems, with slang, synonyms and typos
+/// evened out, and compared by how rare the words they share are. No model, nothing leaves the PC.
+/// </summary>
+public sealed class HelpMatcher
+{
+    /// <summary>From here on he answers; from <see cref="Maybe"/> on he asks back.</summary>
+    public const double Sure = 0.56;
+    public const double Maybe = 0.34;
+
+    private readonly HashSet<string> _skip;
+    private readonly List<(string[] From, string[] To)> _swap;
+    private readonly Dictionary<string, string> _same = [];
+    private readonly HashSet<string> _known = [];
+    private readonly Dictionary<string, double> _weight = [];
+    private readonly List<(string Id, HashSet<string> Words)> _phrases = [];
+    private readonly double _unknownWeight;
+
+    /// <param name="phrases">The id of an answer and one way to ask for it, any number per id.</param>
+    public HelpMatcher(HelpData data, IEnumerable<(string Id, string Phrase)> phrases)
+    {
+        _skip = [.. data.Skip.Split(' ')];
+        _swap = [.. data.Swap.Select(pair => (Split(pair.Key), Split(pair.Value))).OrderByDescending(pair => pair.Item1.Length)];
+        foreach (var group in data.Same)
+        {
+            foreach (var word in group)
+            {
+                _known.Add(word);
+                _same[word] = _same[Stem(word)] = Stem(group[0]);
+            }
+        }
+
+        foreach (var word in _skip.Concat(_swap.SelectMany(pair => pair.From.Concat(pair.To))))
+        {
+            _known.Add(word);
+        }
+
+        var all = phrases.ToList();
+        foreach (var word in all.SelectMany(phrase => Split(phrase.Phrase)))
+        {
+            _known.Add(word);
+        }
+
+        foreach (var (id, phrase) in all)
+        {
+            var words = Words(phrase);
+            if (words.Count > 0)
+            {
+                _phrases.Add((id, words));
+            }
+        }
+
+        var answers = _phrases.GroupBy(phrase => phrase.Id).ToList();
+        foreach (var word in _phrases.SelectMany(phrase => phrase.Words).Distinct())
+        {
+            _weight[word] = Math.Log(1 + (double)answers.Count / answers.Count(answer => answer.Any(phrase => phrase.Words.Contains(word))));
+        }
+
+        _unknownWeight = _weight.Values.Average() * 0.7;
+    }
+
+    /// <summary>The answers' ids by how well they fit, best first, 0 to 1.</summary>
+    public IReadOnlyList<(string Id, double Score)> Find(string question)
+    {
+        var asked = Words(question);
+        if (asked.Count == 0)
+        {
+            return [];
+        }
+
+        var total = asked.Sum(Weight);
+        return [.. _phrases.Select(phrase => (phrase.Id, Score: Score(phrase.Words)))
+            .Where(hit => hit.Score > 0)
+            .GroupBy(hit => hit.Id)
+            .Select(hits => (Id: hits.Key, Score: hits.Max(hit => hit.Score)))
+            .OrderByDescending(hit => hit.Score)];
+
+        double Score(HashSet<string> phrase)
+        {
+            var shared = phrase.Where(asked.Contains).Sum(Weight);
+            return shared / (0.5 * phrase.Sum(Weight) + 0.5 * total);
+        }
+    }
+
+    /// <summary>Whether every word of <paramref name="name"/> is in the question.</summary>
+    public bool Names(string question, string name)
+    {
+        var words = Words(name);
+        return words.Count > 0 && words.IsSubsetOf(Words(question));
+    }
+
+    private double Weight(string word) => _weight.GetValueOrDefault(word, _unknownWeight);
+
+    /// <summary>The words that say something, evened out.</summary>
+    internal HashSet<string> Words(string text)
+    {
+        var words = Swap([.. Split(text).Select(Spell)]);
+        var kept = words.Where(word => !_skip.Contains(word)).ToList();
+        // "how are you" and the like are only small words: then those count.
+        return [.. (kept.Count > 0 ? kept : words).Select(word => _same.GetValueOrDefault(word) ?? _same.GetValueOrDefault(Stem(word)) ?? Stem(word))];
+    }
+
+    private List<string> Swap(List<string> words)
+    {
+        for (var at = 0; at < words.Count; ++at)
+        {
+            foreach (var (from, to) in _swap)
+            {
+                if (at + from.Length <= words.Count && !from.Where((word, index) => words[at + index] != word).Any())
+                {
+                    words.RemoveRange(at, from.Length);
+                    words.InsertRange(at, to);
+                    at += to.Length - 1;
+                    break;
+                }
+            }
+        }
+
+        return words;
+    }
+
+    /// <summary>Lower case, no accents or apostrophes, letters drawn out ("pleeease") shortened; "14.60" stays one word.</summary>
+    private static string[] Split(string text)
+    {
+        var plain = new StringBuilder();
+        foreach (var letter in text.ToLowerInvariant().Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(letter) == UnicodeCategory.NonSpacingMark || letter is '\'' or '’' or '`')
+            {
+                continue;
+            }
+
+            var keep = char.IsLetterOrDigit(letter) || (letter == '.' && plain.Length > 0 && char.IsDigit(plain[^1]));
+            if (keep && char.IsLetter(letter) && plain.Length > 1 && plain[^1] == letter && plain[^2] == letter)
+            {
+                continue;
+            }
+
+            plain.Append(keep ? letter : ' ');
+        }
+
+        return [.. plain.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => word.TrimEnd('.')).Where(word => word.Length > 0)];
+    }
+
+    /// <summary>The known word a typo was meant to be, or the word itself.</summary>
+    private string Spell(string word)
+    {
+        if (word.Length < 4 || _known.Contains(word) || _known.Contains(Stem(word)) || char.IsDigit(word[0]))
+        {
+            return word;
+        }
+
+        var best = word;
+        var least = word.Length >= 8 ? 2.5 : 1.5;
+        foreach (var known in _known)
+        {
+            // Short words are too close to each other: "team" is no typo of "tea".
+            if (known.Length < 4 || Math.Abs(known.Length - word.Length) > 2)
+            {
+                continue;
+            }
+
+            var distance = Distance(word, known) + (word[0] == known[0] ? 0 : 0.6) + (_skip.Contains(known) ? 0.2 : 0);
+            if (distance < least)
+            {
+                (best, least) = (known, distance);
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Letters to add, leave out, change or swap with their neighbour.</summary>
+    private static int Distance(string a, string b)
+    {
+        var rows = new int[a.Length + 1, b.Length + 1];
+        for (var i = 0; i <= a.Length; ++i)
+        {
+            for (var j = 0; j <= b.Length; ++j)
+            {
+                rows[i, j] = i == 0 ? j : j == 0 ? i
+                    : Math.Min(Math.Min(rows[i - 1, j], rows[i, j - 1]) + 1, rows[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
+                {
+                    rows[i, j] = Math.Min(rows[i, j], rows[i - 2, j - 2] + 1);
+                }
+            }
+        }
+
+        return rows[a.Length, b.Length];
+    }
+
+    internal static string Stem(string word)
+    {
+        foreach (var end in (string[])["ings", "ing", "ers", "er", "ed", "ly", "es", "s"])
+        {
+            if (word.Length >= end.Length + 3 && word.EndsWith(end, StringComparison.Ordinal) && !word.EndsWith("ss", StringComparison.Ordinal))
+            {
+                word = word[..^end.Length];
+                if (end != "s" && word[^1] == word[^2] && word[^1] is not ('l' or 's'))
+                {
+                    word = word[..^1];
+                }
+
+                break;
+            }
+        }
+
+        return word.Length > 3 && word[^1] == 'e' ? word[..^1] : word;
+    }
+}

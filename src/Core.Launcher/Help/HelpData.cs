@@ -1,0 +1,102 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Core.Launcher;
+
+/// <summary>What Corey can say: Help/answers.json, inside the exe. docs/agents/ask-corey.md explains its fields.</summary>
+public sealed record HelpData(
+    string Skip,
+    Dictionary<string, string> Swap,
+    string[][] Same,
+    string[] Unknown,
+    string[] Unsure,
+    string[] Fine,
+    string FriendsPanel,
+    string NotRunning,
+    string WrongBuild,
+    HelpEntry[] Answers,
+    EventAnswers EventAnswers,
+    HelpEvent[] Events,
+    HelpTrouble[] Troubles,
+    Dictionary<string, string> Doing)
+{
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip };
+
+    public static HelpData Load()
+    {
+        using var file = typeof(HelpData).Assembly.GetManifestResourceStream("Core.Launcher.Help.answers.json")
+            ?? throw new InvalidOperationException("answers.json isn't in the exe");
+        return JsonSerializer.Deserialize<HelpData>(file, Options)!;
+    }
+}
+
+/// <param name="Also">Other ways to ask it.</param>
+/// <param name="When">The first one whose <c>If</c> holds answers instead of <paramref name="Say"/>.</param>
+/// <param name="More">Said when the first answer didn't help.</param>
+/// <param name="Do">Buttons, see <see cref="CoreyHelp"/>.</param>
+/// <param name="Host">It is about the admin panel, so on a friend's backend it is the host's to do.</param>
+/// <param name="Builds">"12.41-15.10", "10.40-": the builds that have it.</param>
+/// <param name="Chip">Offered as a question to pick, the highest first; with <paramref name="ChipIf"/> only while that holds.</param>
+/// <param name="Chat">Small talk: no "did that help?".</param>
+public sealed record HelpEntry(
+    string Id,
+    string Ask,
+    string[]? Also,
+    [property: JsonConverter(typeof(OneOrMore))] string[]? Say,
+    HelpWhen[]? When,
+    string? More,
+    string[]? Do,
+    bool Host,
+    string? Builds,
+    int Chip,
+    string? ChipIf,
+    bool Chat,
+    string? Special);
+
+public sealed record HelpWhen(string If, [property: JsonConverter(typeof(OneOrMore))] string[] Say, string[]? Do);
+
+public sealed record EventAnswers(string How, string None, string Several, string Off);
+
+/// <param name="Panel">Its name on the admin panel's Events page.</param>
+/// <param name="Game">What to do in the game.</param>
+/// <param name="Change">Whether he can start it himself.</param>
+public sealed record HelpEvent(string Id, string Name, string? Panel, string[] Words, string Builds, string? How, string? Game, string? Say, bool Change = true);
+
+/// <summary>A known failure in the launcher's or a server's newest log lines, and what to do. The line itself is never shown.</summary>
+public sealed record HelpTrouble(string Find, string Say, string[]? Do);
+
+/// <summary>A string or a list of strings.</summary>
+public sealed class OneOrMore : JsonConverter<string[]>
+{
+    public override string[] Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+        reader.TokenType == JsonTokenType.String ? [reader.GetString()!] : JsonSerializer.Deserialize<string[]>(ref reader, options)!;
+
+    public override void Write(Utf8JsonWriter writer, string[] value, JsonSerializerOptions options) => JsonSerializer.Serialize(writer, value, options);
+}
+
+/// <summary>"12.41-15.10", "10.40-" or "-10.40".</summary>
+public static class BuildRange
+{
+    public static bool Holds(string? range, Version? build)
+    {
+        if (range is null || build is null)
+        {
+            return true;
+        }
+
+        var ends = range.Split('-');
+        return (ends[0].Length == 0 || build >= Version.Parse(ends[0])) && (ends[1].Length == 0 || Short(build) <= Version.Parse(ends[1]));
+    }
+
+    public static string Text(string range)
+    {
+        var ends = range.Split('-');
+        return ends[0] == ends[1] ? ends[0] : ends[1].Length == 0 ? $"{Name(ends[0])} and up" : ends[0].Length == 0 ? $"up to {ends[1]}" : $"{ends[0]} to {ends[1]}";
+    }
+
+    private static string Name(string version) => version.EndsWith(".0", StringComparison.Ordinal) ? version + "0" : version;
+
+    /// <summary>9.40.1 still is 9.40.</summary>
+    private static Version Short(Version version) => new(version.Major, version.Minor);
+}

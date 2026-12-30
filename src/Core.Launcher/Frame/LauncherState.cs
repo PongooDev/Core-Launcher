@@ -45,6 +45,12 @@ public interface ILauncherState
     bool UpdateAvailable { get; }
 
     int StreakDays { get; }
+
+    /// <summary>The builds Core supports, in words.</summary>
+    string Support { get; }
+
+    /// <summary>The last lines of the launcher's, the backend's and the servers' logs. They hold names and addresses: look for known failures, never show them.</summary>
+    IReadOnlyList<string> NewestLogLines { get; }
 }
 
 public sealed class LauncherState(MainViewModel model, LauncherParts parts) : ILauncherState
@@ -88,4 +94,8 @@ public sealed class LauncherState(MainViewModel model, LauncherParts parts) : IL
     public bool UpdateAvailable => model.HasUpdate;
 
     public int StreakDays => parts.Streak.Days;
+
+    public string Support => KnownBuilds.SupportSummary;
+
+    public IReadOnlyList<string> NewestLogLines => [.. model.Logs.SelectMany(log => log.Channel.Snapshot().TakeLast(60))];
 }
