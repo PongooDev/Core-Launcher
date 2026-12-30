@@ -453,8 +453,8 @@ The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`
 
 ## Corey, themes and music
 
-- **Corey** is Core's mascot. He lives in the launcher: he walks over the pages, reacts to what happens, wears the season's outfit, and collects more outfits for days played in a row. **Ask Corey** in the menu answers questions about the launcher, Core and the admin panel; his answers are written into the launcher, and nothing you type goes to an outside service (admin actions you confirm go to your own backend).
-- **Settings → Look and sound** has the background pictures, eight themes and one of your own with a code to share, the music with its volume, your own mp3 files, and Corey's switches: off everywhere, or only off your builds. **Animations** off makes everything stand still.
+- **Corey** is Core's mascot. He lives in the launcher: he walks over the pages, reacts to what happens, wears the season's outfit, and collects more outfits for days played in a row. **Ask Corey** in the menu answers questions about the launcher, Core and the admin panel; his answers are written into the launcher, and nothing you type goes to an outside service (admin actions you confirm go to your own backend). On your own backend he can also do things in the admin panel: "give Bob 500 V-Bucks", "double XP", "turn on Solid Gold". He says what changes from what to what and waits for your yes. Bans, passwords and deleting stay with you.
+- **Settings → Look and sound** has the background pictures, eight themes and three of your own with a code to share, the music with its volume, your own mp3 files, and Corey's switches: off everywhere, or only off your builds. **Animations** off makes everything stand still.
 - The music fades out when a game starts.
 - These choices are in `look.json` beside `settings.json`.
 
