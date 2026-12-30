@@ -7,6 +7,7 @@ from icons import ICONS, cells
 from look_pieces import BG, compose
 from pieces import *
 from seasons import A
+import pastimes
 import trips
 
 
@@ -17,6 +18,7 @@ GL = {'A': '25755', 'B': '65656', 'C': '34443', 'D': '65556', 'E': '74647', 'F':
 
 
 NEW = ['ride', 'glide', 'tumble', 'bump', 'crash', 'petted']
+PAST = ['headphones', 'fish', 'fish_boot', 'fish_llama', 'ramp', 'chest', 'bush_in', 'bush', 'bush_out', 'peek', 'campfire']
 
 
 def write(c, s, x, y, k, col):
@@ -49,13 +51,13 @@ def looks(path, k, bg, light):
     c.save(path)
 
 
-def animations(path, names, k, bg, light, own=False):
+def animations(path, names, k, bg, light, wide=12, one=1):
     al = A | E
     w = CELL * k
     h = CELL * k
-    c = Canvas(max(min(12, len(al[n]['frames'])) for n in names) * w, len(names) * h, bg)
+    c = Canvas(max(min(wide, (len(al[n]['frames']) + one - 1) // one) for n in names) * w, len(names) * h, bg)
     for j, n in enumerate(names):
-        for i, fr in enumerate(al[n]['frames'][:12]):
+        for i, fr in enumerate(al[n]['frames'][::one][:wide]):
             px = fr['px'] if 'px' in fr else compose(n[5:] if n.startswith('idle_s') else 'plain', i, fr, al[n])
             c.draw(px, i * w, j * h, k)
         write(c, n, 4, j * h + 4, 2, light)
@@ -68,10 +70,11 @@ if __name__ == '__main__':
     dark, light = BG['dark'], BG['light']
     looks(os.path.join(out, 'looks-dark.png'), 3, dark, (230, 220, 245))
     looks(os.path.join(out, 'looks-light.png'), 3, light, (60, 40, 90))
-    basic = [n for n in A if not n.startswith(('dance', 'idle_s', 'gaze')) and n not in NEW]
+    basic = [n for n in A if not n.startswith(('dance', 'idle_s', 'gaze')) and n not in NEW + PAST]
     animations(os.path.join(out, 'poses-1.png'), basic[:12], 2, dark, (230, 220, 245))
     animations(os.path.join(out, 'poses-2.png'), basic[12:], 2, light, (60, 40, 90))
     animations(os.path.join(out, 'new.png'), NEW + ['bus', 'gaze_left', 'gaze_right', 'gaze_up', 'gaze_down'], 2, dark, (230, 220, 245))
+    animations(os.path.join(out, 'pastimes.png'), PAST, 2, dark, (230, 220, 245), 17, 2)
     animations(os.path.join(out, 'dances.png'), [n for n in A if n.startswith('dance')], 3, BG['mid'], (255, 255, 255))
     animations(os.path.join(out, 'season-idles.png'), [n for n in A if n.startswith('idle_s')], 2, dark, (230, 220, 245))
     animations(os.path.join(out, 'pet-intro-confetti.png'), list(E), 2, dark, (230, 220, 245))

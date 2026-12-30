@@ -13,6 +13,9 @@ public interface IMusic
 
     bool On { get; set; }
 
+    /// <summary>Something is to be heard now.</summary>
+    bool Playing { get; }
+
     /// <summary>0 to 1. Heard at once; saved when the slider is let go (<see cref="SaveVolume"/>).</summary>
     double Volume { get; set; }
 
@@ -42,6 +45,8 @@ public sealed class SilentMusic : IMusic
         get => _look.Current.Music;
         set => _look.Change(settings => settings.Music = value);
     }
+
+    public bool Playing => false;
 
     public double Volume
     {

@@ -5,8 +5,9 @@ public readonly record struct Doing(string Animation, double Ms, bool Walk = fal
 
 /// <summary>What he knows when he decides.</summary>
 /// <param name="Room">How far he can walk where he is.</param>
+/// <param name="Music">The launcher's music is to be heard.</param>
 /// <param name="Wide">There is room for the treadmill.</param>
-public readonly record struct Around(double Room, bool CanSit, bool Wide, bool OtherPlace, bool Night, bool Updating, string LookIdle);
+public readonly record struct Around(double Room, bool CanSit, bool Wide, bool OtherPlace, bool Night, bool Updating, string LookIdle, bool Music = false);
 
 /// <summary>Picks what Corey does by himself. No screen in here, so it can be tested.</summary>
 public sealed class CoreyMind(Random random)
@@ -55,6 +56,11 @@ public sealed class CoreyMind(Random random)
         if (around.OtherPlace)
         {
             choices.Add((2, new("idle", Between(900, 2500), Hop: true)));
+        }
+
+        if (around.Music)
+        {
+            choices.Add((4, new("headphones", 1920 * random.Next(4, 8))));
         }
 
         if (around.LookIdle != "idle")

@@ -136,6 +136,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         parts.Activity.Changed += OnActivity;
         parts.Look.Changed += OnActivity;
         AttachTrips();
+        AttachPastimes();
         parts.Activity.GameStarted += () => Tell(CoreyNews.GameStarted);
         parts.Activity.GameEnded += () => Tell(CoreyNews.GameEnded);
         if (parts.Streak is Streak streak)
@@ -450,10 +451,11 @@ public sealed partial class LiveCorey : ICorey, IActor
             return;
         }
 
+        _music = _heard ?? _parts.Music.Playing;
         var x = View.Foot.X;
         var seats = CoreyPlaces.Seats(_ledge, _taken, View.Unit);
         var doing = _mind.Next(new Around(_ledge.Width, seats.Count > 0, x - _ledge.Left > 24 && _ledge.Right - x > 34 && HasHeadroom(),
-            _ledges.Count(ledge => ledge.Width > 30) > 1, CoreyMind.IsNight(_time.GetLocalNow().DateTime), _updating, LookIdle));
+            _ledges.Count(ledge => ledge.Width > 30) > 1, CoreyMind.IsNight(_time.GetLocalNow().DateTime), _updating, LookIdle, _music));
         if (doing.Walk)
         {
             _afterWalk = doing;

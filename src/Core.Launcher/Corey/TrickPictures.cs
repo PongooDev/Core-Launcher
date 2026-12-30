@@ -69,6 +69,11 @@ public static class TrickPictures
             corey.MouseForPicture(new Point(corey.View.Foot.X + Math.Cos(angle) * 120, corey.View.Foot.Y - 54 - Math.Sin(angle) * 120));
         });
         corey.MouseForPicture(null);
+        corey.HearMusic(true);
+        corey.Do("headphones", 6000);
+        Close("trick-headphones", 8, 240, _ => { });
+        corey.HearMusic(false);
+        Check(corey.View.Animation == "idle", "headphones off with the music");
 
         static void Check(bool right, string what)
         {

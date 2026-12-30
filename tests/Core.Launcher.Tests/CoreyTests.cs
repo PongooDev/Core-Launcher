@@ -242,7 +242,7 @@ public sealed class CoreyTests
     {
         using var json = File.OpenRead(Path.Combine(Root(), "src", "Core.Launcher", "Assets", "Corey", "corey.json"));
         var sheet = CoreySheet.Parse(json);
-        string[] used = ["idle", "look", "wave", "eat", "think", "sit", "sit_swing", "treadmill", "build", "sleep", "walk", "walk_left", "jump", "fall", "land", "carried", "cheer", "worried", "ride", "glide", "tumble", "bump", "crash", "petted", "bus",
+        string[] used = ["idle", "look", "wave", "eat", "think", "sit", "sit_swing", "treadmill", "build", "sleep", "walk", "walk_left", "jump", "fall", "land", "carried", "cheer", "worried", "ride", "glide", "tumble", "bump", "crash", "petted", "bus", "headphones",
             "gaze_left", "gaze_right", "gaze_up", "gaze_upleft", "gaze_upright", "gaze_down", .. CoreyMind.Dances];
         Assert.All(used, name => Assert.True(sheet.Anims.ContainsKey(name), name));
         Assert.All(CoreyMind.Dances, name => Assert.Equal(CoreyParty.Beat, sheet.Anims[name].Length));

@@ -123,4 +123,13 @@ public sealed class TricksTests
         Assert.Equal(animation, Gaze.At(new Point(500, 500), new Point(500 + x, 500 + y)));
         Assert.Equal("idle", Gaze.At(new Point(500, 500), null));
     }
+
+    [Fact]
+    public void HeadphonesOnlyWhileTheMusicIsHeard()
+    {
+        var mind = new CoreyMind(new Random(2));
+        var around = new Around(0, false, false, false, false, false, "idle");
+        Assert.All(Enumerable.Range(0, 400), _ => Assert.NotEqual("headphones", mind.Next(around).Animation));
+        Assert.InRange(Enumerable.Range(0, 400).Count(_ => mind.Next(around with { Music = true }).Animation == "headphones"), 40, 140);
+    }
 }
