@@ -15,8 +15,33 @@ public sealed partial class MainViewModel
     public StatsViewModel Stats => field ??= new StatsViewModel(_host, _host.RemoteAdminHttp);
 
     /// <summary>
-    /// Packs the newest logs, cleaned (<see cref="LogRedactor"/>), into a zip in Downloads, shows it in Explorer and opens the
-    /// bug report page. Nothing is uploaded: the player drags the file in.
+    /// Report a bug, as a short dialog that opens the right form on GitHub, or helps to post it in the Discord. For Corey too:
+    /// <paramref name="words"/> is what the player said of it so far, <paramref name="about"/> what it is about when that is clear.
+    /// </summary>
+    public void Report(string words = "", ReportAbout? about = null, string? mode = null)
+    {
+        var facts = ReportFacts.Of(_host);
+        AskReport?.Invoke(new ReportViewModel(
+            facts with { Mode = mode ?? facts.Mode },
+            SupportLogs.Redactor(_host.Settings, _host.Clients.Select(client => client.Login)),
+            new ReportDoors((part, details) => PackLogsAsync(first: part, report: details), Open, ShowInFolder, Clipboard.SetText),
+            words,
+            about));
+    }
+
+    /// <summary>The report dialog, set by MainWindow.</summary>
+    public Action<ReportViewModel>? AskReport { get; set; }
+
+    [RelayCommand]
+    private void ReportBug() => Report();
+
+    /// <summary>The report of what Home says went wrong.</summary>
+    [RelayCommand]
+    private void ReportFailure() => Report(Failure, _failureAbout);
+
+    /// <summary>
+    /// Packs the newest logs, cleaned (<see cref="LogRedactor"/>), into a zip in Downloads and shows it in Explorer.
+    /// Nothing is uploaded: the player drags the file to wherever they were asked for it.
     /// </summary>
     [RelayCommand]
     public async Task SendLogsAsync()
@@ -26,13 +51,14 @@ public sealed partial class MainViewModel
             return;
         }
 
-        Toast($"{Path.GetFileName(bundle.Path)} is in your Downloads. Drag it into your report.", "GoodBrush");
-        Open(CoreLinks.ReportBug);
-        Process.Start("explorer.exe", $"/select,\"{bundle.Path}\"")?.Dispose();
+        Toast($"{Path.GetFileName(bundle.Path)} is in your Downloads. Drag it into your report or message.", "GoodBrush");
+        ShowInFolder(bundle.Path);
     }
 
+    internal static void ShowInFolder(string path) => Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose();
+
     /// <summary>Only the zip, for whoever opens something else afterwards. Null when it couldn't be written (a message says why).</summary>
-    public async Task<LogBundleResult?> PackLogsAsync(string? folder = null)
+    public async Task<LogBundleResult?> PackLogsAsync(string? folder = null, ReportAbout first = ReportAbout.Launcher, string report = "")
     {
         var build = _host.Settings.FindSelectedBuild();
         var about = Diagnostics(
@@ -40,13 +66,15 @@ public sealed partial class MainViewModel
             $"{RuntimeInformation.OSDescription} · .NET {Environment.Version}",
             _host.Paths.Root,
             build is null ? "none" : $"{build.Name} (CL-{build.Changelist})",
+            DllSummary,
             string.Join(" · ", new[] { BackendSummary, BackendDetail }.Where(part => part.Length > 0)),
             string.Join(" · ", new[] { ServersSummary, ServersDetail }.Where(part => part.Length > 0)),
             _host.Paths.Logs);
+        about = report.Length > 0 ? $"{report}{Environment.NewLine}{Environment.NewLine}{about}" : about;
         var logins = _host.Clients.Select(client => client.Login).ToList();
         try
         {
-            return await Task.Run(() => SupportLogs.Write(_host.Paths, _host.Settings, logins, about, folder));
+            return await Task.Run(() => SupportLogs.Write(_host.Paths, _host.Settings, logins, about, folder, first: first));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.RegularExpressions.RegexMatchTimeoutException)
         {

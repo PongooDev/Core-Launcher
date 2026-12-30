@@ -113,6 +113,10 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
     [ObservableProperty]
     public partial string OwnText { get; set; } = "";
 
+    /// <summary>The player's own backend isn't running, so there is nothing to move to or from.</summary>
+    [ObservableProperty]
+    public partial bool OwnMissing { get; set; }
+
     public ObservableCollection<ProfileBackupRowViewModel> Backups { get; } = [];
 
     [ObservableProperty]
@@ -570,6 +574,7 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
     /// <summary>The player's account and backups on their own backend. Quiet: what is wrong here is told when it matters.</summary>
     internal async Task ShowOwnAsync()
     {
+        OwnMissing = _own() is null;
         if (_own() is not { } own)
         {
             Backups.Clear();
@@ -631,7 +636,9 @@ public sealed partial class ProfileTransferViewModel : ObservableObject
         WaitingRequests = Requests.Count(row => row.Waiting);
     }
 
-    private const string NoOwnBackend = "Your own backend isn't running. It runs while Play on, on Home, is set to this PC's backend: choose that, then come back here.";
+    private string NoOwnBackend => _settings().Backend.UseRemote
+        ? "Your own backend isn't running while you play on a friend's."
+        : "Your own backend isn't running yet. Home says when it is.";
 
     private BackendEndpoint OwnBackend() => _own() ?? throw new ProfileTransferException(NoOwnBackend);
 

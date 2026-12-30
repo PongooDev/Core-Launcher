@@ -83,7 +83,7 @@
                                     <local:SettingRow Header="Name" Hint="{Binding Support}" Wide="True">
                                         <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                                     </local:SettingRow>
-                                    <local:SettingRow Header="Folder"
+                                    <local:SettingRow Header="Folder" Hint="{Binding ExecutableStatus}"
                                                                           More="The folder that holds Engine and FortniteGame" Wide="True">
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,8" ToolTip="Open the folder" AutomationProperties.Name="Open the folder"
@@ -93,44 +93,50 @@
                                             <TextBox Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" />
                                         </DockPanel>
                                     </local:SettingRow>
-                                    <local:SettingRow Header="Game program" Hint="{Binding ExecutableStatus}"
-                                                                          More="The exe, from the build folder on" Wide="True">
-                                        <TextBox Text="{Binding Executable, UpdateSourceTrigger=PropertyChanged}" />
-                                    </local:SettingRow>
-                                    <local:SettingRow Header="Client arguments"
-                                                                          More="The launcher adds -AUTH_LOGIN, -AUTH_PASSWORD and -AUTH_TYPE=epic itself, and -CoreBackend=http://127.0.0.1:&lt;port&gt; (or your friend's address) when CoreRedirect.dll is loaded." Wide="True">
-                                        <TextBox Text="{Binding ClientArguments, UpdateSourceTrigger=PropertyChanged}" />
-                                    </local:SettingRow>
-                                    <local:SettingRow Header="Server arguments"
-                                                                          More="Servers also get -nullrhi and -unattended." Wide="True">
-                                        <TextBox Text="{Binding ServerArguments, UpdateSourceTrigger=PropertyChanged}" />
-                                    </local:SettingRow>
-                                    <local:SettingRow Header="Send HTTP through the backend"
-                                                                          More="Starts the game with -httpproxy">
-                                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding UseHttpProxy}" />
-                                    </local:SettingRow>
-                                    <local:SettingRow Header="Extra servers" Hint="Kept running for this build, whichever is selected"
-                                                                          More="So someone can play it while you play another build. They come on top of the selected build's servers: Battle Royale on builds that have it, otherwise Save the World. 0 hosts it only while it's the selected build.">
-                                        <TextBox Text="{Binding ExtraServers, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
-                                    </local:SettingRow>
-                                    <TextBlock Text="Core DLLs" Style="{StaticResource SectionTitle}" Margin="0,30,0,2" ToolTip="They load when the game starts, before anything else, in this order: CoreRedirect, CoreClient, Core." />
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="28" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock Text="In the game" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                                            <local:SettingRow Header="CoreRedirect.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ClientRedirect}" /></local:SettingRow>
-                                            <local:SettingRow Header="CoreClient.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ClientClient}" /></local:SettingRow>
+                                    <Expander Margin="0,22,0,0" IsExpanded="{Binding DataContext.ShowAdvanced, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                        <Expander.Header>
+                                            <TextBlock Text="Advanced" Style="{StaticResource Muted}" />
+                                        </Expander.Header>
+                                        <StackPanel Margin="0,12,0,0">
+                                            <local:SettingRow Header="Game program" Hint="The exe, from the build folder on" Wide="True">
+                                                <TextBox Text="{Binding Executable, UpdateSourceTrigger=PropertyChanged}" />
+                                            </local:SettingRow>
+                                            <local:SettingRow Header="Client arguments"
+                                                                                  More="The launcher adds -AUTH_LOGIN, -AUTH_PASSWORD and -AUTH_TYPE=epic itself, and -CoreBackend=http://127.0.0.1:&lt;port&gt; (or your friend's address) when CoreRedirect.dll is loaded." Wide="True">
+                                                <TextBox Text="{Binding ClientArguments, UpdateSourceTrigger=PropertyChanged}" />
+                                            </local:SettingRow>
+                                            <local:SettingRow Header="Server arguments"
+                                                                                  More="Servers also get -nullrhi and -unattended." Wide="True">
+                                                <TextBox Text="{Binding ServerArguments, UpdateSourceTrigger=PropertyChanged}" />
+                                            </local:SettingRow>
+                                            <local:SettingRow Header="Send HTTP through the backend"
+                                                                                  More="Starts the game with -httpproxy">
+                                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding UseHttpProxy}" />
+                                            </local:SettingRow>
+                                            <local:SettingRow Header="Extra servers" Hint="Kept running for this build, whichever is selected"
+                                                                                  More="So someone can play it while you play another build. They come on top of the selected build's servers: Battle Royale on builds that have it, otherwise Save the World. 0 hosts it only while it's the selected build.">
+                                                <TextBox Text="{Binding ExtraServers, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
+                                            </local:SettingRow>
+                                            <TextBlock Text="Core DLLs" Style="{StaticResource SectionTitle}" Foreground="{DynamicResource TextBrush}" Margin="0,22,0,2" ToolTip="They load when the game starts, before anything else, in this order: CoreRedirect, CoreClient, Core." />
+                                            <Grid Margin="0,8,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="28" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="In the game" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+                                                    <local:SettingRow Header="CoreRedirect.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ClientRedirect}" /></local:SettingRow>
+                                                    <local:SettingRow Header="CoreClient.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ClientClient}" /></local:SettingRow>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="In each server" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+                                                    <local:SettingRow Header="CoreRedirect.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ServerRedirect}" /></local:SettingRow>
+                                                    <local:SettingRow Header="Core.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ServerServer}" /></local:SettingRow>
+                                                </StackPanel>
+                                            </Grid>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="2">
-                                            <TextBlock Text="In each server" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                                            <local:SettingRow Header="CoreRedirect.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ServerRedirect}" /></local:SettingRow>
-                                            <local:SettingRow Header="Core.dll"><CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ServerServer}" /></local:SettingRow>
-                                        </StackPanel>
-                                    </Grid>
+                                    </Expander>
                                 </StackPanel>
                                 <local:UserPaksPanel DataContext="{Binding UserPaks}" Margin="0,30,0,0" Visibility="{Binding DataContext.HasBuild, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}" />
                                 <TextBlock Text="Every build">
@@ -181,9 +187,16 @@
                                 <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="My own folder" Tag="For developers. Each process gets a copy, so you can rebuild while servers run." IsChecked="{Binding UseLocal}" GroupName="DllSource"
                                              ToolTip="For example CoreV2\x64\Release. The .pdb is copied too; restarts pick up the new build." />
                             </UniformGrid>
-                            <local:SettingRow Header="Repository" Hint="owner/name on GitHub" Wide="True" Visibility="{Binding UseRelease, Converter={StaticResource Visible}}">
-                                <TextBox Text="{Binding Settings.Dlls.Repository, UpdateSourceTrigger=PropertyChanged}" />
-                            </local:SettingRow>
+                            <Expander Visibility="{Binding UseRelease, Converter={StaticResource Visible}}" Margin="0,22,0,0" IsExpanded="{Binding DataContext.ShowAdvanced, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                <Expander.Header>
+                                    <TextBlock Text="Advanced" Style="{StaticResource Muted}" />
+                                </Expander.Header>
+                                <StackPanel Margin="0,12,0,0">
+                                    <local:SettingRow Header="Repository" Hint="owner/name on GitHub" Wide="True">
+                                        <TextBox Text="{Binding Settings.Dlls.Repository, UpdateSourceTrigger=PropertyChanged}" />
+                                    </local:SettingRow>
+                                </StackPanel>
+                            </Expander>
                             <local:SettingRow Header="Folder" Hint="The one with Core.dll, CoreClient.dll and CoreRedirect.dll" Wide="True" Visibility="{Binding UseLocal, Converter={StaticResource Visible}}">
                                 <DockPanel>
                                     <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseLocalFolderCommand}" />
@@ -266,9 +279,6 @@
                                     <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="My own folder" Tag="For developers" IsChecked="{Binding BackendFromFolder}" GroupName="BackendSource" />
                                     <RadioButton Style="{StaticResource Choice}" Margin="4,0" Content="Already running" Tag="Started outside the launcher" IsChecked="{Binding BackendExternal}" GroupName="BackendSource" />
                                 </UniformGrid>
-                                <local:SettingRow Header="Repository" Hint="owner/name on GitHub" Wide="True" Visibility="{Binding BackendManaged, Converter={StaticResource Visible}}">
-                                    <TextBox Text="{Binding Settings.Backend.Repository, UpdateSourceTrigger=PropertyChanged}" />
-                                </local:SettingRow>
                                 <local:SettingRow Header="Folder" Hint="Has src\main.js; run npm install there once" Wide="True" Visibility="{Binding BackendFromFolder, Converter={StaticResource Visible}}">
                                     <DockPanel>
                                         <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseBackendFolderCommand}" />
@@ -278,19 +288,29 @@
                                 <local:SettingRow Header="Node.js" Wide="True" Visibility="{Binding BackendFromFolder, Converter={StaticResource Visible}}">
                                     <TextBox Text="{Binding Settings.Backend.Node, UpdateSourceTrigger=PropertyChanged}" />
                                 </local:SettingRow>
-                                <local:SettingRow Header="Data folder" Hint="Leave it empty for the usual one"
-                                                                      More="Empty uses the launcher's Backend\data, or for your own folder its data folder (the one npm start uses)." Wide="True">
-                                    <DockPanel>
-                                        <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseBackendDataFolderCommand}" />
-                                        <TextBox Text="{Binding BackendDataFolder, UpdateSourceTrigger=PropertyChanged}" />
-                                    </DockPanel>
-                                </local:SettingRow>
-                                <local:SettingRow Header="Port" Hint="0 lets the backend pick a free one">
-                                    <TextBox Text="{Binding Settings.Backend.Port, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
-                                </local:SettingRow>
-                                <TextBlock Text="Local HTTPS" Style="{StaticResource SectionTitle}" Margin="0,30,0,2" />
+                                <Expander Margin="0,22,0,0" IsExpanded="{Binding DataContext.ShowAdvanced, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                    <Expander.Header>
+                                        <TextBlock Text="Advanced" Style="{StaticResource Muted}" />
+                                    </Expander.Header>
+                                    <StackPanel Margin="0,12,0,0">
+                                        <local:SettingRow Header="Repository" Hint="owner/name on GitHub" Wide="True" Visibility="{Binding BackendManaged, Converter={StaticResource Visible}}">
+                                            <TextBox Text="{Binding Settings.Backend.Repository, UpdateSourceTrigger=PropertyChanged}" />
+                                        </local:SettingRow>
+                                        <local:SettingRow Header="Data folder" Hint="Leave it empty for the usual one"
+                                                                              More="Empty uses the launcher's Backend\data, or for your own folder its data folder (the one npm start uses)." Wide="True">
+                                            <DockPanel>
+                                                <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseBackendDataFolderCommand}" />
+                                                <TextBox Text="{Binding BackendDataFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                            </DockPanel>
+                                        </local:SettingRow>
+                                        <local:SettingRow Header="Port" Hint="0 lets the backend pick a free one">
+                                            <TextBox Text="{Binding Settings.Backend.Port, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
+                                        </local:SettingRow>
+                                    </StackPanel>
+                                </Expander>
+                                <TextBlock Text="Buying V-Bucks (local HTTPS)" Style="{StaticResource SectionTitle}" Margin="0,30,0,2" />
                                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
-                                           Text="For buying V-Bucks on 7.00 and later: the purchase page opens at https://127.0.0.1, which works once Windows trusts your backend's own certificate."
+                                           Text="From 7.00 the game's V-Bucks page only opens once Windows trusts your backend's own certificate."
                                            ToolTip="The certificate is limited to 127.0.0.1 and localhost, so it can't vouch for any other site. Its private key was never kept, so nothing else can be signed with it." />
                                 <local:SettingRow Header="Ask me at launch when it isn't trusted">
                                     <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.AskToTrustLocalHttps}" />
@@ -314,7 +334,7 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                             </StackPanel>
-                            <StackPanel DataContext="{Binding RemoteAdmin}">
+                            <StackPanel DataContext="{Binding RemoteAdmin}" Visibility="{Binding DataContext.BackendOwn, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Visible}}">
                                 <TextBlock Text="Admin panel for others" Style="{StaticResource SectionTitle}" Margin="0,30,0,10" />
                                 <local:SettingRow Header="Let others open it with a password" Hint="They never get your files, server starting, passwords or connection settings"
                                                                       More="Changes here count at once, without Save." IsEnabled="{Binding CanTurnOn}">
@@ -352,7 +372,7 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="22,16,22,20" MaxWidth="880" HorizontalAlignment="Stretch">
                             <TextBlock Text="Hosting" Style="{StaticResource SectionTitle}" />
-                            <local:SettingRow Header="Host servers">
+                            <local:SettingRow Header="Host servers" Hint="Needed for matches on your own backend">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.Enabled}" />
                             </local:SettingRow>
                             <local:SettingRow Header="Save the World servers">
@@ -382,23 +402,28 @@
                                                                   More="Installs the build's pak of server-only assets (from Core-ServerAssets, checked by SHA-256) into its Paks folder before its servers start.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.DownloadServerAssets}" />
                             </local:SettingRow>
-                            <TextBlock Text="Starting and logins" Style="{StaticResource SectionTitle}" Margin="0,30,0,10"
-                                       ToolTip="The servers' region is the first of the Server Regions on the backend's admin panel (Matchmaking), or NA when none is ticked; a friend's backend gives its own. A build's own -McpRegion other than NA wins. Servers take it when they next start." />
-                            <local:SettingRow Header="Ready timeout" Hint="In seconds; 0 waits forever"
-                                                                  More="A server that hasn't logged &quot;Server ready&quot; by then is restarted. Servers starting together get longer, as they share the PC.">
-                                <TextBox Text="{Binding Settings.Servers.ReadyTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
-                            </local:SettingRow>
-                            <local:SettingRow Header="Server login" Hint="{}{n} is the server's number, so each logs in with its own account"
-                                                                  More="{}Without {n} the number goes at the end." Wide="True">
-                                <TextBox Text="{Binding Settings.Servers.Login, UpdateSourceTrigger=PropertyChanged}" />
-                            </local:SettingRow>
-                            <local:SettingRow Header="PC name for friends" Hint="Letters and digits, up to 10. Empty uses this computer's name"
-                                                                  More="{}On a friend's backend these servers log in as CoreServer-&lt;this name&gt;-{n}, so they don't share accounts with your friend's own CoreServer{n}. A Server login changed from CoreServer{n} is used as it is." Wide="True">
-                                <TextBox Text="{Binding Settings.Servers.RemoteName, UpdateSourceTrigger=PropertyChanged}" />
-                            </local:SettingRow>
-                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,14,0,0" Visibility="{Binding BackendRemote, Converter={StaticResource Visible}}"
                                        Text="Hosting for a friend's backend: they add this PC's public IP under Settings, Trusted Hosting IPs in their admin panel, and you forward UDP 7777 and 15000 and up."
                                        ToolTip="Your friend also turns on remote access (admin panel, Friends). Until then their backend refuses these servers (403), which the Servers page shows. Players are sent to this PC's IP." />
+                            <Expander Margin="0,22,0,0" IsExpanded="{Binding DataContext.ShowAdvanced, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                <Expander.Header>
+                                    <TextBlock Text="Advanced" Style="{StaticResource Muted}" ToolTip="The servers' region is the first of the Server Regions on the backend's admin panel (Matchmaking), or NA when none is ticked; a friend's backend gives its own. A build's own -McpRegion other than NA wins. Servers take it when they next start." />
+                                </Expander.Header>
+                                <StackPanel Margin="0,12,0,0">
+                                    <local:SettingRow Header="Ready timeout" Hint="In seconds; 0 waits forever"
+                                                                          More="A server that hasn't logged &quot;Server ready&quot; by then is restarted. Servers starting together get longer, as they share the PC.">
+                                        <TextBox Text="{Binding Settings.Servers.ReadyTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Header="Server login" Hint="{}{n} is the server's number, so each logs in with its own account"
+                                                                          More="{}Without {n} the number goes at the end." Wide="True">
+                                        <TextBox Text="{Binding Settings.Servers.Login, UpdateSourceTrigger=PropertyChanged}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Header="PC name for friends" Hint="Letters and digits, up to 10. Empty uses this computer's name"
+                                                                          More="{}On a friend's backend these servers log in as CoreServer-&lt;this name&gt;-{n}, so they don't share accounts with your friend's own CoreServer{n}. A Server login changed from CoreServer{n} is used as it is." Wide="True">
+                                        <TextBox Text="{Binding Settings.Servers.RemoteName, UpdateSourceTrigger=PropertyChanged}" />
+                                    </local:SettingRow>
+                                </StackPanel>
+                            </Expander>
                             <TextBlock Text="Windows Firewall" Style="{StaticResource SectionTitle}" Margin="0,30,0,2" />
                             <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
                                        Text="When players on other PCs connect, Windows Firewall blocks the game's ports until they are allowed, and those players hang on the loading screen."

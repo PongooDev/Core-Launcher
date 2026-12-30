@@ -5,9 +5,12 @@
         Sign="Info" Width="480">
     <TextBlock x:Name="Message" Style="{StaticResource Muted}" TextWrapping="Wrap" />
     <local:DialogWindow.Footer>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="No" IsCancel="True" />
-            <Button x:Name="Yes" Margin="8,0,0,0" MinWidth="84" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnYes" />
-        </StackPanel>
+        <DockPanel>
+            <Button x:Name="Report" Style="{StaticResource GhostButton}" Content="Report a bug" Foreground="{DynamicResource LinkBrush}" Margin="-8,0,0,0" Visibility="Collapsed" Click="OnReport" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="No" IsCancel="True" />
+                <Button x:Name="Yes" Margin="8,0,0,0" MinWidth="84" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="OnYes" />
+            </StackPanel>
+        </DockPanel>
     </local:DialogWindow.Footer>
 </local:DialogWindow>

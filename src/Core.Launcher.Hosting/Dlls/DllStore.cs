@@ -272,7 +272,7 @@ public sealed class DllStore
     {
         if (_settings.LocalFolder.Length == 0)
         {
-            throw new DllException("No local DLL folder is set (Settings → DLLs)");
+            throw new DllException("No local DLL folder is set (Settings → Core DLLs)");
         }
 
         var source = Path.Combine(_settings.LocalFolder, name);

@@ -1,0 +1,68 @@
+<local:DialogWindow x:Class="Core.Launcher.ReportPrompt"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Core.Launcher"
+        Title="Report a bug" Sign="Bug" Width="600">
+    <Grid>
+        <StackPanel Visibility="{Binding Asking, Converter={StaticResource Visible}}" IsEnabled="{Binding Editable}">
+            <TextBlock Text="What is it about?" Style="{StaticResource FieldLabel}" Margin="1,2,0,7" />
+            <UniformGrid Columns="2" Margin="0,0,-8,0">
+                <RadioButton x:Name="First" Style="{StaticResource Choice}" Margin="0,0,8,8" GroupName="Report" IsChecked="{Binding Game}" Content="In a match" Tag="Weapons, bots, the map, events, servers" />
+                <RadioButton Style="{StaticResource Choice}" Margin="0,0,8,8" GroupName="Report" IsChecked="{Binding Backend}" Content="Login, lobby or shop" Tag="Also locker, quests, friends, admin panel" />
+                <RadioButton Style="{StaticResource Choice}" Margin="0,0,8,8" GroupName="Report" IsChecked="{Binding Launcher}" Content="This launcher" Tag="Installing, settings, a game that won't start" />
+                <RadioButton Style="{StaticResource Choice}" Margin="0,0,8,8" GroupName="Report" IsChecked="{Binding Idea}" Content="I have an idea" Tag="Something new, or a change" />
+            </UniformGrid>
+            <TextBlock Text="{Binding Question}" Style="{StaticResource FieldLabel}" Margin="1,8,0,5" />
+            <TextBox x:Name="Said" Text="{Binding Words, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Static local:ReportViewModel.MaxWords}" TextWrapping="Wrap" MinHeight="56" MaxHeight="96"
+                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" FontSize="14" AutomationProperties.Name="What happened" />
+            <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Command="{Binding LookUpCommand}" HorizontalAlignment="Left" Margin="-8,4,0,0"
+                    Content="See if it's known already" ToolTip="Opens the list of open reports, searched for your words" />
+            <TextBlock Text="{Binding Problem}" Style="{StaticResource Problem}" Margin="1,6,0,0" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Sent, Converter={StaticResource Visible}}">
+            <TextBlock Text="Your report is open in the browser." FontSize="14" TextWrapping="Wrap" Visibility="{Binding OnGitHub, Converter={StaticResource Visible}}" />
+            <TextBlock Text="Post it in the Discord. Somebody there passes it on." FontSize="14" TextWrapping="Wrap" Visibility="{Binding OnDiscord, Converter={StaticResource Visible}}" />
+            <WrapPanel Margin="0,14,0,0" Visibility="{Binding OnDiscord, Converter={StaticResource Visible}}">
+                <Button Command="{Binding CopyCommand}" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <local:PixelIcon Kind="Copy" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding CopyLabel}" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding OpenDiscordCommand}">
+                    <local:IconLabel Kind="Discord" Text="Open the Discord" />
+                </Button>
+            </WrapPanel>
+            <StackPanel Margin="0,16,0,0" Visibility="{Binding HasLogs, Converter={StaticResource Visible}}">
+                <TextBlock Text="Drag this file into its Logs box:" TextWrapping="Wrap" Visibility="{Binding OnGitHub, Converter={StaticResource Visible}}" />
+                <TextBlock Text="Drag this file in too:" TextWrapping="Wrap" Visibility="{Binding OnDiscord, Converter={StaticResource Visible}}" />
+                <Border Background="{DynamicResource InsetBrush}" CornerRadius="7" Padding="13,8,8,8" Margin="0,7,0,0">
+                    <DockPanel>
+                        <local:PixelIcon Kind="Zip" Margin="0,0,11,0" />
+                        <Button DockPanel.Dock="Right" Content="Show it" Command="{Binding ShowZipCommand}" ToolTip="Opens its folder" />
+                        <TextBlock Text="{Binding ZipName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                </Border>
+                <TextBlock Text="Passwords, addresses and your PC's name are taken out of it." Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="1,6,0,0" />
+            </StackPanel>
+            <TextBlock Text="Your logs couldn't be packed. They are in Logs, Open folder." TextWrapping="Wrap" Margin="0,14,0,0" Visibility="{Binding LogsMissing, Converter={StaticResource Visible}}" />
+            <TextBlock Text="Your text was too long for the link. All of it is copied: paste it there with Ctrl+V." TextWrapping="Wrap" Margin="0,14,0,0" Visibility="{Binding Cut, Converter={StaticResource Visible}}" />
+            <TextBlock Text="Then press Create there. That's it." TextWrapping="Wrap" Margin="0,16,0,0" Visibility="{Binding OnGitHub, Converter={StaticResource Visible}}" />
+        </StackPanel>
+    </Grid>
+    <local:DialogWindow.Footer>
+        <DockPanel>
+            <Button Style="{StaticResource GhostButton}" Content="No GitHub account?" Foreground="{DynamicResource LinkBrush}" Margin="-8,0,0,0" Command="{Binding UseDiscordCommand}"
+                    ToolTip="Post it in the Discord instead" Visibility="{Binding OffDiscord, Converter={StaticResource Visible}}" />
+            <Grid HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal" Visibility="{Binding Asking, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Packing your logs…" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,14,0" Visibility="{Binding Busy, Converter={StaticResource Visible}}" />
+                    <Button Content="Cancel" IsCancel="True" />
+                    <Button Margin="8,0,0,0" Style="{StaticResource PrimaryButton}" IsDefault="{Binding Asking}" IsEnabled="{Binding Editable}" Command="{Binding SendCommand}" Content="Open the report" />
+                </StackPanel>
+                <Button Style="{StaticResource PrimaryButton}" MinWidth="84" Content="Done" IsDefault="{Binding Sent}" Click="OnDone" Visibility="{Binding Sent, Converter={StaticResource Visible}}" />
+            </Grid>
+        </DockPanel>
+    </local:DialogWindow.Footer>
+</local:DialogWindow>

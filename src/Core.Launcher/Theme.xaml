@@ -300,6 +300,20 @@
         </Setter>
     </Style>
 
+    <!-- One that does something here. -->
+    <Style x:Key="NavAction" TargetType="{x:Type Button}" BasedOn="{StaticResource NavLink}">
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <DockPanel>
+                        <local:PixelIcon Kind="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock Text="{Binding}" Margin="12,0,0,1" VerticalAlignment="Center" />
+                    </DockPanel>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- The window's own three buttons, and the small ones beside them. -->
     <Style x:Key="CaptionButton" TargetType="{x:Type Button}">
         <Setter Property="Width" Value="42" />
@@ -830,14 +844,19 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Expander}">
                     <StackPanel>
-                        <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Cursor="Hand" Focusable="False">
+                        <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Cursor="Hand" HorizontalAlignment="Left" FocusVisualStyle="{x:Null}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="{x:Type ToggleButton}">
-                                    <StackPanel Orientation="Horizontal" Background="Transparent">
-                                        <TextBlock x:Name="Chevron" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Foreground="{DynamicResource MutedBrush}" />
-                                        <ContentPresenter Margin="8,0,0,0" Content="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" />
-                                    </StackPanel>
+                                    <Border x:Name="Ring" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="4,3,8,4" Margin="-5,-4,0,-5">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="Chevron" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Foreground="{DynamicResource MutedBrush}" />
+                                            <ContentPresenter Margin="8,0,0,0" Content="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" />
+                                        </StackPanel>
+                                    </Border>
                                     <ControlTemplate.Triggers>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource LinkBrush}" />
+                                        </Trigger>
                                         <Trigger Property="IsChecked" Value="True">
                                             <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;" />
                                         </Trigger>

@@ -31,13 +31,13 @@
                         <TextBlock Text="Check for updates" />
                     </StackPanel>
                 </Button>
-                <Button Margin="0,0,8,8" Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.IssuesUrl}">
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.ReportBugCommand, RelativeSource={RelativeSource AncestorType=Window}}">
                     <StackPanel Orientation="Horizontal">
                         <local:PixelIcon Kind="Bug" Margin="0,0,8,0" />
                         <TextBlock Text="Report a bug" />
                     </StackPanel>
                 </Button>
-                <Button Margin="0,0,8,8" Command="{Binding DataContext.SendLogsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Makes a zip of your newest logs, without addresses, names or passwords, and opens the report page">
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.SendLogsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Makes a zip of your newest logs, without addresses, names or passwords, for whoever asked for them">
                     <StackPanel Orientation="Horizontal">
                         <local:PixelIcon Kind="Zip" Margin="0,0,8,0" />
                         <TextBlock Text="Send logs" />

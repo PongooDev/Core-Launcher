@@ -20,7 +20,7 @@ public sealed class HelpDoors(MainViewModel model, LauncherParts parts) : IHelpD
 
     public bool Can(string what) => what switch
     {
-        "discord" or "tour" or "news" or "logs" or "invite" => true,
+        "discord" or "tour" or "news" or "logs" or "report" or "invite" => true,
         "account" => model.ShowAccount is not null,
         "update" => model.HasUpdate,
         "checkupdates" => model.CanCheckForUpdates,
@@ -36,6 +36,9 @@ public sealed class HelpDoors(MainViewModel model, LauncherParts parts) : IHelpD
                 break;
             case "logs":
                 return model.SendLogsAsync();
+            case "report":
+                model.Report();
+                break;
             case "invite":
                 return model.InviteFriendAsync();
             case "tour":

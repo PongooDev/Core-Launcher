@@ -76,8 +76,9 @@ public enum ServerState
     Stopping,
 }
 
+/// <param name="Failed">Its last start failed, or it crashed after it had been ready, and it hasn't been ready again since.</param>
 /// <param name="Held">Stopped for its missing log: it waits long for its next start, unless the player restarts it or its build is in another folder.</param>
-public sealed record ServerSlotView(int Instance, ServerState State, int? ProcessId, DateTimeOffset? Since, int Restarts, IReadOnlyList<int> Ports, string Note, bool Held = false);
+public sealed record ServerSlotView(int Instance, ServerState State, int? ProcessId, DateTimeOffset? Since, int Restarts, IReadOnlyList<int> Ports, string Note, bool Held = false, bool Failed = false);
 
 /// <summary>
 /// Keeps <see cref="Instances"/> servers running while hosting is on: they boot together as far as the PC has room for it
@@ -551,7 +552,7 @@ public sealed class ServerPool : IDisposable
             return true;
         }
 
-        return slot.SetNote($"registering its matchmaking session, {waited.TotalSeconds:0} s");
+        return slot.SetNote($"almost ready, {waited.TotalSeconds:0} s");
     }
 
     private void MakeReady(Slot slot, DateTimeOffset now, string how)
@@ -562,6 +563,7 @@ public sealed class ServerPool : IDisposable
         slot.LogStops = 0;
         slot.WasReady = true;
         slot.Problem = null;
+        slot.Crashed = false;
         slot.SetNote(slot.Ports.Count > 0 ? $"UDP {string.Join(", ", slot.Ports)}" : "");
         _log.Write($"Server {slot.Instance}: ready after {(now - slot.StartedAt).TotalSeconds:0} s{OnPorts(slot)} ({how})");
     }
@@ -616,6 +618,8 @@ public sealed class ServerPool : IDisposable
         if (slot.WasReady)
         {
             slot.Problem = null;
+            // Windows' own error codes, such as an access violation.
+            slot.Crashed = code >= 0xC0000000;
             return;
         }
 
@@ -708,6 +712,9 @@ public sealed class ServerPool : IDisposable
         /// <summary>Why the last start failed, shown while the slot waits for the next; null after one that worked.</summary>
         public string? Problem { get; set; }
 
+        /// <summary>The last one went down by itself after it had been ready.</summary>
+        public bool Crashed { get; set; }
+
         /// <summary>Whether the server running, or stopped last, got as far as <see cref="ServerState.Ready"/>.</summary>
         public bool WasReady { get; set; }
 
@@ -757,6 +764,7 @@ public sealed class ServerPool : IDisposable
             Failures = 0;
             LogStops = 0;
             Problem = null;
+            Crashed = false;
             NextStart = now;
         }
 
@@ -802,6 +810,6 @@ public sealed class ServerPool : IDisposable
             return true;
         }
 
-        public ServerSlotView View() => new(Instance, State, Server?.Id, Since, Restarts, Ports, Note, Held);
+        public ServerSlotView View() => new(Instance, State, Server?.Id, Since, Restarts, Ports, Note, Held, Held || Crashed || Problem is not null);
     }
 }
