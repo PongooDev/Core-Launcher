@@ -110,6 +110,52 @@ public sealed class SendLogsTests
     }
 
     [Theory]
+    [InlineData("Battle Royale bots: BP_PhoebeManager_C_1 names a bot Vito R7 (account id none) from PhoebeNames_NA (90 names, 12 still free)", "Vito R7")]
+    [InlineData("Battle Royale bots: Vito R7's death is stored (cause 4, nobody's elimination)", "Vito R7")]
+    [InlineData("Battle Royale bots: Vito R7's death is stored (cause 4, eliminated by Leandro)", "Vito R7", "Leandro")]
+    [InlineData("Battle Royale bots: Vito R7's death is stored (cause 4, eliminated by Leandro, no kill feed line, respawns: still in the match)", "Vito R7", "Leandro")]
+    [InlineData("Battle Royale bots: Vito R7 spots Leandro 40 m away", "Vito R7", "Leandro")]
+    [InlineData("Battle Royale bots: Vito R7 is out, eliminated by Leandro (12 bots left)", "Vito R7", "Leandro")]
+    [InlineData("Battle Royale bots: Vito R7 at (-120, 44, 900) walks", "Vito R7")]
+    [InlineData("OnPostEarnedKill: Leandro (team 4) earned a kill; the mutators' team scores are 1 and 2 of 3", "Leandro")]
+    [InlineData("VoiceChatToken: the game mode asked for Leandro's join token for squad_3: signed", "Leandro")]
+    public void WhoOnlyDiesOrIsOnlyNamedIsNumberedToo(string line, params string[] names)
+    {
+        var redactor = Redactor();
+        redactor.Learn([$"[18:20:01.000] [Info] {line}"]);
+
+        var cleaned = redactor.Clean($"[18:20:01.000] [Info] {line}");
+        Assert.All(names, name => Assert.DoesNotContain(name, cleaned));
+        Assert.Contains($"[name {names.Length}]", cleaned);
+    }
+
+    [Theory]
+    [InlineData("Battle Royale bots: 12 of the bot names are registered players' display names, so no bot takes them")]
+    [InlineData("Battle Royale bots: 30 picks up 4 things")]
+    public void ACountIsNoName(string line)
+    {
+        var redactor = Redactor();
+        redactor.Learn([$"[18:20:01.000] [Info] {line}"]);
+
+        Assert.Equal(line, redactor.Clean(line));
+    }
+
+    [Theory]
+    [InlineData("LogFortCheats: Bring: Athena_PlayerController_C_1 brought Vito R7 (not: Leandro, )", "LogFortCheats: Bring: Athena_PlayerController_C_1 brought [names]")]
+    [InlineData("LogFortCheats: Athena_PlayerController_C_1: Brought Vito R7 (not Leandro: no live pawn, the aircraft, or no room)", "LogFortCheats: Athena_PlayerController_C_1: Brought [names]")]
+    public void TheBringCheatsListsAreTakenOut(string line, string cleaned) => Assert.Equal(cleaned, Redactor().Clean(line));
+
+    [Fact]
+    public void AnEliminatorWithoutANameStays()
+    {
+        const string Line = "[18:20:01.000] [Info] Battle Royale bots: Vito R7's death is stored (cause 4, eliminated by NPC_Pawn_Parent_C_12, no kill feed line)";
+        var redactor = Redactor();
+        redactor.Learn([Line]);
+
+        Assert.Equal(Line.Replace("Vito R7", "[name 1]"), redactor.Clean(Line));
+    }
+
+    [Theory]
     [InlineData("[18:19:57.170] [Info] Core Redirect startup complete", true)]
     [InlineData("\uFEFF[18:19:56.855] [Info] Core Client starting", true)]
     [InlineData("[18:19:57.170] [Error] Exception 0xC0000005 at FortniteClient-Win64-Shipping.exe+0x123", true)]
