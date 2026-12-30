@@ -186,7 +186,15 @@ public sealed class BackdropTests
         var ui = new Thread(() =>
         {
             SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
-            failure = Record.Exception(test);
+            // Not Record.Exception: it lets a skip through, which ends the whole run on a thread of our own.
+            try
+            {
+                test();
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
         });
         ui.SetApartmentState(ApartmentState.STA);
         ui.Start();
