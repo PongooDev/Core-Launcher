@@ -14,6 +14,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Forms\*.yml" LogicalName="%(Filename)%(Extension)" />
+    <!-- Each released version's own settings.json, written by that version's model, build defaults and SettingsStore. -->
+    <EmbeddedResource Include="OldSettings\*.json" LogicalName="OldSettings/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
