@@ -257,6 +257,7 @@ public sealed class ServerAssets
 
     private readonly HttpClient _http;
     private readonly string _cacheFolder;
+    private readonly KnownHashes _hashes;
     private readonly Action<string> _log;
     private readonly TimeProvider _time;
     private readonly TimeSpan _stallTimeout;
@@ -280,6 +281,7 @@ public sealed class ServerAssets
     {
         _http = http;
         _cacheFolder = cacheFolder;
+        _hashes = new KnownHashes(Path.Combine(cacheFolder, "hashes.json"));
         _log = log;
         _time = time ?? TimeProvider.System;
         _stallTimeout = stallTimeout ?? DownloadStallTimeout;
@@ -532,6 +534,12 @@ public sealed class ServerAssets
         check.ContinueWith(_ => Checked?.Invoke(), TaskScheduler.Default);
     }
 
+    /// <summary>
+    /// Has the next check read the build's installed files in full, whatever is remembered of them: a server of the build
+    /// didn't get ready, and a damaged pak is one reason.
+    /// </summary>
+    public void Doubt(string buildRoot) => _hashes.Forget(PaksFolder(buildRoot));
+
     /// <summary>Makes the next <see cref="Pending"/> check again (settings changed).</summary>
     public void Reset()
     {
@@ -713,7 +721,7 @@ public sealed class ServerAssets
         }
     }
 
-    private static async Task<InstalledPak?> InstalledAsync(string path, CancellationToken cancellation)
+    private async Task<InstalledPak?> InstalledAsync(string path, CancellationToken cancellation)
     {
         if (!File.Exists(path))
         {
@@ -723,12 +731,12 @@ public sealed class ServerAssets
         async Task<InstalledFile?> Beside(string extension)
         {
             var file = Path.ChangeExtension(path, extension);
-            return File.Exists(file) ? new InstalledFile(new FileInfo(file).Length, await Downloads.Sha256Async(file, cancellation)) : null;
+            return File.Exists(file) ? new InstalledFile(new FileInfo(file).Length, await _hashes.Sha256Async(file, cancellation)) : null;
         }
 
         return new InstalledPak(
             new FileInfo(path).Length,
-            await Downloads.Sha256Async(path, cancellation),
+            await _hashes.Sha256Async(path, cancellation),
             await Beside(".sig"),
             await Beside(".utoc"),
             await Beside(".ucas"));
