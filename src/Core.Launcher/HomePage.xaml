@@ -149,7 +149,7 @@
         <!-- Left, on the picture itself: what you play. -->
         <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="0,0,268,14">
             <TextBlock Text="{Binding BuildTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="46" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding BuildDetail}" Style="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="2,0,0,0" ToolTip="{Binding BuildDetail}" />
+            <TextBlock Text="{Binding BuildDetail}" Style="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="2,0,0,0" ToolTip="{Binding BuildTip}" />
 
             <Border Style="{StaticResource Panel}" Padding="16,12" Margin="0,16,0,0" Visibility="{Binding DecryptVisible, Converter={StaticResource Visible}}">
                 <StackPanel>

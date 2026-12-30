@@ -364,6 +364,17 @@ public static class Snapshots
             Save(content, Path.Combine(folder, $"islands-list{suffix}.png"), width, height);
         }
 
+        // Playing on a friend's backend: Move profile offers the own one.
+        model.CurrentPage = LauncherPage.Profile;
+        Pump(250);
+        (model.UsingRemote, model.Profile.OwnMissing, model.Profile.OwnText) = (true, true, "Your own backend isn't running while you play on a friend's.");
+        foreach (var (suffix, width, height) in Sizes)
+        {
+            Settle(content, width, height);
+            Save(content, Path.Combine(folder, $"profile-remote{suffix}.png"), width, height);
+        }
+
+        model.UsingRemote = false;
         model.CurrentPage = LauncherPage.Settings;
         if (model.Settings is not { } settings)
         {
@@ -380,8 +391,10 @@ public static class Snapshots
             Settle(content, 1060, 595);
             Pump(250);
             Save(content, Path.Combine(folder, $"settings-small-tab{tab}.png"), 1060, 595);
+            settings.ShowAdvanced = true;
             Settle(content, 1060, 1500);
             Save(content, Path.Combine(folder, $"settings-long-tab{tab}.png"), 1060, 1500);
+            settings.ShowAdvanced = false;
         }
 
         settings.Message = "";

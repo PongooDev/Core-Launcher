@@ -552,7 +552,7 @@ public sealed class ServerPool : IDisposable
             return true;
         }
 
-        return slot.SetNote($"registering its matchmaking session, {waited.TotalSeconds:0} s");
+        return slot.SetNote($"almost ready, {waited.TotalSeconds:0} s");
     }
 
     private void MakeReady(Slot slot, DateTimeOffset now, string how)

@@ -51,6 +51,13 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
 
     public bool HasError => Error.Length > 0;
 
+    /// <summary>Why the islands couldn't be read; the page says it in the list's place, with Try again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProblem))]
+    public partial string Problem { get; set; } = "";
+
+    public bool HasProblem => Problem.Length > 0;
+
     /// <summary>"Island: 3 of 4 free · Arctic Island: 4 of 4 free · ...".</summary>
     [ObservableProperty]
     public partial string SlotsText { get; set; } = "";
@@ -72,7 +79,7 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
     /// <summary>Sample islands for the page's picture (<see cref="Snapshots"/>); asks no backend.</summary>
     internal void ShowPreview()
     {
-        (Error, BuildNote) = ("", "");
+        (Error, Problem, BuildNote) = ("", "", "");
         Description = "Your own backend · Player · Fortnite 14.60";
         IslandInfo Of(string id, string name, string title, bool saved = true) => new(id, "CreativePlot:temperate_medium", 1, name, title, null, saved, 1_400_000, DateTimeOffset.UtcNow.AddDays(-3), false, !saved, "14.60", false, true);
         Show(new IslandList("Player",
@@ -109,7 +116,8 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
             SlotsText = "";
             EmptyText = "";
             Description = "";
-            Fail(exception.Message, toastIt: false);
+            Problem = exception.Message;
+            host.Log.Write($"Islands: {Problem}");
         }
         finally
         {
@@ -231,6 +239,7 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
         var (backend, token) = await SignInAsync();
         var list = await WithSignInAsync(token, current => BackendIslands.ListAsync(_http, backend, current, Changelist));
         _maxFileBytes = list.MaxFileBytes;
+        Problem = "";
         Description = $"{(host.Settings.Backend.UseRemote ? host.BackendDescription : "Your own backend")} · {list.DisplayName}{(build is not null && KnownBuilds.HasCreative(build.Changelist) ? $" · {build.Name}" : "")}";
         Show(list);
     }
@@ -296,14 +305,10 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
         }
     }
 
-    private void Fail(string message, bool toastIt = true)
+    private void Fail(string message)
     {
         Error = message;
-        if (toastIt)
-        {
-            toast(message, "BadBrush");
-        }
-
+        toast(message, "BadBrush");
         host.Log.Write($"Islands: {message}");
     }
 }

@@ -343,6 +343,8 @@ A launcher update shows a banner; **Update** replaces `CoreLauncher.exe` and res
 
 Settings are saved in `%LOCALAPPDATA%\Core-Launcher\settings.json`, with a copy beside it (`settings.json.bak`) that is used when Windows left the file unreadable, after a power cut for example.
 
+What a player rarely needs sits under **Advanced** on its tab: arguments and DLL switches (Builds), the port, data folder and repository (Backend), and the ready timeout and logins (Servers).
+
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | Player name | | Client login (`-AUTH_LOGIN`) |
@@ -354,8 +356,8 @@ Settings are saved in `%LOCALAPPDATA%\Core-Launcher\settings.json`, with a copy 
 | Play on | My own backend | Or a friend's backend: a name and an address (`host` or `host:port`, port 5595 by default, or `https://host` behind an https reverse proxy), with a saved list |
 | Port | `5595` | `0` lets the backend pick a free port |
 | Data folder | `Backend\data` | Your own folder uses its `data` folder, the one `npm start` uses |
-| Trust the local backend's certificate (Backend, Local https) | Off | Needed to buy V-Bucks on 7.00 and later ([Buying V-Bucks on 7.00 and later](#buying-v-bucks-on-700-and-later)); your own backend only |
-| Ask me at launch when Windows doesn't trust it (Backend, Local https) | On | One prompt after startup with **Enable local HTTPS** and **Don't ask again**; never for a friend's backend (Core-Launcher #22) |
+| Trust the local backend's certificate (Backend, Buying V-Bucks) | Off | Needed to buy V-Bucks on 7.00 and later ([Buying V-Bucks on 7.00 and later](#buying-v-bucks-on-700-and-later)); your own backend only |
+| Ask me at launch when Windows doesn't trust it (Backend, Buying V-Bucks) | On | One prompt after startup with **Enable local HTTPS** and **Don't ask again**; never for a friend's backend (Core-Launcher #22) |
 | Host servers | On | Autohost on or off |
 | Offer to open them when hosting for other PCs needs it (Servers, Windows Firewall) | On | When remote access is on or you host for a friend's backend and the rules are missing, one prompt saying which ports and why, with **Open these ports**, **Skip** and **Don't ask again** ([Windows Firewall](#play-with-friends)) |
 | Servers to keep running | `2` | Save the World's on a build with Battle Royale |
@@ -401,7 +403,7 @@ takes every Core local root out again (Windows asks for each), and the section s
 It's off until you press the button, and it is only offered for your own backend, never a friend's. If the backend's data
 folder is reset it makes a new root: the section then says the trusted one is outdated, and you trust it again. Builds
 up to 6.31 don't need it. At startup the launcher asks once when the current root isn't trusted or is outdated, with
-**Enable local HTTPS** and **Don't ask again**; that checkbox in Settings → Backend → Local https turns the question back on.
+**Enable local HTTPS** and **Don't ask again**; that checkbox in Settings → Backend → Buying V-Bucks turns the question back on.
 
 The game itself only says "PageLoadFail" when the page can't open, so with a 7.00 or later build on your own backend the
 launcher checks first: the home page's status line says when Windows doesn't trust the backend's current root (**Trust

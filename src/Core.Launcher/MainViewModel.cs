@@ -13,6 +13,7 @@ using Core.Launcher.Hosting;
 using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Builds;
 using Core.Launcher.Hosting.Components;
+using Core.Launcher.Hosting.Discord;
 using Core.Launcher.Hosting.Logging;
 using Core.Launcher.Hosting.Processes;
 using Core.Launcher.Hosting.Servers;
@@ -260,6 +261,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string BuildDetail { get; set; } = "";
+
+    /// <summary>The engine and changelist, for its tooltip.</summary>
+    [ObservableProperty]
+    public partial string BuildTip { get; set; } = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccountInitial))]
@@ -582,8 +587,8 @@ public sealed partial class MainViewModel : ObservableObject
                 : !File.Exists(selected.ExecutablePath) ? (Directory.Exists(selected.Path) ? "The game's exe is missing" : "Build folder not found")
                 : string.Join(" · ", new[]
                 {
-                    BuildVersion.Read(selected.Path)?.Engine,
-                    selected.Changelist > 0 ? $"CL {selected.Changelist}" : null,
+                    KnownBuilds.VersionOf(selected.Changelist) is { } version && PresenceText.Season(version) is { } season ? season
+                        : selected.Changelist > 0 ? $"CL {selected.Changelist}" : null,
                     KnownBuilds.SupportOf(selected.Changelist) switch
                     {
                         BuildSupport.Full => null,
@@ -591,6 +596,12 @@ public sealed partial class MainViewModel : ObservableObject
                         _ => settings.AllowUnsupportedBuilds ? "unsupported, may not work" : "not supported yet",
                     },
                 }.Where(part => part is not null));
+            BuildTip = SelectedBuild is null ? "" : string.Join(" · ", new[]
+            {
+                BuildVersion.Read(SelectedBuild.Path)?.Engine,
+                SelectedBuild.Changelist > 0 ? $"CL {SelectedBuild.Changelist}" : null,
+                SelectedBuild.Path,
+            }.Where(part => !string.IsNullOrEmpty(part)));
             Hosting = _host.Servers.Enabled;
             Instances = settings.Servers.Instances;
             BattleRoyaleInstances = settings.Servers.BattleRoyaleInstances;
@@ -607,7 +618,7 @@ public sealed partial class MainViewModel : ObservableObject
             UsingRemote = settings.Backend.UseRemote;
             HostingOffText = UsingRemote
                 ? $"You're playing on {_host.BackendDescription}. Turn on hosting to run matches for it from this PC: your friend adds this PC's public IP under Settings → Trusted Hosting IPs in their admin panel first."
-                : "Turn on hosting to keep game servers ready for matches.";
+                : "Matches on your own backend need a game server: turn this on, alone or with friends. Each one is a whole game process and takes about 2 GB of memory.";
             RemoteHostingText = UsingRemote
                 ? $"Hosting for {_host.BackendDescription} as {_host.ServerLogin(1)}, {_host.ServerLogin(2)}, ... Your friend needs remote access on (admin panel → Friends) and this PC's public IP under Settings → Trusted Hosting IPs in their admin panel. Players are sent to this PC's IP: for players on the internet, forward UDP 7777 and 15000 and up here."
                 : "";
@@ -757,7 +768,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         return Say(ServerState.Starting, "is booting", "are booting")
-            ?? Say(ServerState.Registering, "is registering its matchmaking session", "are registering their matchmaking sessions");
+            ?? Say(ServerState.Registering, "is almost ready", "are almost ready");
     }
 
     private void RefreshBackend()
@@ -765,6 +776,11 @@ public sealed partial class MainViewModel : ObservableObject
         var backend = _host.Backend;
         Settings?.RemoteAdmin.FollowBackend();
         BackendRunning = backend.Running;
+        if (Profile.OwnMissing && CurrentPage == LauncherPage.Profile && backend.LocalEndpoint is not null)
+        {
+            _ = Profile.ShowOwnAsync();
+        }
+
         RegisterUrl = _host.RegisterUrl;
         CanOpenAdminPanel = backend.AdminPanelUrl is not null;
         AdminPanelHint = (backend.AdminPanelUrl, _host.Settings.Backend.UseRemote) switch
@@ -1013,7 +1029,11 @@ public sealed partial class MainViewModel : ObservableObject
             }
             else if (error.Contains("Choose another port", StringComparison.Ordinal))
             {
-                (actionText, action) = ("Change port", () => OpenSettingsTab("2"));
+                (actionText, action) = ("Change port", () =>
+                {
+                    OpenSettingsTab("2");
+                    Settings?.ShowAdvanced = true;
+                });
             }
             else if (error.Contains("isn't installed", StringComparison.Ordinal))
             {
@@ -1259,6 +1279,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
     private void UseOwnBackend()
     {
         var updated = SettingsStore.Clone(_host.Settings);
@@ -1994,6 +2015,10 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
     [ObservableProperty]
     public partial bool Occupied { get; set; }
 
+    /// <summary>"Process 4020", for whoever looks for it in Task Manager.</summary>
+    [ObservableProperty]
+    public partial string? ProcessTip { get; set; }
+
     /// <summary>The build it hosts when that isn't the selected one (Core-Launcher #18); blank otherwise.</summary>
     [ObservableProperty]
     public partial string Build { get; set; } = "";
@@ -2013,7 +2038,7 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
         {
             ServerState.Ready => ("Ready", MainViewModel.Brush("GoodBrush")),
             ServerState.Starting => ("Booting", MainViewModel.Brush("BusyBrush")),
-            ServerState.Registering => ("Registering", MainViewModel.Brush("BusyBrush")),
+            ServerState.Registering => ("Almost ready", MainViewModel.Brush("BusyBrush")),
             ServerState.Stopping => ("Stopping", MainViewModel.Brush("BusyBrush")),
             _ when slot.Held => ("Stopped", MainViewModel.Brush("BadBrush")),
             _ => ("Waiting", MainViewModel.Brush("IdleBrush")),
@@ -2021,16 +2046,12 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
         Booting = slot.State is ServerState.Starting or ServerState.Registering;
         Headline = slot.State switch
         {
-            ServerState.Ready => slot.Ports.Count > 0 ? $"Ready on UDP {string.Join(", ", slot.Ports)}" : "Ready",
+            ServerState.Ready => slot.Ports.Count > 0 ? $"Ready on port {string.Join(", ", slot.Ports)}" : "Ready",
             _ => slot.Note.Length > 0 ? char.ToUpperInvariant(slot.Note[0]) + slot.Note[1..] : State,
         };
 
+        ProcessTip = slot.ProcessId is { } pid ? $"Process {pid}" : null;
         var parts = new List<string>();
-        if (slot.ProcessId is { } pid)
-        {
-            parts.Add($"pid {pid}");
-        }
-
         if (slot.Since is { } since)
         {
             parts.Add($"up {MainViewModel.Elapsed(since.UtcDateTime)}");
@@ -2067,7 +2088,7 @@ public sealed partial class ClientRowViewModel(LauncherHost host, Action<string>
     public void Update(ClientSession session)
     {
         Login = session.Login;
-        Details = $"pid {session.Game.Id} · up {MainViewModel.Elapsed(session.Game.StartedAt)}";
+        Details = $"up {MainViewModel.Elapsed(session.Game.StartedAt)}";
     }
 
     [RelayCommand]
