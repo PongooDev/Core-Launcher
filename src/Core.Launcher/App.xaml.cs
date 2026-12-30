@@ -33,7 +33,7 @@ public partial class App : Application
         _single = new Mutex(true, SingleName, out var first);
         if (!first && Option("--snapshot") is null)
         {
-            MessageBox.Show("Core Launcher is already running.", "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageDialog.Tell(null, "Already open", "Core Launcher is already running.");
             Shutdown();
             return;
         }
@@ -47,7 +47,7 @@ public partial class App : Application
             // ShutdownMode is OnExplicitShutdown: without this the launcher ran on without a window, and every later start
             // said that it is already running.
             _host?.Log.Write($"Couldn't start: {exception}");
-            MessageBox.Show(StartFailure(exception, DataFolder().Root), "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageDialog.Tell(null, "Core Launcher can't start", StartFailure(exception, DataFolder().Root), bad: true);
             Shutdown();
         }
     }
@@ -216,7 +216,7 @@ public partial class App : Application
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         _host?.Log.Write($"Unhandled: {e.Exception}");
-        MessageBox.Show(e.Exception.Message, "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageDialog.Tell(MainWindow, "Something went wrong", e.Exception.Message, bad: true);
         e.Handled = true;
     }
 

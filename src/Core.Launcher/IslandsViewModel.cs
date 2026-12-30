@@ -69,6 +69,23 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
 
     public bool HasBuildNote => BuildNote.Length > 0;
 
+    /// <summary>Sample islands for the page's picture (<see cref="Snapshots"/>); asks no backend.</summary>
+    internal void ShowPreview()
+    {
+        (Error, BuildNote) = ("", "");
+        Description = "Your own backend · Player · Fortnite 14.60";
+        IslandInfo Of(string id, string name, string title, bool saved = true) => new(id, "CreativePlot:temperate_medium", 1, name, title, null, saved, 1_400_000, DateTimeOffset.UtcNow.AddDays(-3), false, !saved, "14.60", false, true);
+        Show(new IslandList("Player",
+        [
+            Of("a", "Island 1", "Box fights") with { Published = "1234-5678-9012", PublishedVersion = 3, Versions = [1, 2, 3] },
+            Of("b", "Arctic Island 1", "Sniper hill"),
+            Of("c", "Island 2", "", saved: false),
+            Of("d", "Desert Island 1", "Race track") with { InUse = true },
+            Of("e", "Volcano Island 1", "Old island") with { Deleted = true },
+            Of("f", "Island 3", "Zone wars, the long way round to the castle") with { LoadsOnBuild = false, BuildVersion = "15.00" },
+        ], [new IslandSlots("CreativePlot:temperate_medium", "Islands", 50, 6, 44, null)], BackendIslands.DefaultMaxFileBytes, true));
+    }
+
     private int Changelist => host.Settings.FindSelectedBuild()?.Changelist ?? 0;
 
     [RelayCommand]
@@ -228,7 +245,7 @@ public sealed partial class IslandsViewModel(LauncherHost host, Action<string, s
         }
 
         EmptyText = list.Islands.Count > 0 ? ""
-            : "No Creative islands yet. An account gets its islands the first time it opens Creative on 7.00 or later; an import gives them too, when the account may play Creative.";
+            : "You get your islands the first time you open Creative on 7.00 or later. Importing one gives you them too, if your account may play Creative.";
     }
 
     /// <summary>The backend and the player's token, signing in again only when the backend, login or password changed or the token ran out.</summary>
@@ -304,6 +321,8 @@ public sealed partial class IslandRowViewModel : ObservableObject
         _setActiveVersion = setActiveVersion;
         PlotItemId = island.PlotItemId;
         Name = island.Name;
+        Kind = $"{island.Name} {island.TemplateId}";
+        Gone = island.Deleted;
         Title = island.Title;
         CanExport = island.Saved;
         (State, StateBrush) = island switch
@@ -373,6 +392,14 @@ public sealed partial class IslandRowViewModel : ObservableObject
     public string Name { get; }
 
     public string Title { get; }
+
+    /// <summary>What its picture is drawn from.</summary>
+    public string Kind { get; }
+
+    public bool Gone { get; }
+
+    /// <summary>The player's own title when it has one, else "Island 2".</summary>
+    public string Heading => HasTitle ? Title : Name;
 
     public bool HasTitle => Title.Length > 0;
 

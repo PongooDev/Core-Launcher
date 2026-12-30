@@ -9,6 +9,8 @@ namespace Core.Launcher;
 internal static partial class DarkTitleBar
 {
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWCP_ROUND = 2;
     private const int DWMWA_BORDER_COLOR = 34;
     private const int DWMWA_CAPTION_COLOR = 35;
     private const int DWMWA_TEXT_COLOR = 36;
@@ -29,6 +31,19 @@ internal static partial class DarkTitleBar
         catch
         {
             // Ignore on environments like Wine where DWM attributes are unavailable.
+        }
+    }
+
+    /// <summary>Windows 11 only rounds windows with a frame by itself; a dialog has none.</summary>
+    public static void Round(Window window)
+    {
+        try
+        {
+            DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, sizeof(int));
+        }
+        catch
+        {
+            // As in Apply.
         }
     }
 
