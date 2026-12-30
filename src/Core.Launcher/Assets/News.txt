@@ -1,6 +1,9 @@
 # What's new, shown once after an update. A version on its own line, then up to three short lines about what players notice.
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
+2.0.8
+A fourth music track.
+
 2.0.7
 An open launcher looks for updates by itself, every 30 minutes.
 The backend and servers restart for them, but only when nobody is playing.
