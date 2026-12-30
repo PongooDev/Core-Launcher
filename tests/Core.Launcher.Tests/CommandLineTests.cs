@@ -383,13 +383,37 @@ public sealed partial class CommandLineTests
     [InlineData("-epicportals", true)]
     [InlineData("-EpicPortal -SkipPatchCheck", false)]
     [InlineData("-SkipPatchCheck -NoEpicPortal", false)]
+    [InlineData("-SkipPatchCheck\t-epicportal", false)]
+    [InlineData("-Name=\"a -epicportal b\"", true)]
+    [InlineData("-Name=\"left open -EpicPortal", true)]
     public void AGameNeverOpensTheEpicGamesLauncherInstead(string arguments, bool added)
     {
         var build = Cert();
         (build.ClientArguments, build.ServerArguments) = (arguments, arguments);
         foreach (var line in new[] { LaunchArguments.Client(build, 5595, "Player"), LaunchArguments.Server(build, 5595, "CoreServer1") })
         {
-            Assert.Equal(added ? 1 : 0, Split("x.exe " + line).Count(argument => argument == "-epicportal"));
+            Assert.Equal(added, line.StartsWith("-epicportal ", StringComparison.Ordinal));
+            Assert.Equal(added || arguments.Contains('\t') ? 1 : 0, Split("x.exe " + line).Count(argument => argument == "-epicportal"));
+        }
+    }
+
+    [Fact]
+    public void EveryKnownBuildsClientsAndServersSayTheyCameFromThePortal()
+    {
+        // Every start goes through LaunchArguments: Play and each further client, the launcher's servers, a friend's backend and
+        // CoreServerHost. A build added as unsupported has no Core switches of its own.
+        foreach (var changelist in KnownBuilds.Changelists.Append(1))
+        {
+            var build = KnownBuilds.Create("", BuildVersion.Unknown with { Changelist = changelist }, false);
+            string[] lines =
+            [
+                LaunchArguments.Client(build, 5595, "Player"),
+                LaunchArguments.Client(build, BackendEndpoint.Local(5595), "Two Words", "pass word", ["-CoreEditOnRelease"]),
+                LaunchArguments.Client(build, new BackendEndpoint("play.example.org", 443, true), "Player"),
+                LaunchArguments.Server(build, 5595, "CoreServer1", region: "EU"),
+                LaunchArguments.Server(build, 5595, "CoreServer1", battleRoyale: true),
+            ];
+            Assert.All(lines, line => Assert.Single(Split("x.exe " + line), argument => argument == "-epicportal"));
         }
     }
 
