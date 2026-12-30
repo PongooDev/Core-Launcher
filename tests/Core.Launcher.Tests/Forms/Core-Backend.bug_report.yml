@@ -145,7 +145,10 @@ body:
     attributes:
       label: Logs
       description: |
-        Drag the files in. Bugs with logs get fixed much faster.
+        **Needed.** In Core Launcher, click Report a bug: it packs your logs into one zip in your Downloads. Drag that zip in here and wait until it has uploaded.
+        If there are no logs for this, write why. By hand they are here:
         - Your game log: `%LOCALAPPDATA%\FortniteGame\Saved\Logs\FortniteGame.log`
         - The backend's console output around the time it happened (copy and paste it here)
         - Are you on the PC running the backend, or playing from another PC?
+    validations:
+      required: true

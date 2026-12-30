@@ -30,6 +30,9 @@ body:
     attributes:
       label: Logs
       description: |
-        Drag the files in. Bugs with logs get fixed much faster.
+        **Needed.** In Core Launcher, click Report a bug: it packs your logs into one zip in your Downloads. Drag that zip in here and wait until it has uploaded.
+        If there are no logs for this, write why. By hand they are here:
         - `%LOCALAPPDATA%\Core-Launcher\Logs\Launcher.log`
         - For a server or game that won't start: the newest files in `%LOCALAPPDATA%\Core-Launcher\Logs\Core`
+    validations:
+      required: true

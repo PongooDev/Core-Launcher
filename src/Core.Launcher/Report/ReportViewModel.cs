@@ -105,7 +105,7 @@ public sealed partial class ReportViewModel : ObservableObject
             return;
         }
 
-        var link = BugReport.Link(about, Words, _facts, _redactor, _logs is null ? null : ZipName);
+        var link = BugReport.Link(about, Words, _facts, _redactor);
         if (link.Cut)
         {
             Copy();

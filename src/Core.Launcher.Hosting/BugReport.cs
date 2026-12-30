@@ -78,8 +78,8 @@ public static partial class BugReport
         _ => GameRepository,
     };
 
-    /// <param name="zip">The name of the packed logs, so that the form's Logs box says what belongs in it.</param>
-    public static ReportLink Link(ReportAbout about, string words, ReportFacts facts, LogRedactor redactor, string? zip = null)
+    /// <summary>The Logs box stays empty: GitHub asks for it then, and any text in it would count as logs.</summary>
+    public static ReportLink Link(ReportAbout about, string words, ReportFacts facts, LogRedactor redactor)
     {
         var text = Clean(words, redactor);
         var fields = new List<(string Id, string? Value)>
@@ -100,11 +100,6 @@ public static partial class BugReport
             default:
                 fields.Add(("build", facts.Build));
                 break;
-        }
-
-        if (about != ReportAbout.Idea && zip is not null)
-        {
-            fields.Add(("logs", $"NOT ATTACHED YET: drag the file {zip} into this box before you send the report"));
         }
 
         var url = new StringBuilder($"https://github.com/{RepositoryOf(about)}/issues/new?");

@@ -35,7 +35,7 @@
                 </Button>
             </WrapPanel>
             <StackPanel Margin="0,16,0,0" Visibility="{Binding HasLogs, Converter={StaticResource Visible}}">
-                <TextBlock Text="Drag this file into its Logs box:" TextWrapping="Wrap" Visibility="{Binding OnGitHub, Converter={StaticResource Visible}}" />
+                <TextBlock Text="One thing left: drag this file into its Logs box. GitHub doesn't take the report without it." TextWrapping="Wrap" Visibility="{Binding OnGitHub, Converter={StaticResource Visible}}" />
                 <TextBlock Text="Drag this file in too:" TextWrapping="Wrap" Visibility="{Binding OnDiscord, Converter={StaticResource Visible}}" />
                 <Border Background="{DynamicResource InsetBrush}" CornerRadius="7" Padding="13,8,8,8" Margin="0,7,0,0">
                     <DockPanel>
@@ -48,7 +48,7 @@
             </StackPanel>
             <TextBlock Text="Your logs couldn't be packed. They are in Logs, Open folder." TextWrapping="Wrap" Margin="0,14,0,0" Visibility="{Binding LogsMissing, Converter={StaticResource Visible}}" />
             <TextBlock Text="Your text was too long for the link. All of it is copied: paste it there with Ctrl+V." TextWrapping="Wrap" Margin="0,14,0,0" Visibility="{Binding Cut, Converter={StaticResource Visible}}" />
-            <TextBlock Text="Then press Create there. That's it." TextWrapping="Wrap" Margin="0,16,0,0" Visibility="{Binding OnGitHub, Converter={StaticResource Visible}}" />
+            <TextBlock Text="Wait until the file has uploaded, then press Create there. That's it." TextWrapping="Wrap" Margin="0,16,0,0" Visibility="{Binding OnGitHub, Converter={StaticResource Visible}}" />
         </StackPanel>
     </Grid>
     <local:DialogWindow.Footer>

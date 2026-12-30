@@ -60,7 +60,7 @@ public sealed class BugReportTests
     [InlineData(ReportAbout.Idea, "PongooDev/CoreV2", "suggestion.yml")]
     public void EveryKindOpensItsFormWithOnlyBoxesItHas(ReportAbout about, string repository, string template)
     {
-        var link = BugReport.Link(about, "The shotgun doesn't reload & stays \"empty\" at 100% #1?", Facts with { Mode = "Save the World" }, Redactor(), "Core-logs-1.zip");
+        var link = BugReport.Link(about, "The shotgun doesn't reload & stays \"empty\" at 100% #1?", Facts with { Mode = "Save the World" }, Redactor());
         Assert.StartsWith($"https://github.com/{repository}/issues/new?", link.Url);
         Assert.False(link.Cut);
         var query = Query(link.Url);
@@ -79,8 +79,20 @@ public sealed class BugReportTests
 
         Assert.Equal("14.60", query["build"]);
         Assert.Equal(about is ReportAbout.Game or ReportAbout.Backend, query.ContainsKey("mode"));
-        Assert.Equal(about != ReportAbout.Idea, query.ContainsKey("logs"));
+        // Text in the Logs box would count as logs, and GitHub would take the report without any.
+        Assert.DoesNotContain("logs", query.Keys);
         Assert.Equal(about == ReportAbout.Launcher ? "v2.0.0" : null, query.GetValueOrDefault("version"));
+    }
+
+    [Theory]
+    [InlineData("PongooDev/CoreV2")]
+    [InlineData("PongooDev/Core-Backend")]
+    [InlineData("PongooDev/Core-Launcher")]
+    public void ABugReportNeedsLogs(string repository)
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"{repository.Split('/')[1]}.bug_report.yml")!;
+        var form = new StreamReader(stream).ReadToEnd();
+        Assert.Contains("required: true", form[form.IndexOf("    id: logs", StringComparison.Ordinal)..]);
     }
 
     [Fact]
@@ -118,7 +130,7 @@ public sealed class BugReportTests
         var words = string.Concat(Enumerable.Repeat(part, 600 / part.Length)).Trim();
         foreach (var about in Enum.GetValues<ReportAbout>())
         {
-            var link = BugReport.Link(about, words, Facts, Redactor(), "Core-logs-2026-01-31-1412.zip");
+            var link = BugReport.Link(about, words, Facts, Redactor());
             Assert.InRange(link.Url.Length, 1, BugReport.MaxLink);
             // Not IsWellFormedUriString: .NET 10 says no to an escaped "·" and to the joiner inside an emoji.
             Assert.Matches("^https://[A-Za-z0-9._~/?&=%-]+$", link.Url);
@@ -140,7 +152,7 @@ public sealed class BugReportTests
         {
             var texts = new[]
             {
-                Uri.UnescapeDataString(BugReport.Link(about, Private, Facts, Redactor(), "Core-logs-1.zip").Url),
+                Uri.UnescapeDataString(BugReport.Link(about, Private, Facts, Redactor()).Url),
                 Uri.UnescapeDataString(BugReport.Known(about, Private, Redactor())),
                 BugReport.Details(about, Private, Facts, Redactor()),
             };
