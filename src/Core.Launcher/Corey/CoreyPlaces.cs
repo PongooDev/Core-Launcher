@@ -21,41 +21,51 @@ public static class CoreyPlaces
 {
     public const string Floor = "floor";
 
-    /// <summary>What he needs to each side of his middle, and above the edge.</summary>
-    public const double Half = 38, Up = 74;
-
-    /// <summary>How far his legs hang down when he sits.</summary>
-    public const double Legs = 30;
+    /// <summary>A control he may stand on when a page has no place for him is at least this wide.</summary>
+    private const double WideControl = 110;
 
     /// <summary>The menu's width: the floor starts beside it.</summary>
     private const double Menu = 184;
 
-    public static (List<Ledge> Ledges, List<Rect> Taken) Look(Visual root, FrameworkElement stage)
+    public static (List<Ledge> Ledges, List<Rect> Taken) Look(Visual root, FrameworkElement stage, double unit)
     {
         var spots = new List<FrameworkElement>();
         var taken = new List<Rect>();
-        Walk(root, stage, spots, taken);
+        var controls = new List<FrameworkElement>();
+        Walk(root, stage, new Rect(0, 0, stage.ActualWidth, stage.ActualHeight), spots, taken, controls);
         var ledges = new List<Ledge>();
         foreach (var spot in spots)
         {
             if (Edge(spot, stage) is { } edge)
             {
-                ledges.AddRange(Free(edge, taken));
+                ledges.AddRange(Free(edge, taken, unit));
+            }
+        }
+
+        if (ledges.Count == 0)
+        {
+            // No marked place is free: on top of a wide field or button, where it takes no click from it.
+            foreach (var control in controls.Where(control => control.ActualWidth >= WideControl))
+            {
+                if (Edge(control, stage) is { } edge && edge.Left > Menu)
+                {
+                    ledges.AddRange(Free(edge, taken, unit));
+                }
             }
         }
 
         if (stage.ActualHeight > 0)
         {
-            ledges.AddRange(Free(new Ledge(Floor, stage.ActualHeight, Menu + 8, stage.ActualWidth - 8), taken));
+            ledges.AddRange(Free(new Ledge(Floor, stage.ActualHeight, Menu + 8, stage.ActualWidth - 8), taken, unit));
         }
 
         return (ledges, taken);
     }
 
-    /// <summary>The marked part of an element's top edge now, or null when it is scrolled away or off the stage.</summary>
+    /// <summary>The marked part of an element's top edge now, or null when it is scrolled away, off the stage or an empty list, which has no edge to see.</summary>
     public static Ledge? Edge(FrameworkElement spot, FrameworkElement stage)
     {
-        if (spot.ActualWidth <= 0 || Box(spot, stage) is not { } box)
+        if (spot.ActualWidth <= 0 || spot is ScrollViewer { ExtentHeight: < 1 } || Box(spot, stage) is not { } box)
         {
             return null;
         }
@@ -74,27 +84,44 @@ public static class CoreyPlaces
         }
 
         var room = Spot.GetRoom(spot);
-        return box.Top < Up || box.Top > stage.ActualHeight
+        return box.Top < 70 || box.Top > stage.ActualHeight
             ? null
-            : new Ledge(Spot.GetName(spot)!, box.Top, box.Left + box.Width * room.X, box.Left + box.Width * room.Y, spot);
+            : new Ledge(Spot.GetName(spot) ?? "control", box.Top, box.Left + box.Width * room.X, box.Left + box.Width * room.Y, spot);
     }
 
     /// <summary>What is left of an edge for his feet when nothing in <paramref name="taken"/> may be covered.</summary>
-    public static List<Ledge> Free(Ledge edge, IReadOnlyList<Rect> taken)
+    public static List<Ledge> Free(Ledge edge, IReadOnlyList<Rect> taken, double unit)
     {
-        var free = new List<(double Left, double Right)> { (edge.Left + Half, edge.Right - Half) };
-        foreach (var box in taken.Where(box => box.Bottom > edge.Y - Up && box.Top < edge.Y - 1))
+        double half = SpriteView.Reach * unit, up = SpriteView.Tall * unit + 2;
+        var free = new List<(double Left, double Right)> { (edge.Left + half, edge.Right - half) };
+        foreach (var box in taken.Where(box => box.Bottom > edge.Y - up && box.Top < edge.Y - 1))
         {
-            var (from, to) = (box.Left - Half, box.Right + Half);
+            var (from, to) = (box.Left - half, box.Right + half);
             free = [.. free.SelectMany(part => new[] { (part.Left, Math.Min(part.Right, from)), (Math.Max(part.Left, to), part.Right) }.Where(rest => rest.Item2 >= rest.Item1)).Distinct()];
         }
 
         return [.. free.Where(part => part.Right >= part.Left).Select(part => edge with { Left = part.Left, Right = part.Right })];
     }
 
-    /// <summary>His legs would hang over nothing that matters.</summary>
-    public static bool CanSit(Ledge ledge, double x, IReadOnlyList<Rect> taken) =>
-        ledge.Name != Floor && !taken.Any(box => box.IntersectsWith(new Rect(x - 24, ledge.Y + 1, 48, Legs)));
+    /// <summary>Where on a ledge he can sit: his legs, ten of his pixels, hang over nothing that matters.</summary>
+    public static List<Ledge> Seats(Ledge ledge, IReadOnlyList<Rect> taken, double unit)
+    {
+        if (ledge.Name is Floor or "control")
+        {
+            return [];
+        }
+
+        // The same as standing on an edge that much lower, with room for the legs only.
+        double half = 7 * unit, legs = 10 * unit;
+        var under = taken.Where(box => box.Top < ledge.Y + legs && box.Bottom > ledge.Y + 1).ToArray();
+        var free = new List<(double Left, double Right)> { (ledge.Left, ledge.Right) };
+        foreach (var box in under)
+        {
+            free = [.. free.SelectMany(part => new[] { (part.Left, Math.Min(part.Right, box.Left - half)), (Math.Max(part.Left, box.Right + half), part.Right) }.Where(rest => rest.Item2 >= rest.Item1)).Distinct()];
+        }
+
+        return [.. free.Select(part => ledge with { Left = part.Left, Right = part.Right })];
+    }
 
     /// <summary>The edge to fall on when let go at <paramref name="from"/>: the first one below, else the nearest.</summary>
     public static Ledge? Nearest(IReadOnlyList<Ledge> ledges, Point from) =>
@@ -105,7 +132,7 @@ public static class CoreyPlaces
             return aside * 1.5 + (down >= -10 ? down : -down * 3);
         }).FirstOrDefault();
 
-    private static void Walk(DependencyObject parent, FrameworkElement stage, List<FrameworkElement> spots, List<Rect> taken)
+    private static void Walk(DependencyObject parent, FrameworkElement stage, Rect seen, List<FrameworkElement> spots, List<Rect> taken, List<FrameworkElement> controls)
     {
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); ++index)
         {
@@ -124,16 +151,25 @@ public static class CoreyPlaces
 
                 if (Matters(element))
                 {
-                    if (Box(element, stage) is { Width: > 1, Height: > 1 } box)
+                    if (Box(element, stage) is { } whole && Rect.Intersect(whole, seen) is { Width: > 1, Height: > 1 } box)
                     {
                         taken.Add(box);
+                        if (element is ButtonBase or TextBoxBase)
+                        {
+                            controls.Add(element);
+                        }
                     }
 
                     continue;
                 }
             }
 
-            Walk(child, stage, spots, taken);
+            // What a list has scrolled out of sight is in nobody's way.
+            var part = child is ScrollViewer scroller && Box(scroller, stage) is { } view ? Rect.Intersect(seen, view) : seen;
+            if (!part.IsEmpty)
+            {
+                Walk(child, stage, part, spots, taken, controls);
+            }
         }
     }
 

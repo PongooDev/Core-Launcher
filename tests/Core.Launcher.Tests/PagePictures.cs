@@ -38,17 +38,17 @@ public sealed class PagePictures
                 File.WriteAllBytes(exe, []);
                 host.SaveSettings(settings);
                 // Nothing moves, so a picture shows the page at rest.
-                new LookStore(host.Paths.Look).Change(look => look.Animations = false);
+                new LookStore(host.Paths.Look).Change(look => (look.Animations, look.Music) = (false, false));
                 var model = new MainViewModel(host);
                 var window = new MainWindow(model);
                 if (Environment.GetEnvironmentVariable("CORE_PICTURES_ONLY") is not "corey")
                 {
                     Snapshots.Write(window, model, Path.GetFullPath(target!), hostingPreview: true);
                     Snapshots.WriteThemes(window, model, Path.GetFullPath(target!));
+                    CheckDialogWindow();
                 }
 
                 Snapshots.WriteCorey(window, model, Path.GetFullPath(target!));
-                CheckDialogWindow();
             }
             catch (Exception exception)
             {
