@@ -15,6 +15,7 @@ public sealed class LauncherUpdater
     private static readonly TimeSpan PartialKept = TimeSpan.FromDays(3);
     private const int DownloadAttempts = 3;
 
+    private readonly SemaphoreSlim _preparing = new(1, 1);
     private readonly GitHubClient _github;
     private readonly Action<string> _log;
 
@@ -54,16 +55,51 @@ public sealed class LauncherUpdater
         return Available;
     }
 
-    /// <summary>Puts the new exe in place of the running one. The caller restarts the launcher afterwards.</summary>
-    public async Task InstallAsync(Release release, IProgress<string>? progress, CancellationToken cancellation)
+    /// <summary>
+    /// Downloads and checks the new exe without installing it, so that <see cref="InstallAsync"/> only has to swap it in.
+    /// Does nothing when it is already there; one that was cancelled goes on where it stopped.
+    /// </summary>
+    public async Task PrepareAsync(Release release, IProgress<string>? progress, CancellationToken cancellation)
+    {
+        await _preparing.WaitAsync(cancellation);
+        try
+        {
+            await DownloadAsync(release, progress, cancellation);
+        }
+        finally
+        {
+            _preparing.Release();
+        }
+    }
+
+    private async Task<string> DownloadAsync(Release release, IProgress<string>? progress, CancellationToken cancellation)
     {
         var executable = Executable ?? throw new InvalidOperationException("Only a published CoreLauncher.exe can update itself");
         var asset = release.Asset(Asset) ?? throw new InvalidOperationException($"Release {release.Tag} has no {Asset}");
         var downloaded = executable + ".new";
-        await _github.DownloadAssetAsync(asset, downloaded, progress, cancellation, DownloadAttempts);
-        Downloads.DeletePartials(downloaded, TimeSpan.Zero);
-        Swap(executable, downloaded);
-        _log($"Core Launcher {release.Tag} installed; restarting");
+        if (asset.Sha256 is null || !File.Exists(downloaded) || await Downloads.Sha256Async(downloaded, cancellation) != asset.Sha256)
+        {
+            await _github.DownloadAssetAsync(asset, downloaded, progress, cancellation, DownloadAttempts);
+            Downloads.DeletePartials(downloaded, TimeSpan.Zero);
+        }
+
+        return downloaded;
+    }
+
+    /// <summary>Puts the new exe in place of the running one. The caller restarts the launcher afterwards.</summary>
+    public async Task InstallAsync(Release release, IProgress<string>? progress, CancellationToken cancellation)
+    {
+        await _preparing.WaitAsync(cancellation);
+        try
+        {
+            var downloaded = await DownloadAsync(release, progress, cancellation);
+            Swap(Executable!, downloaded);
+            _log($"Core Launcher {release.Tag} installed; restarting");
+        }
+        finally
+        {
+            _preparing.Release();
+        }
     }
 
     public static void Swap(string executable, string downloaded)
@@ -98,13 +134,16 @@ public sealed class LauncherUpdater
             return;
         }
 
-        // An unfinished download stays a few days: the next try goes on from there.
+        // A download that isn't installed yet stays a few days, finished or not: the next try goes on from there.
         Downloads.DeletePartials(executable + ".new", PartialKept);
         foreach (var leftover in new[] { executable + ".old", executable + ".new", executable + ".new.download" })
         {
             try
             {
-                File.Delete(leftover);
+                if (leftover != executable + ".new" || DateTime.UtcNow - File.GetLastWriteTimeUtc(leftover) > PartialKept)
+                {
+                    File.Delete(leftover);
+                }
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {

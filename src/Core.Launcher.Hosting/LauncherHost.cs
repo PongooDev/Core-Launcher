@@ -744,6 +744,30 @@ public sealed class LauncherHost : IAsyncDisposable
     /// </summary>
     public async Task PlayAsync(string? login = null, string? password = null)
     {
+        try
+        {
+            await StartClientAsync(login, password);
+        }
+        finally
+        {
+            SetPlayStep(null);
+        }
+    }
+
+    /// <summary>What Play is waiting for right now, for the window ("Checking for updates"); null while nobody pressed it.</summary>
+    public string? PlayStep { get; private set; }
+
+    private void SetPlayStep(string? step)
+    {
+        if (PlayStep != step)
+        {
+            PlayStep = step;
+            OnChanged();
+        }
+    }
+
+    private async Task StartClientAsync(string? login, string? password)
+    {
         var settings = Settings;
         login = (login ?? settings.PlayerName).Trim();
         password = (password ?? (string.Equals(login, settings.PlayerName, StringComparison.OrdinalIgnoreCase) ? settings.Password : null))?.Trim();
@@ -771,10 +795,20 @@ public sealed class LauncherHost : IAsyncDisposable
             throw new InvalidOperationException(KnownBuilds.NotSupported(build, settings.AllowUnsupportedBuilds));
         }
 
-        await _updates;
+        if (CheckingForUpdates)
+        {
+            SetPlayStep("Checking for updates");
+            await _updates;
+        }
+
         if (!Backend.Running)
         {
             StartBackend();
+        }
+
+        if (Backend.State != BackendState.Ready)
+        {
+            SetPlayStep(settings.Backend.UseRemote ? "Connecting to the backend" : "Starting the backend");
         }
 
         if (!await Backend.WaitReadyAsync(BackendReadyTimeout) || Backend.Endpoint is not { } backend)
@@ -784,6 +818,7 @@ public sealed class LauncherHost : IAsyncDisposable
                 : $"Core-Backend isn't ready: {Backend.Error ?? "it is still starting. Wait until it is running, then press Play again"}");
         }
 
+        SetPlayStep("Signing in");
         var requirements = await BackendAuthClient.GetAuthRequirementsAsync(_remoteCheck, backend, login);
         var passwordRequired = requirements?.PasswordRequired ?? false;
 
@@ -854,14 +889,15 @@ public sealed class LauncherHost : IAsyncDisposable
         {
             output.Write($"(launcher) {older}");
         }
-        WritePurchaseFlow(build, backend);
 
+        SetPlayStep("Starting the game");
         // Decryption (when on, for Arxan builds) runs inside Start and its first run takes a few seconds, so launch off the UI
         // thread; the decryptor marshals its progress to the UI through the Changed event.
         var gameStart = new GameStart($"Client {login}", build, build.ClientDlls, LaunchArguments.Client(build, backend, login, effectivePassword, ClientOptions.Switches(settings, build)), false, output, false);
         IDisposable? userPaks = null;
         var session = new ClientSession(login, await Task.Run(() =>
         {
+            WritePurchaseFlow(build, backend);
             DeleteDamagedSaveTheWorld(build, output);
             userPaks = UserPaks.Place(build, line =>
             {

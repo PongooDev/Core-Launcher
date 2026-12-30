@@ -116,6 +116,36 @@ public sealed class ComponentsTests
     }
 
     [Fact]
+    public async Task AnUpdateFetchedAheadIsInstalledWithoutAnotherDownloadUnlessItWasChanged()
+    {
+        using var folder = new TempFolder();
+        var executable = folder.Combine("CoreLauncher.exe");
+        File.WriteAllText(executable, "old");
+        var downloads = 0;
+        var updater = new LauncherUpdater(Github(new Routes
+        {
+            ["https://api.github.com/repos/PongooDev/Core-Launcher/releases/latest"] = Json(Release("v0.2.0", ("CoreLauncher.exe", "new"))),
+            ["https://example.test/CoreLauncher.exe"] = () =>
+            {
+                downloads++;
+                return Text("new")();
+            },
+        }), new Version(0, 1, 0), executable, _ => { });
+        var release = await updater.CheckAsync(TestContext.Current.CancellationToken);
+
+        await updater.PrepareAsync(release!, null, TestContext.Current.CancellationToken);
+        LauncherUpdater.CleanUp(executable); // a restart in between keeps it
+        Assert.Equal("old", File.ReadAllText(executable));
+        await updater.InstallAsync(release!, null, TestContext.Current.CancellationToken);
+        Assert.Equal((1, "new"), (downloads, File.ReadAllText(executable)));
+
+        await updater.PrepareAsync(release!, null, TestContext.Current.CancellationToken);
+        File.WriteAllText(executable + ".new", "bad");
+        await updater.InstallAsync(release!, null, TestContext.Current.CancellationToken);
+        Assert.Equal((3, "new"), (downloads, File.ReadAllText(executable)));
+    }
+
+    [Fact]
     public async Task TheServerHosterUpdatesFromItsOwnAssetAndRefusesAPartialDownload()
     {
         using var folder = new TempFolder();
