@@ -3,12 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Core.Launcher">
     <Grid>
-        <Button x:Name="Toggle" Style="{StaticResource GhostButton}" Width="36" Height="32" Padding="0" Click="OnToggle" MouseRightButtonUp="OnVolume">
+        <Button x:Name="Toggle" Style="{StaticResource GhostButton}" Width="36" Height="32" Padding="0" Click="OnToggle" MouseRightButtonUp="OnRightClick"
+                MouseEnter="OnEnter" MouseLeave="OnLeave" PreviewKeyDown="OnKey" ToolTipService.Placement="Left">
             <local:PixelIcon x:Name="Note" Kind="Music" />
         </Button>
-        <Popup x:Name="Volume" PlacementTarget="{Binding ElementName=Toggle}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
-            <Border Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
-                <Slider x:Name="Level" Width="150" Maximum="1" LargeChange="0.1" SmallChange="0.05" ValueChanged="OnLevel" AutomationProperties.Name="Music volume" />
+        <!-- Stays open by itself: a popup that closes on any click would swallow the click on the note. -->
+        <Popup x:Name="Volume" PlacementTarget="{Binding ElementName=Toggle}" Placement="Bottom" HorizontalOffset="-66" VerticalOffset="2" StaysOpen="True" AllowsTransparency="True"
+               Closed="OnClosed">
+            <Border Background="Transparent" Padding="0,4,0,0" MouseEnter="OnEnter" MouseLeave="OnLeave" PreviewKeyDown="OnKey">
+                <Border Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                    <Slider x:Name="Level" Width="138" Maximum="1" LargeChange="0.1" SmallChange="0.05" IsMoveToPointEnabled="True" ValueChanged="OnLevel" AutomationProperties.Name="Music volume" />
+                </Border>
             </Border>
         </Popup>
     </Grid>

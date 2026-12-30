@@ -100,6 +100,8 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+                    <Button Content="{Binding StatusActionText}" Command="{Binding RunStatusActionCommand}" HorizontalAlignment="Left" Margin="20,10,0,0"
+                            Visibility="{Binding CanPlayAnyway, Converter={StaticResource Visible}}" />
                     <ProgressBar IsIndeterminate="{Binding Busy}" Margin="0,12,0,0" Visibility="{Binding Busy, Converter={StaticResource Visible}}" />
                 </StackPanel>
 
@@ -138,7 +140,7 @@
         </Border>
 
         <!-- Left, on the picture itself: what you play. -->
-        <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="0,0,268,18">
+        <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="0,0,268,14">
             <TextBlock Text="{Binding BuildTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="46" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding BuildDetail}" Style="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="2,0,0,0" ToolTip="{Binding BuildDetail}" />
 
@@ -150,7 +152,7 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Panel}" Padding="16,8" Margin="0,16,0,0" Visibility="{Binding AnyClientRunning, Converter={StaticResource Visible}}">
+            <Border Style="{StaticResource Panel}" Padding="16,8" Margin="0,16,0,0" local:Spot.Name="home.clients" local:Spot.Room="0.7,0.98" Visibility="{Binding AnyClientRunning, Converter={StaticResource Visible}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="150">
                     <ItemsControl ItemsSource="{Binding Clients}">
                         <ItemsControl.ItemTemplate>
@@ -177,7 +179,21 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="206" />
             </Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Panel}" Padding="4" Margin="0,4,12,4" local:Spot.Name="home.bar" local:Spot.Room="0.66,0.95">
+            <Border Padding="4" Margin="0,4,12,4" local:Spot.Room="0.66,0.95">
+                <Border.Style>
+                    <Style TargetType="{x:Type Border}" BasedOn="{StaticResource Panel}">
+                        <Setter Property="local:Spot.Name" Value="home.bar" />
+                        <Style.Triggers>
+                            <!-- The list of running games lies on it then. -->
+                            <DataTrigger Binding="{Binding AnyClientRunning}" Value="True">
+                                <Setter Property="local:Spot.Name" Value="{x:Null}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding DecryptVisible}" Value="True">
+                                <Setter Property="local:Spot.Name" Value="{x:Null}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -210,7 +226,11 @@
                 <Button Style="{StaticResource PlayButton}" Command="{Binding PlayCommand}" Visibility="{Binding PlayVisible, Converter={StaticResource Visible}}">
                     <StackPanel Orientation="Horizontal">
                         <local:PixelIcon Kind="Play" Margin="0,0,12,0" Visibility="{Binding Busy, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
-                        <TextBlock Text="{Binding PlayLabel}" />
+                        <TextBlock Text="{Binding PlayLabel}" Visibility="{Binding Busy, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
+                        <StackPanel Visibility="{Binding Busy, Converter={StaticResource Visible}}">
+                            <TextBlock Text="{Binding PlayLabel}" FontSize="17" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding PlayStep}" FontFamily="{StaticResource UiFont}" FontSize="11.5" FontWeight="Normal" HorizontalAlignment="Center" />
+                        </StackPanel>
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource PlayButton}" FontSize="16" Command="{Binding RunStatusActionCommand}" Visibility="{Binding FixVisible, Converter={StaticResource Visible}}">

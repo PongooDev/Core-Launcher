@@ -137,6 +137,7 @@ public sealed class ServerHostRunner : IAsyncDisposable
 
         _pool.Configure(totalInstances, TimeSpan.FromSeconds(_config.ReadyTimeoutSeconds));
         _pool.Changed += OnPoolChanged;
+        _sessions.Read += _pool.Wake;
         _pool.SetEnabled(true);
         _pool.StartTimer();
 

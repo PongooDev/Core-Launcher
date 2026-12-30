@@ -10,12 +10,14 @@ public sealed class LauncherParts
 {
     public LauncherParts(MainViewModel model)
     {
+        MusicFolder = model.Host.Paths.OwnMusic;
         Look = new LookStore(model.Host.Paths.Look, model.Host.Log.Write);
         Activity = new AppActivity(Look);
         Backdrop = new Backdrop(Look, Activity);
-        Music = new SilentMusic(Look);
-        Streak = new StillStreak(Look);
-        Corey = new StillCorey();
+        // Only the app itself makes a sound: tests and pictures make the window too.
+        Music = System.Windows.Application.Current is App ? Jukebox.Create(Look, Activity, model.Host) : new SilentMusic(Look);
+        Streak = new Streak(Look);
+        Corey = new LiveCorey();
         Admin = new NoAdminActions();
         Help = new NoHelp();
         State = new LauncherState(model, this);
@@ -36,6 +38,9 @@ public sealed class LauncherParts
     public IBackdrop Backdrop { get; }
 
     public IMusic Music { get; }
+
+    /// <summary>Where the player puts mp3 files of their own.</summary>
+    public string MusicFolder { get; }
 
     public ICorey Corey { get; }
 
