@@ -439,11 +439,13 @@ a friend's backend aren't passed on.
 
 **Copy** on the Logs page copies the complete log, though the page shows only the last 5,000 lines: for a server or client tab, the whole log of the process it follows (or followed last), for Launcher and Backend everything since the launcher started.
 
-The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`. Include these files in issue reports, and paste **Settings → About → Copy diagnostics** too: it copies the launcher version, OS and .NET, data folder, selected build, backend and server state, and this folder's path (never your password). A log with nothing in it (or hidden by the filter) says so instead of showing a blank pane.
+The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`. **Report a bug** packs them for you. **Settings → About → Copy diagnostics** copies the launcher version, OS and .NET, data folder, selected build, backend and server state, and this folder's path (never your password). A log with nothing in it (or hidden by the filter) says so instead of showing a blank pane.
 
 **Wrap lines** breaks long lines instead of scrolling sideways, and the choice is kept for the next launch. When you scroll up from the end, **Jump to newest** appears at the bottom of the pane to go back to the newest lines.
 
-**Send logs** packs the newest logs into a zip in your Downloads folder, shows it in Explorer and opens the bug report page. It uploads nothing: drag the file into your report. Addresses, Windows user and PC names, e-mails, passwords, tokens, keys and account ids are taken out first (`LogRedactor`), and of the client's and the redirect's logs only the known kinds of lines go in (`LogBundle`). Another player's name can stay in a line that doesn't mark it as one, so look through the zip if that matters to you.
+**Report a bug** (in the menu, on the Logs page, and next to a start or install that failed) asks where it went wrong and what happened, then opens the right GitHub form with that and your versions filled in, and shows you the zip with your logs to drag into it. Without a GitHub account it copies the same text for the Discord. Nothing is sent until you press Create on GitHub.
+
+**Send logs** (Settings → About) only makes that zip: the newest logs, in your Downloads folder, shown in Explorer. It uploads nothing. Addresses, Windows user and PC names, e-mails, passwords, tokens, keys and account ids are taken out first (`LogRedactor`), and of the client's and the redirect's logs only the known kinds of lines go in (`LogBundle`). Another player's name can stay in a line that doesn't mark it as one, so look through the zip if that matters to you.
 
 ## Invite a friend, your stats, what's new
 
@@ -504,7 +506,7 @@ Contributions are welcome, whether it is code or an issue report.
 
 ### Issue reports
 
-Include all of the following in a report if possible:
+In the launcher, press **Report a bug**: it fills in the form for you. By hand, include all of the following in a report if possible:
 
 1. Fortnite version and CL
 2. What you did and what happened

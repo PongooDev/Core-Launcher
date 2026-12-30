@@ -37,6 +37,8 @@
                         <local:IconLabel Kind="Check" Text="Open the launcher" />
                     </Button>
                 </Grid>
+                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Report a bug" Command="{Binding ReportCommand}" VerticalAlignment="Center" Margin="0,0,14,0"
+                        Visibility="{Binding Failed, Converter={StaticResource Visible}}" />
                 <TextBlock Text="{Binding Message}" Style="{StaticResource Problem}" VerticalAlignment="Center" Margin="0,0,16,0" />
             </DockPanel>
 

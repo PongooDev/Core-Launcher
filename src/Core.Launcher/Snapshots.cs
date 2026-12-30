@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Core.Launcher.Hosting;
 using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Builds;
 using Core.Launcher.Hosting.Logging;
@@ -117,6 +118,16 @@ public static class Snapshots
         if (hostingPreview)
         {
             model.ShowHostingPreview();
+            // Home after a game that didn't start.
+            (model.Message, model.Failure) = ("Fortnite 14.60 closed by itself 9 s after it started (0xC0000005). Logs \u2192 Client may say why.", "sample");
+            model.CurrentPage = LauncherPage.Home;
+            foreach (var (suffix, width, height) in Sizes)
+            {
+                Settle(content, width, height);
+                Save(content, Path.Combine(folder, $"home-failed{suffix}.png"), width, height);
+            }
+
+            (model.Message, model.Failure) = ("", "");
             model.CurrentPage = LauncherPage.Servers;
             foreach (var (suffix, width, height) in Sizes)
             {
@@ -400,6 +411,20 @@ public static class Snapshots
             ("dialog-close", new MessageDialog("Close the launcher?", "This stops the game, the servers and the backend.", "Close", "Cancel", "Warning", bad: false)),
             ("dialog-failed", new MessageDialog("The update failed", "v1.2.3: the download stopped.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself.", "OK", null, "Error", bad: true)),
         ];
+        ReportViewModel Report(ReportAbout? about, string words) => new(
+            new ReportFacts("v2.0.0", "14.60", Core: "build-1234"), new LogRedactor([], []),
+            new ReportDoors((_, _) => Task.FromResult<LogBundleResult?>(new(@"C:\Core-logs-2026-01-31-1412.zip", [])), _ => { }, _ => { }, _ => { }), words, about);
+        var (sent, posted) = (Report(ReportAbout.Game, "The shotgun doesn't reload"), Report(ReportAbout.Launcher, "The update failed"));
+        sent.SendCommand.Execute(null);
+        posted.UseDiscordCommand.Execute(null);
+        dialogs =
+        [
+            .. dialogs,
+            ("dialog-report", new ReportPrompt(Report(null, ""))),
+            ("dialog-report-filled", new ReportPrompt(Report(ReportAbout.Backend, "The Item Shop is empty"))),
+            ("dialog-report-sent", new ReportPrompt(sent)),
+            ("dialog-report-discord", new ReportPrompt(posted)),
+        ];
         foreach (var (name, dialog) in dialogs)
         {
             dialog.ApplyTemplate();
@@ -432,6 +457,10 @@ public static class Snapshots
         setup.Installing = true;
         Settle(root, 1060, 595);
         Save(root, Path.Combine(folder, "setup-installing.png"), 1060, 595);
+        setup.Steps[1].Report("Core-Backend couldn't be downloaded: no connection. Check this PC's internet, and that no firewall blocks the launcher", failed: true);
+        (setup.Installing, setup.Failed, setup.Message) = (false, true, "Core-Backend couldn't be installed: the step above says why. Put that right and try again.");
+        Settle(root, 1060, 595);
+        Save(root, Path.Combine(folder, "setup-failed.png"), 1060, 595);
     }
 
     /// <summary>Home under each preset without a picture, and Look and sound with the player's own colours.</summary>

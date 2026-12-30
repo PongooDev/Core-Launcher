@@ -34,7 +34,6 @@ public enum LauncherPage
 public sealed partial class MainViewModel : ObservableObject
 {
     public const string GitHubUrl = "https://github.com/PongooDev/Core-Launcher";
-    public const string IssuesUrl = "https://github.com/PongooDev/Core-Launcher/issues/new/choose";
     public const string DiscordUrl = CoreLinks.Discord;
 
     private const int ActivityLines = 6;
@@ -80,7 +79,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasActivity = Activity.Count > 0;
         host.Log.LineWritten += (_, line) => Application.Current?.Dispatcher.BeginInvoke(() => AddActivity(line));
         host.Changed += QueueRefresh;
-        host.ClientFailed += problem => _clock?.Dispatcher.BeginInvoke(() => Message = problem);
+        host.ClientFailed += problem => _clock?.Dispatcher.BeginInvoke(() => Fail(problem));
         _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
         _clock.Start();
         Refresh();
@@ -379,6 +378,26 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string Message { get; set; } = "";
+
+    /// <summary>What went wrong that a report could be about, as Home says it; empty for what the player only has to put right.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFailure))]
+    public partial string Failure { get; set; } = "";
+
+    public bool HasFailure => Failure.Length > 0;
+
+    private ReportAbout _failureAbout;
+    private bool _messageFailed;
+
+    partial void OnMessageChanged(string value) => _messageFailed = false;
+
+    /// <summary>The game didn't start or closed at once.</summary>
+    private void Fail(string problem)
+    {
+        Message = problem;
+        _messageFailed = problem.Length > 0;
+        QueueRefresh();
+    }
 
     [ObservableProperty]
     public partial string ServersSummary { get; set; } = "";
@@ -1063,6 +1082,10 @@ public sealed partial class MainViewModel : ObservableObject
 
         Status = text;
         StatusBrush = Brush(brush);
+        // A friend's backend that doesn't answer is for the friend, and a port in use has its own button.
+        var backendFailed = !settings.Backend.UseRemote && backend.State == BackendState.Failed && actionText is "Install Core-Backend" or "Try again";
+        _failureAbout = _messageFailed || actionText == "Install Core-Backend" ? ReportAbout.Launcher : ReportAbout.Backend;
+        Failure = _messageFailed ? Message : backendFailed ? text : "";
         StatusActionText = actionText;
         CanPlayAnyway = action is not null && brush == "GoodBrush";
         HasStatusAction = action is not null;
@@ -1406,7 +1429,7 @@ public sealed partial class MainViewModel : ObservableObject
                 $"waiting for Servers 1 and 3 to be ready: {BootRoom.Refusal(new PcResources(16L << 30, 8, 0), 2)}"));
             // The longest kind of reason a card has to fit.
             BattleRoyaleServers.Add(PreviewRow(5, ServerState.Waiting, null, 0, [], null, true,
-                $"next start in 40 s: it stopped before it was ready, 0xC0000005 (3 failed starts in a row). {BootRoom.LowMemory(new PcResources(1L << 30, 8, 0))}"));
+                $"next start in 40 s: it stopped before it was ready, 0xC0000005 (3 failed starts in a row). {BootRoom.LowMemory(new PcResources(1L << 30, 8, 0))}", failed: true));
             RefreshPorts();
         }
         finally
@@ -1415,11 +1438,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private ServerRowViewModel PreviewRow(int instance, ServerState state, int? pid, int upSeconds, int[] ports, SessionPlayers? players, bool battleRoyale, string note = "")
+    private ServerRowViewModel PreviewRow(int instance, ServerState state, int? pid, int upSeconds, int[] ports, SessionPlayers? players, bool battleRoyale, string note = "", bool failed = false)
     {
         var row = new ServerRowViewModel(_host.Servers, ShowServerLog);
         row.Update(
-            new ServerSlotView(instance, state, pid, upSeconds > 0 ? DateTimeOffset.UtcNow.AddSeconds(-upSeconds) : null, 0, ports, note),
+            new ServerSlotView(instance, state, pid, upSeconds > 0 ? DateTimeOffset.UtcNow.AddSeconds(-upSeconds) : null, 0, ports, note, Failed: failed),
             battleRoyale ? players?.ForBattleRoyale() : players,
             null);
         return row;
@@ -1518,7 +1541,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (index == rows.Count)
             {
-                rows.Add(new ServerRowViewModel(_host.Servers, ShowServerLog));
+                rows.Add(new ServerRowViewModel(_host.Servers, ShowServerLog, words => Report(words, ReportAbout.Game, !battleRoyale ? "Save the World" : _host.BuildHasCreative ? null : "Battle Royale")));
             }
 
             rows[index].Update(slots[index], battleRoyale ? _host.ServerPlayers(slots[index])?.ForBattleRoyale() : _host.ServerPlayers(slots[index]), OtherBuild(slots[index]));
@@ -1580,6 +1603,7 @@ public sealed partial class MainViewModel : ObservableObject
             $"{RuntimeInformation.OSDescription} · .NET {Environment.Version}",
             _host.Paths.Root,
             build is null ? "none" : $"{build.Name} (CL-{build.Changelist})",
+            DllSummary,
             string.Join(" · ", new[] { BackendSummary, BackendDetail }.Where(part => part.Length > 0)),
             string.Join(" · ", new[] { ServersSummary, ServersDetail }.Where(part => part.Length > 0)),
             _host.Paths.Logs);
@@ -1588,13 +1612,14 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>The bug-report block, one reading per line.</summary>
-    internal static string Diagnostics(string version, string runtime, string dataFolder, string build, string backend, string servers, string logsFolder) =>
+    internal static string Diagnostics(string version, string runtime, string dataFolder, string build, string core, string backend, string servers, string logsFolder) =>
         string.Join(Environment.NewLine, new[]
         {
             $"Core Launcher {version}",
             $"OS: {runtime}",
             $"Data folder: {dataFolder}",
             $"Build: {build}",
+            $"Core: {core}",
             $"Backend: {backend}",
             $"Servers: {servers}",
             $"Logs: {logsFolder}",
@@ -1651,7 +1676,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            Message = exception.Message;
+            Fail(exception.Message);
             _host.Log.Write($"Play: {exception.Message}");
         }
         finally
@@ -1684,7 +1709,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            Message = exception.Message;
+            Fail(exception.Message);
             _host.Log.Write($"Play as {login}: {exception.Message}");
         }
         finally
@@ -1846,7 +1871,8 @@ public sealed partial class MainViewModel : ObservableObject
 
             Busy = false;
             Refresh();
-            MessageDialog.Tell(Application.Current.MainWindow, "The update failed", $"{release.Tag}: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.", bad: true);
+            MessageDialog.Tell(Application.Current.MainWindow, "The update failed", $"{release.Tag}: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.", bad: true,
+                report: () => Report($"The update to {release.Tag} failed: {Explain.Why(exception)}", ReportAbout.Launcher));
         }
     }
 
@@ -1912,7 +1938,7 @@ public sealed partial class MainViewModel : ObservableObject
         Save(updated);
     }
 
-    private static void Open(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+    internal static void Open(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
 
     private static string Capitalize(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
@@ -1930,8 +1956,15 @@ public sealed partial class MainViewModel : ObservableObject
 /// <summary>One reading in Home's status strip: what it says, how it reads, and where clicking it goes.</summary>
 public sealed record HomeTile(string Label, string Value, string Detail, string Tooltip, Brush Tone, ICommand Command, object? Parameter);
 
-public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> showLog) : ObservableObject
+public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> showLog, Action<string>? report = null) : ObservableObject
 {
+    /// <summary>Its last start failed or it crashed: the row offers to report it.</summary>
+    [ObservableProperty]
+    public partial bool Failed { get; set; }
+
+    [RelayCommand]
+    private void Report() => report?.Invoke($"A server stopped: {Headline}");
+
     [ObservableProperty]
     public partial int Instance { get; set; }
 
@@ -1975,6 +2008,7 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
         Ports = slot.Ports;
         Players = players?.Describe() ?? "";
         Occupied = players is { Current: > 0 };
+        Failed = slot.Failed;
         (State, StateBrush) = slot.State switch
         {
             ServerState.Ready => ("Ready", MainViewModel.Brush("GoodBrush")),

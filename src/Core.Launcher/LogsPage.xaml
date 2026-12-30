@@ -15,14 +15,11 @@
                 <Button Command="{Binding CopyLogCommand}" ToolTip="Copy the lines shown">
                     <local:IconLabel Kind="Copy" Text="Copy" />
                 </Button>
-                <Button Margin="8,0,0,0" ToolTip="Makes a zip of your newest logs, without addresses, names or passwords" Command="{Binding SendLogsCommand}">
-                    <StackPanel Orientation="Horizontal">
-                        <local:PixelIcon Kind="Zip" Margin="0,0,8,0" />
-                        <TextBlock Text="Send logs" />
-                    </StackPanel>
+                <Button Margin="8,0,0,0" Command="{Binding OpenLogsFolderCommand}" ToolTip="Open the folder with every log">
+                    <local:IconLabel Kind="Folder" Text="Open folder" />
                 </Button>
-                <Button Margin="8,0,0,0" Command="{Binding OpenLogsFolderCommand}">
-                    <local:IconLabel Kind="Folder" Text="Open logs folder" />
+                <Button Margin="8,0,0,0" Command="{Binding ReportBugCommand}" ToolTip="Packs the logs for you, without addresses, names or passwords">
+                    <local:IconLabel Kind="Bug" Text="Report a bug" />
                 </Button>
             </StackPanel>
             <TextBlock Text="Logs" Style="{StaticResource PageTitle}" />

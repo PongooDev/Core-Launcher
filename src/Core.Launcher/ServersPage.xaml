@@ -34,6 +34,8 @@
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,14,0">
                     <TextBlock Text="{Binding Headline}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" />
+                    <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Report this" Command="{Binding ReportCommand}" HorizontalAlignment="Left" Margin="-8,2,0,0"
+                            Visibility="{Binding Failed, Converter={StaticResource Visible}}" ToolTip="Tell us, with this server's log" />
                     <ProgressBar IsIndeterminate="{Binding Booting}" Width="200" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="{Binding Booting, Converter={StaticResource Visible}}" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">

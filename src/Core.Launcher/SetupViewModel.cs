@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Core.Launcher.Hosting;
 using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Builds;
+using Core.Launcher.Hosting.Logging;
 using Core.Launcher.Hosting.Processes;
 using Core.Launcher.Hosting.Settings;
 
@@ -225,7 +226,7 @@ public sealed partial class SetupViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallAsync()
     {
-        Message = "";
+        (Message, Failed) = ("", false);
         if (PasswordValidation.ValidateUsername(PlayerName) is { } playerError)
         {
             Message = playerError;
@@ -320,7 +321,7 @@ public sealed partial class SetupViewModel : ObservableObject
                         : "No Core V2 release yet. Play and the servers start once one is published, or pick a DLL folder in Settings.");
             }
 
-            Installed = backendReady;
+            (Installed, Failed) = (backendReady, !backendReady);
             Message = backendReady ? "" : "Core-Backend couldn't be installed: the step above says why. Put that right and try again.";
         }
         catch (OperationCanceledException)
@@ -330,6 +331,38 @@ public sealed partial class SetupViewModel : ObservableObject
         finally
         {
             Installing = false;
+        }
+    }
+
+    /// <summary>The installation failed: setup offers to report it.</summary>
+    [ObservableProperty]
+    public partial bool Failed { get; set; }
+
+    /// <summary>The report dialog, set by the window.</summary>
+    public Action<ReportViewModel>? AskReport { get; set; }
+
+    [RelayCommand]
+    private void Report()
+    {
+        var step = Steps.FirstOrDefault(step => step.State == StepState.Failed);
+        AskReport?.Invoke(new ReportViewModel(
+            ReportFacts.Of(_host),
+            SupportLogs.Redactor(_host.Settings, []),
+            new ReportDoors(PackAsync, MainViewModel.Open, MainViewModel.ShowInFolder, System.Windows.Clipboard.SetText),
+            $"Setup failed. {step?.Name}: {step?.Status}",
+            ReportAbout.Launcher));
+
+        async Task<LogBundleResult?> PackAsync(ReportAbout first, string details)
+        {
+            try
+            {
+                return await Task.Run(() => SupportLogs.Write(_host.Paths, _host.Settings, [], details, first: first));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.RegularExpressions.RegexMatchTimeoutException)
+            {
+                _host.Log.Write($"Packing the logs: {exception.Message}");
+                return null;
+            }
         }
     }
 

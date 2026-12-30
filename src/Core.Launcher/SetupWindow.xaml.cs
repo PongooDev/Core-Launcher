@@ -21,6 +21,7 @@ public partial class SetupWindow : Window
         // The parts being installed come up under the fold when a friend's fields are open.
         model.Steps.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Scroll.ScrollToEnd);
         model.PickFolder = PickFolder;
+        model.AskReport = report => new ReportPrompt(report) { Owner = this }.ShowDialog();
         model.Finished += () => DialogResult = true;
         Loaded += (_, _) =>
         {

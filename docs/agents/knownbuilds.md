@@ -36,6 +36,8 @@ or more ("Fortnite 13.00 to 13.30"). When the owner starts build X (the full rou
 4. `README.md`: the status table's ranges and the per-build `<details>` row.
 5. Build, run all tests, commit, push, **tag a release** (`releasing.md`).
 6. CoreV2 and Core-Backend READMEs and issue-form dropdowns change in the same routine (their own repos).
+   Copy the changed forms into `tests/Core.Launcher.Tests/Forms`: `BugReportTests` checks that "Report a bug" names every build as
+   the forms do.
 
 ## Build-specific launch behaviour
 

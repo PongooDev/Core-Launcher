@@ -52,6 +52,7 @@ public partial class MainWindow : Window
         model.Islands.PickSaveFile = PickIslandSaveFile;
         model.Islands.PickOpenFile = PickIslandOpenFile;
         model.Profile.ConfirmReplace = (question, message) => ReplaceProfilePrompt.Ask(this, question, message);
+        model.AskReport = report => new ReportPrompt(report) { Owner = this }.ShowDialog();
         model.AskUnsaved = () => UnsavedChangesPrompt.Ask(this);
         Loaded += OnLoaded;
         Loaded += (_, _) => News.ShowUnseen(Parts.Look, model.Host.Updater.Current);

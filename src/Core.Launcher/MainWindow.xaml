@@ -48,6 +48,7 @@
                             IsEnabled="{Binding CanOpenAdminPanel}" ToolTip="{Binding AdminPanelHint}" ToolTipService.ShowOnDisabled="True" />
                     <Button Style="{StaticResource NavLink}" Tag="Discord" Content="Discord" Command="{Binding OpenLinkCommand}"
                             CommandParameter="{x:Static local:MainViewModel.DiscordUrl}" ToolTip="Join the Core Discord" />
+                    <Button Style="{StaticResource NavAction}" Tag="Bug" Content="Report a bug" Command="{Binding ReportBugCommand}" ToolTip="Tell us what is broken, or your idea" />
                     <RadioButton Style="{StaticResource NavItem}" Tag="Settings" Content="Settings" GroupName="Menu"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Settings}" />
                     <DockPanel Margin="12,10,4,0">

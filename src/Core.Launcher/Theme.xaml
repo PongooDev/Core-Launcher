@@ -300,6 +300,20 @@
         </Setter>
     </Style>
 
+    <!-- One that does something here. -->
+    <Style x:Key="NavAction" TargetType="{x:Type Button}" BasedOn="{StaticResource NavLink}">
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <DockPanel>
+                        <local:PixelIcon Kind="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock Text="{Binding}" Margin="12,0,0,1" VerticalAlignment="Center" />
+                    </DockPanel>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- The window's own three buttons, and the small ones beside them. -->
     <Style x:Key="CaptionButton" TargetType="{x:Type Button}">
         <Setter Property="Width" Value="42" />
