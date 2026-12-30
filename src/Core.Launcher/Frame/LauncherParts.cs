@@ -18,7 +18,7 @@ public sealed class LauncherParts
         Music = System.Windows.Application.Current is App ? Jukebox.Create(Look, Activity, model.Host) : new SilentMusic(Look);
         Streak = new Streak(Look);
         Corey = new LiveCorey();
-        Admin = new BackendAdminActions(BackendAdminActions.CreateHttpClient(), () => model.Host.Backend.LocalEndpoint, () => State!.BuildVersion);
+        Admin = new BackendAdminActions(BackendAdminActions.CreateHttpClient(), () => model.Host.Backend.LocalEndpoint, () => State!.BuildVersion, () => State!.PlayerName);
         State = new LauncherState(model, this);
         Help = new CoreyHelp(State, Admin, new HelpDoors(model, this));
         // Discord may have been started or restarted while the launcher was in the background.

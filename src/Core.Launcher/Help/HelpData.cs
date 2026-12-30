@@ -7,11 +7,16 @@ namespace Core.Launcher;
 /// <summary>What Corey can say: Help/answers.json, inside the exe. Its first line explains the fields.</summary>
 public sealed record HelpData(
     string Skip,
+    string Own,
+    string Other,
+    string Vague,
     Dictionary<string, string> Short,
     Dictionary<string, string> Swap,
     string[][] Same,
     string[] Unknown,
     string[] Unsure,
+    string Nearest,
+    string HostOnly,
     string[] Fine,
     string FriendsPanel,
     string NotRunning,

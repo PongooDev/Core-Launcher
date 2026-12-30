@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -10,11 +11,12 @@ namespace Core.Launcher;
 
 /// <summary>
 /// The simple panel settings Corey can change, over the admin API that answers this PC only. Every change reads the setting
-/// back and can be undone. Bans, admins, passwords, resets, addresses, V-Bucks and other players' accounts aren't here on
-/// purpose: for those he opens the panel.
+/// back and can be undone. Bans, admins, passwords, resets and addresses aren't here on purpose: for those he opens the
+/// panel. What somebody tells him to do in words is in BackendAdminActions.Orders.cs.
 /// </summary>
 /// <param name="own">The launcher's own running backend, or null: then there is nothing to change.</param>
-public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEndpoint?> own, Func<Version?> build) : IAdminActions
+/// <param name="player">Who "me" is.</param>
+public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEndpoint?> own, Func<Version?> build, Func<string>? player = null) : IAdminActions
 {
     /// <summary>As <see cref="BackendRemoteAdmin"/>'s, with room for the overviews' long lists.</summary>
     public static HttpClient CreateHttpClient() => new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false })
@@ -51,6 +53,16 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
                     events ??= await SendAsync(HttpMethod.Get, Events, null, cancel);
                     offers.AddRange(EventOffers(events, setting[6..]));
                 }
+                else if (PanelSetting.Find(setting) is { IsSwitch: true } one)
+                {
+                    if (setting == "voice" && NoVivox)
+                    {
+                        continue;
+                    }
+
+                    var on = one.Read(await SendAsync(HttpMethod.Get, one.Get, null, cancel));
+                    offers.Add(new($"{setting}={(on == "on" ? "off" : "on")}", $"Turn {(on == "on" ? "off" : "on")} {one.Name}", $"{Capital(one.Name)} is {on}."));
+                }
                 else
                 {
                     matchmaking ??= await SendAsync(HttpMethod.Get, Matchmaking, null, cancel);
@@ -72,6 +84,12 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
         try
         {
             var (setting, value) = action.Id.Split('=', 2) is [var left, var right] ? (left, right) : (action.Id, "");
+            if (PanelSetting.Find(setting) is { } one)
+            {
+                var order = await SettingAsync(one, value, cancel);
+                return order.Change is { } change ? await change.DoAsync(cancel) : new AdminResult(false, order.Text, null);
+            }
+
             return setting.StartsWith("event.", StringComparison.Ordinal)
                 ? await SetEventAsync(setting[6..], value, cancel)
                 : await SetAsync(setting, value, cancel);
@@ -293,11 +311,11 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
 
         var undo = id == "rocket" ? new JsonObject { ["rocketLaunch"] = old } : new JsonObject { ["datedFlags"] = new JsonObject { [id] = old } };
         var at = DateTime.UtcNow.AddMinutes(EventLeadMinutes);
-        var start = value == "start";
+        var start = value is "start" or "now";
         var off = Off(Card(before, id));
         // The Ice King's own "soon" is the same five minutes, with the build-up its storm wants.
-        var change = new JsonObject { ["event"] = id, ["mode"] = !start ? off : id == "iceKing" ? "soon" : "custom" };
-        if (start && id != "iceKing")
+        var change = new JsonObject { ["event"] = id, ["mode"] = value == "now" ? "now" : !start ? off : id == "iceKing" ? "soon" : "custom" };
+        if (value == "start" && id != "iceKing")
         {
             change["startAt"] = at.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
         }
@@ -306,12 +324,12 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
         var card = Card(await SendAsync(HttpMethod.Get, Events, null, cancel), id);
         var mode = card["mode"]?.ToString() ?? "";
         var starts = DateTimeOffset.TryParse(card["startAt"]?.ToString(), out var time) ? time.UtcDateTime : (DateTime?)null;
-        if (start ? mode != "custom" || starts is not { } set || Math.Abs((set - at).TotalMinutes) > 1 : mode != off)
+        if (value == "now" ? mode != "custom" : start ? mode != "custom" || starts is not { } set || Math.Abs((set - at).TotalMinutes) > 1 : mode != off)
         {
             return new AdminResult(false, "The backend didn't take that. Have a look at the panel's Events page.", null);
         }
 
-        return new AdminResult(true, start ? $"Done. It starts at {at.ToLocalTime():t}. Get in there." : off == "before" ? "Done. The event hasn't happened yet." : "Done. It's off.", Undo(async () =>
+        return new AdminResult(true, value == "now" ? "Done. It's on. Restart the game to see it." : start ? $"Done. It starts at {at.ToLocalTime():t}. Get in there." : off == "before" ? "Done. The event hasn't happened yet." : "Done. It's off.", Undo(async () =>
         {
             await SendAsync(HttpMethod.Post, SaveEvents, undo, CancellationToken.None);
             var back = Card(await SendAsync(HttpMethod.Get, Events, null, CancellationToken.None), id)["mode"]?.ToString();
@@ -345,6 +363,11 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
 
         using var response = await http.SendAsync(request, cancel);
         var text = await response.Content.ReadAsStringAsync(cancel);
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            throw new RemoteAdminException("the panel doesn't let me in without a login. Open it and change it there.");
+        }
+
         if (!response.IsSuccessStatusCode)
         {
             throw new RemoteAdminException(Message(text) ?? $"the backend answered HTTP {(int)response.StatusCode}.");

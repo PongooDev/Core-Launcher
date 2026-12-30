@@ -110,7 +110,8 @@ public sealed class BackendAdminActionsTests
         var data = HelpData.Load();
         var settings = data.Answers.SelectMany(entry => entry.Do ?? []).Where(name => name.StartsWith("change:", StringComparison.Ordinal)).Select(name => name[7..]).Distinct().ToList();
         Assert.NotEmpty(settings);
-        var actions = Actions();
+        // 14.40 is the last build with the game's own voice chat.
+        var actions = new BackendAdminActions(new HttpClient(_panel), () => BackendEndpoint.Local(5790), () => new Version(14, 40));
         foreach (var setting in settings)
         {
             Assert.NotEmpty(await actions.OffersAsync([setting], "solid gold", CancellationToken.None));
@@ -143,7 +144,7 @@ public sealed class BackendAdminActionsTests
         var cancel = TestContext.Current.CancellationToken;
         using var http = BackendAdminActions.CreateHttpClient();
         var own = BackendEndpoint.Local(port);
-        var actions = new BackendAdminActions(http, () => own, () => new Version(14, 60));
+        var actions = new BackendAdminActions(http, () => own, () => new Version(14, 40));
         var data = HelpData.Load();
         var log = new List<string>();
         var wrong = new List<string>();
@@ -203,7 +204,8 @@ public sealed class BackendAdminActionsTests
         {
             var matchmaking = JsonNode.Parse(await http.GetStringAsync(own.Url + "/admin/api/matchmaking/overview", cancel))!;
             var events = JsonNode.Parse(await http.GetStringAsync(own.Url + "/admin/api/events/overview", cancel))!;
-            return string.Join("\n", matchmaking["bots"]!.ToJsonString(), matchmaking["timing"]!.ToJsonString(), matchmaking["modes"]!.ToJsonString(),
+            var plain = await http.GetStringAsync(own.Url + "/admin/api/settings", cancel);
+            return string.Join("\n", plain, matchmaking["bots"]!.ToJsonString(), matchmaking["timing"]!.ToJsonString(), matchmaking["modes"]!.ToJsonString(),
                 matchmaking["ltms"]!["allGameModes"]!.ToJsonString(), matchmaking["ltms"]!["originalDates"]!.ToJsonString(), events["eventsConfig"]!.ToJsonString());
         }
     }
@@ -254,6 +256,11 @@ public sealed class BackendAdminActionsTests
 
                 Assert.Equal("application/json", request.Content!.Headers.ContentType!.MediaType);
                 Write(path, JsonNode.Parse(await request.Content.ReadAsStringAsync(cancellationToken))!.AsObject());
+            }
+
+            if (path == "/admin/api/settings")
+            {
+                return Answer(HttpStatusCode.OK, new JsonObject { ["vivoxVoice"] = true, ["gifting"] = true });
             }
 
             return Answer(HttpStatusCode.OK, path.StartsWith("/admin/api/matchmaking/", StringComparison.Ordinal) ? _matchmaking : new JsonObject

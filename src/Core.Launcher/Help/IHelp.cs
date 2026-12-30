@@ -43,4 +43,19 @@ public interface IAdminActions
 
     /// <summary>Only ever called from a click on a button that carries the action's label.</summary>
     Task<AdminResult> DoAsync(AdminAction action, CancellationToken cancel);
+
+    /// <summary>What "give Bob 500 V-Bucks" would change, or null when the sentence is no order. Changes nothing.</summary>
+    Task<AdminOrder?> OrderAsync(string typed, CancellationToken cancel) => Task.FromResult<AdminOrder?>(null);
 }
+
+/// <summary>An order, understood: what it would change, or what is in the way.</summary>
+/// <param name="Text">What is set now and what would be, or which one he needs to know.</param>
+/// <param name="Change">Waits for a yes; null when there is nothing to change.</param>
+/// <param name="Choices">The ones it could mean; each picks one and asks again.</param>
+/// <param name="Page">The panel page it is on, "#/shop".</param>
+public sealed record AdminOrder(string Text, AdminChange? Change = null, IReadOnlyList<AdminChoice>? Choices = null, string? Page = null);
+
+/// <param name="Label">Names the change: "V-Bucks of Bob: 700".</param>
+public sealed record AdminChange(string Label, Func<CancellationToken, Task<AdminResult>> DoAsync);
+
+public sealed record AdminChoice(string Label, Func<CancellationToken, Task<AdminOrder>> PickAsync);

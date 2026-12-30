@@ -658,6 +658,14 @@ public static partial class KnownBuilds
 
     public static BuildSupport SupportOf(int changelist) => Find(changelist)?.Support ?? BuildSupport.Unsupported;
 
+    /// <summary>How far Core supports the build players call <paramref name="version"/>, "15.20" or "1.7.2". Two builds with one version count as the better one.</summary>
+    public static BuildSupport SupportOf(Version version) => Builds
+        .Where(build => Version.Parse(build.Version) is var known && known.Major == version.Major && known.Minor == version.Minor && (version.Build < 0 || known.Build == version.Build))
+        .Select(build => build.Support).DefaultIfEmpty(BuildSupport.Unsupported).MaxBy(support => support == BuildSupport.Full ? 2 : support == BuildSupport.InProgress ? 1 : 0);
+
+    /// <summary>The newest build Core knows.</summary>
+    public static Version Newest => Builds.Select(build => Version.Parse(build.Version)).Max()!;
+
     /// <summary>Whether Core hosts Battle Royale on this build (<see cref="ServerSettings.BattleRoyaleInstances"/>).</summary>
     public static bool HasBattleRoyale(int changelist) => Find(changelist)?.BattleRoyale ?? false;
 

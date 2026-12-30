@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Core.Launcher.Hosting.Builds;
 
 namespace Core.Launcher;
 
@@ -29,6 +30,10 @@ public interface IHelpDoors
 public sealed partial class CoreyHelp : IHelp
 {
     private const int MaxSuggestions = 4;
+    private const int MostButtons = 6;
+    /// <summary>How well an answer has to fit to be given although another one comes close (<see cref="IsSure"/>).</summary>
+    private const double Clear = 0.9;
+    private const double Likely = 0.72;
 
     private readonly HelpData _data;
     /// <summary>Made for the first question, not while the launcher starts.</summary>
@@ -39,9 +44,17 @@ public sealed partial class CoreyHelp : IHelp
     private readonly Dictionary<string, HelpEntry> _entries;
     private readonly Dictionary<string, int> _said = [];
     private readonly Random _random;
-    private readonly HashSet<string> _asked = [];
+    private readonly HashSet<string> _seen = [];
     private readonly HelpQuiz _quiz;
     private HelpEntry? _topic;
+    /// <summary>The build a question named, for its answer only.</summary>
+    private Version? _asked;
+    /// <summary>What a yes would do: the change he just asked about, and only until the next thing said.</summary>
+    private Func<Task<HelpAnswer>>? _waiting;
+
+    /// <summary>The ids his last answer was made of, and the ones he asked back about, for the tests.</summary>
+    internal List<string> Answered { get; } = [];
+    internal List<string> AskedBack { get; } = [];
 
     public CoreyHelp(ILauncherState state, IAdminActions admin, IHelpDoors doors, HelpData? data = null, Random? random = null)
     {
@@ -59,7 +72,7 @@ public sealed partial class CoreyHelp : IHelp
             .Concat(data.Commands.SelectMany(command => command.Words.Prepend("cheat " + command.Name).Select(phrase => (CommandId(command), phrase)))));
 
     public IReadOnlyList<string> Suggestions =>
-        [.. _data.Answers.Where(entry => entry.Chip > 0 && !_asked.Contains(entry.Id) && (entry.ChipIf is null || Holds(entry.ChipIf)) && BuildRange.Holds(entry.Builds, _state.BuildVersion))
+        [.. _data.Answers.Where(entry => entry.Chip > 0 && !_seen.Contains(entry.Id) && (entry.ChipIf is null || Holds(entry.ChipIf)) && BuildRange.Holds(entry.Builds, _state.BuildVersion))
             .OrderByDescending(entry => entry.ChipIf is null ? entry.Chip : entry.Chip + 10).Take(MaxSuggestions).Select(entry => entry.Ask)];
 
     public event Action<string>? Opened;
@@ -68,41 +81,182 @@ public sealed partial class CoreyHelp : IHelp
 
     public async Task<HelpAnswer> AskAsync(string question, CancellationToken cancel)
     {
+        Answered.Clear();
+        AskedBack.Clear();
+        _asked = null;
+        var waiting = _waiting;
+        _waiting = null;
+        if (waiting is not null && HostOrder.IsYes(question))
+        {
+            return await waiting();
+        }
+
+        if (waiting is not null && HostOrder.IsNo(question))
+        {
+            return LeftAlone;
+        }
+
         if (_quiz.Typed(question) is { } played)
         {
             return played;
         }
 
-        var hits = _matcher.Value.Find(question);
         // Every word of a question of his own is a sure hit, also when it is made of small words.
         if (_data.Answers.FirstOrDefault(entry => string.Equals(entry.Ask, question.Trim(), StringComparison.OrdinalIgnoreCase)) is { } picked)
         {
-            hits = [(picked.Id, 1)];
-        }
-        else if (_matcher.Value.Whole(question) is { } whole)
-        {
-            hits = [(whole, 1)];
+            return await AnswerAsync(picked.Id, question, cancel);
         }
 
-        if (hits.Count == 0 || hits[0].Score < HelpMatcher.Maybe)
+        return await OrderAsync(question, cancel) ?? await AboutABuildAsync(question, cancel) ?? await SeveralAsync(question, cancel)
+            ?? await AnswerAsync(Hits(FollowUp().Replace(question, "") is { Length: > 0 } rest ? rest : question), question, cancel);
+    }
+
+    /// <summary>The best answer, the closest ones to pick from, or none.</summary>
+    private async Task<HelpAnswer> AnswerAsync(IReadOnlyList<(string Id, double Score)> hits, string question, CancellationToken cancel)
+    {
+        if (IsSure(hits))
         {
-            return new HelpAnswer(Pick("unknown", _data.Unknown), Buttons(["discord", "logs"], question), Known: false);
+            return await AnswerAsync(hits[0].Id, question, cancel);
         }
 
-        if (hits[0].Score < HelpMatcher.Sure)
+        var close = hits.Count > 0 && hits[0].Score >= HelpMatcher.Maybe ? Asks(hits.Where(hit => hit.Score > hits[0].Score * 0.75)) : [];
+        if (close.Length > 0)
         {
-            var close = hits.Where(hit => hit.Score > hits[0].Score * 0.75).Take(3).ToList();
-            var asks = close.Where(hit => _entries.GetValueOrDefault(hit.Id) is not { Chat: true }).Select(hit => "ask:" + hit.Id).ToArray();
-            return asks.Length == 0
-                ? new HelpAnswer(Pick("unknown", _data.Unknown), Buttons(["discord", "logs"], question), Known: false)
-                : new HelpAnswer(Pick("unsure", _data.Unsure), Buttons([.. asks, "discord"], question));
+            return new HelpAnswer(Pick("unsure", _data.Unsure), Buttons([.. close, "discord"], question));
         }
 
-        return await AnswerAsync(hits[0].Id, question, cancel);
+        var near = Asks(_matcher.Value.Near(question));
+        return new HelpAnswer(Pick("unknown", _data.Unknown) + (near.Length > 0 ? " " + _data.Nearest : ""), Buttons([.. near, "report", "discord"], question), Known: false);
+
+        string[] Asks(IEnumerable<(string Id, double Score)> ids)
+        {
+            string[] asks = [.. ids.Where(hit => _entries.GetValueOrDefault(hit.Id) is not { Chat: true } && !hit.Id.StartsWith("cheat.", StringComparison.Ordinal)).Take(3).Select(hit => hit.Id)];
+            AskedBack.AddRange(asks);
+            return [.. asks.Select(id => "ask:" + id)];
+        }
+    }
+
+    /// <summary>The weaker the best one is, the further behind the next one has to be.</summary>
+    private static bool IsSure(IReadOnlyList<(string Id, double Score)> hits)
+    {
+        if (hits.Count == 0 || hits[0].Score < HelpMatcher.Sure)
+        {
+            return false;
+        }
+
+        var lead = hits.Count > 1 && !Related(hits[0].Id, hits[1].Id) ? hits[0].Score - hits[1].Score : 1;
+        return lead >= (hits[0].Score switch { >= Clear => 0, >= Likely => 0.07, _ => 0.15 });
+    }
+
+    /// <summary>One event and the events' page, or a season and another, are no two meanings to choose from.</summary>
+    private static bool Related(string one, string other) => one.Split('.')[0].TrimEnd('s') == other.Split('.')[0].TrimEnd('s');
+
+    private IReadOnlyList<(string Id, double Score)> Hits(string question) => _matcher.Value.Whole(question) is { } whole ? [(whole, 1)]
+        // Small talk is only what is said as such: "where did it go" is no goodbye.
+        : [.. _matcher.Value.Find(question).Where(hit => hit.Score > 0.9 || question.Count(letter => letter == ' ') < 3 || _entries.GetValueOrDefault(hit.Id) is not { Chat: true })];
+
+    /// <summary>
+    /// A build in the question counts for this answer in place of the picked one. "And on 15.20?" is the last topic again;
+    /// with nothing but a build it is about whether that one works.
+    /// </summary>
+    private async Task<HelpAnswer?> AboutABuildAsync(string question, CancellationToken cancel)
+    {
+        var builds = HelpMatcher.Builds(question);
+        _asked = builds.Count == 1 ? builds[0] : null;
+        if (builds.Count == 0 || !_matcher.Value.IsBare(question))
+        {
+            return null;
+        }
+
+        return await AnswerAsync(builds.Count == 1 ? FollowUp().IsMatch(question) && _topic is { } topic ? topic.Id : "versions" : "samebuild", question, cancel);
+    }
+
+    /// <summary>"How do I add bots and how do I make them harder": each on its own, when both are sure.</summary>
+    private async Task<HelpAnswer?> SeveralAsync(string question, CancellationToken cancel)
+    {
+        var parts = Between().Split(question).Where(part => part.Trim().Length > 0 && !_matcher.Value.IsBare(part)).ToList();
+        if (parts.Count is not (2 or 3))
+        {
+            return null;
+        }
+
+        var ids = parts.Select(Hits).Where(hits => IsSure(hits) && _entries.GetValueOrDefault(hits[0].Id) is not { Chat: true }).Select(hits => hits[0].Id).ToList();
+        if (ids.Count != parts.Count || ids.Distinct().Count() != ids.Count)
+        {
+            return null;
+        }
+
+        var answers = new List<HelpAnswer>();
+        foreach (var (id, part) in ids.Zip(parts))
+        {
+            answers.Add(await AnswerAsync(id, part, cancel));
+        }
+
+        // A yes would be for only one of them.
+        _waiting = null;
+        return new HelpAnswer(string.Join("\n\n", answers.Select(answer => answer.Text)), [.. answers.SelectMany(answer => answer.Actions).DistinctBy(action => action.Label).Take(MostButtons)], Check: answers.Any(answer => answer.Check));
+    }
+
+    private static HelpAnswer LeftAlone => new("Fine, it stays as it is.", []);
+
+    /// <summary>Something to do in the panel: he says what it would change, and only a yes or the button does it.</summary>
+    private async Task<HelpAnswer?> OrderAsync(string question, CancellationToken cancel)
+    {
+        if (HostOrder.HandsOff(question))
+        {
+            return new HelpAnswer(_state.OwnBackend ? $"Taking things away for good is yours to do, not mine. It's in the panel, under Players.{(_state.CanOpenAdminPanel ? "" : " " + _data.NotRunning)}" : _data.HostOnly, Buttons(["panel:#/players"], question));
+        }
+
+        if (HostOrder.Parse(question) is not { } order)
+        {
+            return null;
+        }
+
+        // A name could be anything, so the big live events keep their own answer and a friend's panel isn't mentioned.
+        var maybe = order.Kind is HostOrderKind.Named or HostOrderKind.Item;
+        if (order.Kind == HostOrderKind.Named && Hits(question) is { Count: > 0 } hits && hits[0].Score >= HelpMatcher.Sure && hits[0].Id.StartsWith("event", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        if (!_state.OwnBackend || !_state.CanOpenAdminPanel)
+        {
+            return maybe ? null : new HelpAnswer(_state.OwnBackend ? _data.NotRunning : _data.HostOnly, []);
+        }
+
+        return await _admin.OrderAsync(question, cancel) is { } found ? Ordered(found) : null;
+    }
+
+    private HelpAnswer Ordered(AdminOrder order)
+    {
+        Answered.Add("order");
+        var buttons = new List<HelpAction>();
+        _waiting = null;
+        if (order.Change is { } change)
+        {
+            _waiting = () => ChangeAsync(change);
+            buttons.Add(new HelpAction(change.Label, () => Task.CompletedTask, _waiting));
+            buttons.Add(new HelpAction("Leave it", () => Task.CompletedTask, () =>
+            {
+                _waiting = null;
+                return Task.FromResult(LeftAlone);
+            }));
+        }
+
+        buttons.AddRange((order.Choices ?? []).Select(choice => new HelpAction(choice.Label, () => Task.CompletedTask, async () => Ordered(await choice.PickAsync(CancellationToken.None)))));
+        return new HelpAnswer(order.Text, [.. buttons, .. order.Page is { } page ? Buttons([$"panel:{page}"], "") : []]);
+    }
+
+    private async Task<HelpAnswer> ChangeAsync(AdminChange change)
+    {
+        _waiting = null;
+        var result = await change.DoAsync(CancellationToken.None);
+        return new HelpAnswer(result.Now, result.Undo is { } undo ? [undo] : []);
     }
 
     private async Task<HelpAnswer> AnswerAsync(string id, string question, CancellationToken cancel)
     {
+        Answered.Add(id);
         if (_data.Events.FirstOrDefault(live => EventId(live) == id) is { } live)
         {
             return await EventAsync(live, question, cancel);
@@ -114,7 +268,7 @@ public sealed partial class CoreyHelp : IHelp
         }
 
         var entry = _entries[id];
-        _asked.Add(id);
+        _seen.Add(id);
         switch (entry.Special)
         {
             case "quiz":
@@ -139,7 +293,12 @@ public sealed partial class CoreyHelp : IHelp
             _topic = entry;
         }
 
-        if (entry.Builds is { } builds && !BuildRange.Holds(builds, _state.BuildVersion))
+        if (id is "versions" or "newbuilds" && _asked is { } typed)
+        {
+            return Supported(typed, entry, question);
+        }
+
+        if (entry.Builds is { } builds && !BuildRange.Holds(builds, Build))
         {
             return new HelpAnswer(Fill(_data.WrongBuild).Replace("{range}", BuildRange.Text(builds)), []);
         }
@@ -156,8 +315,32 @@ public sealed partial class CoreyHelp : IHelp
             }
         }
 
+        // Told to do it and only one of the changes does: then a yes is enough.
+        if (HostOrder.IsOne(question) && changes.Where(change => HostOrder.Fits(question, change.Label)).ToList() is [var one])
+        {
+            _waiting = one.Reply;
+            return new HelpAnswer(Fill($"{text} {one.Label}, shall I?"), [.. changes, .. Buttons(when?.Do ?? entry.Do, question)]);
+        }
+
         return new HelpAnswer(Fill(text), [.. changes, .. Buttons(when?.Do ?? entry.Do, question)], Check: !entry.Chat && entry.Id != "tour");
     }
+
+    /// <summary>Whether the build in the question works, instead of the whole list.</summary>
+    private HelpAnswer Supported(Version build, HelpEntry entry, string question)
+    {
+        var name = Name(build);
+        return KnownBuilds.SupportOf(build) switch
+        {
+            BuildSupport.Full => new HelpAnswer($"Yes, {name} is supported.", Buttons(["ask:build", "ask:getbuild"], question), Check: true),
+            BuildSupport.InProgress => new HelpAnswer($"{name} is in development right now. You can try it, but parts of it won't work yet.", Buttons(["ask:build", "discord"], question), Check: true),
+            _ => new HelpAnswer(Fill($"No, not {name}. {(build > KnownBuilds.Newest ? "That one is newer than what we're at. " : "")}What works: {{support}}."), Buttons(entry.Do, question), Check: true),
+        };
+    }
+
+    private static string Name(Version build) => build.Build > 0 ? build.ToString() : build is { Major: 1 } ? $"1.{build.Minor}" : $"{build.Major}.{build.Minor:00}";
+
+    /// <summary>The build this answer is about.</summary>
+    private Version? Build => _asked ?? _state.BuildVersion;
 
     /// <summary>"That didn't help": the topic's second try, then the check for known problems, then people.</summary>
     private HelpAnswer StillBroken(HelpEntry no, string question)
@@ -244,22 +427,23 @@ public sealed partial class CoreyHelp : IHelp
     private Task<HelpAnswer> EventsAsync(string question, CancellationToken cancel)
     {
         _topic = _entries["events"];
-        var here = _data.Events.Where(live => _state.BuildVersion is not null && BuildRange.Holds(live.Builds, _state.BuildVersion)).ToList();
+        var here = _data.Events.Where(live => Build is not null && BuildRange.Holds(live.Builds, Build)).ToList();
         if (here.Count == 1)
         {
             return EventAsync(here[0], question, cancel);
         }
 
         var names = (here.Count > 0 ? here : [.. _data.Events]).Select(live => $"{live.Name} ({BuildRange.Text(live.Builds)})");
-        return Task.FromResult(new HelpAnswer(Fill(here.Count > 0 || _state.BuildVersion is null ? _data.EventAnswers.Several : _data.EventAnswers.None).Replace("{list}", string.Join(", ", names)), [], Check: false));
+        return Task.FromResult(new HelpAnswer(Fill(here.Count > 0 || Build is null ? _data.EventAnswers.Several : _data.EventAnswers.None).Replace("{list}", string.Join(", ", names)), [], Check: false));
     }
 
     private async Task<HelpAnswer> EventAsync(HelpEvent live, string question, CancellationToken cancel)
     {
         _topic = _entries["events"];
+        Answered.Add(EventId(live));
         if (!BuildRange.Holds(live.Builds, _state.BuildVersion))
         {
-            return new HelpAnswer(Fill($"{live.Name} is on {BuildRange.Text(live.Builds)}, and you've picked {{build}}. Change the build on Home first."), Buttons(["go:Home"], question));
+            return new HelpAnswer(Fill($"{live.Name} is on {BuildRange.Text(live.Builds)}, and you've picked {_state.Build?.Replace("Fortnite ", "") ?? "none"}. Change the build on Home first."), Buttons(["go:Home"], question));
         }
 
         var steps = live.Say ?? $"{(live.How ?? _data.EventAnswers.How).Replace("{event}", live.Panel)} {live.Game}";
@@ -331,7 +515,7 @@ public sealed partial class CoreyHelp : IHelp
     private HelpAnswer Command(HelpCommand command, string question)
     {
         _topic = _entries["cheats"];
-        if (!BuildRange.Holds(command.Builds, _state.BuildVersion))
+        if (!BuildRange.Holds(command.Builds, Build))
         {
             return new HelpAnswer(Fill(_data.WrongBuild).Replace("{range}", BuildRange.Text(command.Builds!)), []);
         }
@@ -378,15 +562,15 @@ public sealed partial class CoreyHelp : IHelp
         "played" => _state.JustPlayed,
         "updated" => _state.JustUpdated,
         "nostreak" => _state.StreakDays == 0,
-        _ when word.StartsWith("build>=", StringComparison.Ordinal) => _state.BuildVersion is { } build && build >= Version.Parse(word[7..]),
-        _ when word.StartsWith("build<", StringComparison.Ordinal) => _state.BuildVersion is { } build && build < Version.Parse(word[6..]),
+        _ when word.StartsWith("build>=", StringComparison.Ordinal) => Build is { } build && build >= Version.Parse(word[7..]),
+        _ when word.StartsWith("build<", StringComparison.Ordinal) => Build is { } build && build < Version.Parse(word[6..]),
         _ => throw new FormatException($"answers.json: unknown condition {word}"),
     });
 
     private string Fill(string text)
     {
         var name = _state.PlayerName.Split('@')[0].Trim();
-        text = text.Replace("{name}", name.Length > 0 ? name : "you").Replace("{build}", _state.Build is { } build ? build.Replace("Fortnite ", "") : "your build")
+        text = text.Replace("{name}", name.Length > 0 ? name : "you").Replace("{build}", _asked is { } typed ? Name(typed) : _state.Build is { } build ? build.Replace("Fortnite ", "") : "your build")
             .Replace("{backend}", End(_state.BackendSummary)).Replace("{servers}", End(_state.ServersSummary)).Replace("{support}", End(_state.Support))
             .Replace("{status}", End(_state.Status)).Replace("{streak}", _state.StreakDays == 1 ? "1 day" : $"{_state.StreakDays} days in a row");
         return Private(text);
@@ -396,6 +580,13 @@ public sealed partial class CoreyHelp : IHelp
 
     /// <summary>A status or an error can name a friend's address or a folder of this PC; he doesn't repeat them.</summary>
     internal static string Private(string text) => Folder().Replace(Address().Replace(text, "that address"), "that folder");
+
+    [GeneratedRegex(@"^\s*(?:and|what about|how about|wat about|n|or|but|also|ok and|what if)\b[\s,]*", RegexOptions.IgnoreCase)]
+    private static partial Regex FollowUp();
+
+    /// <summary>Where one question ends and the next begins: a mark, or an "and" with a question word behind it.</summary>
+    [GeneratedRegex(@"[?!;\n]+|(?<!\d)\.\s+|(?:,|\s)\s*(?:and|also|n|plus)\s+(?:also\s+)?(?=(?:how|what|whats|where|wheres|when|why|who|which|can|could|does|do|is|are|should|will)\b)", RegexOptions.IgnoreCase)]
+    private static partial Regex Between();
 
     [GeneratedRegex(@"^\[[\d:.]+\] ")]
     private static partial Regex Time();

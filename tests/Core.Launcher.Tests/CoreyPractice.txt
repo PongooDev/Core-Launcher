@@ -1,0 +1,299 @@
+# More questions, to practise on: wanted | build | question, as in CoreyQuestions.txt.
+play | 12.41 | ok its installed now what do i press
+cantplay | 12.41 | the play button is greyed out
+cantplay | 12.41 | cant click play
+loading | 11.31 | game stays on the blue loading screen forever
+loading | 12.41 | loading screen wont go away
+queue | 12.41 | been searching for a match for ten minutes
+queue | 14.60 | why am i not finding a game
+servers | 12.41 | server says starting but nothing happens
+servers | 12.41 | my server never gets ready
+moreservers | 12.41 | is 1 server enough for 4 people
+friend | 12.41 | how do me and my cousin get in the same match
+friend | 12.41 | can u play this with friends
+joinfriend | 12.41 | my friend gave me his ip what now
+ports | 12.41 | port forward help
+ports | 12.41 | which port numbers
+ownbackend | 12.41 | how do i stop using my friends server and use mine
+backend | 12.41 | what does backend mean
+build | 12.41 | how to import my fortnite folder
+build | 12.41 | add season to the library
+getbuild/build | 12.41 | i dont have any fortnite versions where do i get one
+versions | 12.41 | what seasons can i play
+versions | 12.41 | list of versions pls
+damaged | 12.41 | launcher says files are missing from my build
+antivirus | 12.41 | windows defender deleted the dll
+password | 12.41 | what password does it want from me
+moveprofile | 12.41 | can i transfer my locker to my friends server
+secondclient | 12.41 | open two fortnites on one pc
+logs | 12.41 | where can i find the log files
+update | 12.41 | is my launcher up to date
+music | 12.41 | mute the launcher music
+music | 12.41 | the song is annoying turn it off
+looks | 12.41 | how do i make the launcher red
+looks | 12.41 | can i have my own background picture
+hidecorey | 12.41 | can i hide you
+rpc | 12.41 | dont show on discord what im playing
+paks | 12.41 | do custom skins mods work
+slow | 12.41 | my fps is really bad
+slow | 12.41 | game is super laggy
+uninstall | 12.41 | how to delete core from my pc
+epic | 12.41 | is it safe for my epic account
+epic | 12.41 | can epic ban me for this
+panel | 12.41 | where do i change server settings
+panel/password | 12.41 | how do i log in to the admin panel
+bots | 12.41 | add some bots to my game
+bots | 12.41 | game feels empty without bots
+bots | 13.40 | disable the bots
+ch1bots/bots | 7.40 | can i have bots on season 7
+botskill | 12.41 | the bots are way too good
+botskill | 12.41 | bots are too easy
+botteam | 12.41 | play duos with a bot
+botlobby | 12.41 | i want a full lobby of ais
+botbuild | 7.40 | bots dont build properly
+events | 12.41 | how do live events work
+event.astronomical1241 | 12.41 | how to do the travis scott concert
+event.theEnd | 10.40 | black hole event pls
+event.theDevice1261 | 12.61 | doomsday event
+event.unvaulting | 8.51 | how do i see the volcano event with the vault
+event.festivus | 7.30 | start marshmello
+event.galactusEvent1460 | 14.60 | devourer of worlds
+event.iceKing | 7.20 | ice king storm event
+ltm | 12.41 | can i play 50 vs 50
+ltm | 12.41 | which gamemodes are there
+ltm | 9.40 | the ltm isnt showing in the menu
+partyroyaleserver | 13.40 | party royale wont load
+arena | 12.41 | is there arena in this
+shop | 12.41 | how do i change whats in the item shop
+shop | 12.41 | can i put renegade raider in the shop
+vbucks | 12.41 | i need more vbucks
+vbucks | 12.41 | im broke how do i get money
+skins | 12.41 | unlock every skin
+skins | 12.41 | can i get the black knight
+battlepass | 12.41 | how do i get to tier 100
+battlepass | 12.41 | max out my battle pass
+challenges | 12.41 | complete all my challenges
+challenges | 12.41 | week 5 challenges are locked
+warmup | 12.41 | battle bus takes forever to leave
+warmup | 12.41 | make the wait before the bus shorter
+latejoin | 12.41 | can people join mid game
+region | 12.41 | how do i pick eu servers
+customkey | 12.41 | how do i make a custom game with a code
+ban | 12.41 | how do i kick a player
+admins | 12.41 | give my friend admin
+cheats | 12.41 | what commands are there
+cheats | 12.41 | how do i use cheats
+creativetv | 12.41 | play a youtube video on the tv in creative
+backup | 12.41 | i dont want to lose my progress make a copy
+stw | 12.41 | can i play save the world
+creative | 12.41 | does creative mode work
+builds_allowed | 12.41 | only let people with 12.41 join
+season4 | 4.50 | what was in the superhero season
+season8 | 8.51 | tell me about season 8
+whatiscore | 12.41 | what is this program
+requirements | 12.41 | is a gtx 1050 enough
+diskspace | 12.41 | how big are the files
+installcore | 12.41 | core setup guide
+newbuilds | 12.41 | when is season 7 of chapter 2 coming out
+todayfortnite | 12.41 | can i play the newest fortnite with this
+twobuilds | 12.41 | two different seasons at the same time
+closelauncher | 12.41 | does the launcher have to stay open
+free | 12.41 | how much does this cost
+opensource | 12.41 | github link
+reportbug | 12.41 | i wanna report something broken
+idea | 12.41 | you should add a feature
+serverfail | 12.41 | the server died mid game
+clihost | 12.41 | run the server on linux vps without a window
+hostforfriend | 12.41 | my friends pc is weak can i run the servers for him
+otherteam | 12.41 | we get put in different teams
+firewall | 12.41 | do i allow it through the firewall
+vpn | 12.41 | cant port forward my router any other way
+myip | 12.41 | how does my friend connect what do i send him
+samebuild | 12.41 | he has season 4 and i have season 5 can we play
+friendslist | 12.41 | my friend doesnt show in the friends list
+friendlobby | 12.41 | my friend cant get into the match he goes back to the lobby
+voicechat | 12.41 | do mics work
+voicechat | 14.60 | is there voice chat in this
+textchat | 12.41 | how do i type in chat
+alone | 12.41 | can i use this offline by myself
+portal | 12.41 | what is that website for players
+savedwhere | 12.41 | which folder has my account
+newpc | 12.41 | switching computers how do i keep my skins
+language | 12.41 | is it in spanish
+consolekey | 12.41 | what button is the console
+launchargs | 12.41 | add -dx12 to the game
+gamesettings | 12.41 | my sens is different every time i launch
+replays | 12.41 | can i save replays
+loot | 12.41 | where did the pump go
+oldmap | 12.41 | tilted towers on chapter 2
+morexp | 12.41 | level up faster
+leftearly | 12.41 | i got no xp from my last game
+xpcoins | 14.60 | where do the gold xp coins spawn
+dailies | 12.41 | i dont have new daily quests today
+questbroken | 12.41 | my challenge progress is not counting
+getpass | 12.41 | i dont own the battle pass
+seasonday | 12.41 | set the season to day 30
+defaultskin | 12.41 | i keep being a default skin in game
+nobackbling | 12.41 | take off back bling
+gifts | 12.41 | send a skin to my friend
+refunds | 12.41 | i bought the wrong skin
+shoptime | 12.41 | when is the new shop
+packs | 12.41 | will it charge my card
+rewardcode | 12.41 | how can i make a code for free skins
+tournament | 12.41 | are there cash cups
+hype | 12.41 | how many points for champions league
+seasonal | 11.31 | can i get the christmas stuff
+publishisland/islands | 12.41 | share my creative map with everyone
+zonewars | 12.41 | is there box fighting
+islandsave | 12.41 | my creative build is gone after i left
+getstw | 12.41 | save the world says not owned
+stwitems | 12.41 | max my stw weapons
+llamas | 12.41 | open llamas in save the world
+botplayground | 12.41 | bots in creative to practise aim
+wardrobe | 12.41 | can you wear a hat
+cheat.god | 12.41 | how do i not die
+cheat.fly | 12.41 | can i fly around
+cheat.infiniteammo/cheat.infinitemag | 12.41 | never run out of ammo
+cheat.speed | 12.41 | run faster
+cheat.giveresources/cheat.buildfree | 12.41 | max mats
+cheat.teleporttomapmarker/cheat.teleport | 12.41 | teleport to my marker
+? | 12.41 | how do i fix my car
+? | 12.41 | what is the best phone to buy
+? | 12.41 | how do i make a cake
+? | 12.41 | who won the football yesterday
+? | 12.41 | can you do my homework
+? | 12.41 | how do i add a printer
+? | 12.41 | change my facebook password
+? | 12.41 | how do i play minecraft
+? | 12.41 | best valorant agent
+? | 12.41 | my internet provider is bad
+? | 12.41 | how do i open a bank account
+? | 12.41 | turn off my alarm
+? | 12.41 | where can i buy shoes
+? | 12.41 | how long do cats live
+? | 12.41 | download gta 6
+? | 12.41 | how do i get better at building
+? | 12.41 | how to make a discord server
+? | 12.41 | my screen is cracked
+? | 12.41 | whats 5 times 7
+? | 12.41 | when does school start
+play | 12.41 | i have everything set up how do i get in a match
+cantplay | 12.41 | it wont let me launch the game
+loading | 11.31 | i get stuck at connecting
+queue/bots | 12.41 | it just says finding match and nobody is there
+servers | 12.41 | why is my server red
+moreservers | 12.41 | should i start more than one server
+friend | 12.41 | my little brother wants to play too
+friend/ports | 12.41 | what do i need so my friends can join from their house
+joinfriend | 12.41 | where do i type the address of my mate
+ports | 12.41 | how to open ports on my router
+ownbackend | 12.41 | switch back to my backend
+build | 12.41 | launcher doesnt see my fortnite folder
+getbuild | 12.41 | where to get old fortnite versions
+versions | 12.41 | does 9.10 work with this
+versions | 12.41 | which season is the best supported
+damaged | 12.41 | it says build is incomplete
+antivirus | 12.41 | my antivirus keeps deleting files
+name | 12.41 | i want a different username
+moveprofile | 12.41 | use my skins on somebody elses backend
+secondclient | 12.41 | can me and my sister play on the same pc
+logs | 12.41 | i need to send my logs to you
+update | 12.41 | is there a newer launcher
+mac | 12.41 | does it work on macbook
+music | 12.41 | why is there music playing
+looks | 12.41 | change launcher colors
+rpc | 12.41 | my friends see what im playing on discord how do i stop that
+slow | 12.41 | stuttering a lot in game
+uninstall | 12.41 | i want to remove everything from core
+epic | 12.41 | will i lose my real fortnite account
+panel | 12.41 | open admin panel
+bots | 12.41 | why are there no enemies
+bots | 13.40 | too many bots in my game i want less
+botskill | 12.41 | make the ai stronger
+botlobby | 12.41 | can i play against 99 ai
+events | 12.41 | which live events can i play
+event.rocket | 4.50 | when does the rocket launch
+event.meteorStrike | 4.30 | meteor event
+event.finalShowdown | 9.40 | robot vs monster fight
+event.newYear2021 | 15.10 | new years event 2021
+event.theEnd | 10.40 | how do i start the end event
+ltm | 12.41 | how do i play solid gold
+ltm | 12.41 | is team rumble in here
+arena | 12.41 | i want to play arena trios
+shop | 12.41 | change item shop skins
+shop | 12.41 | how to get the shop from season 3
+vbucks | 12.41 | give me 10000 vbucks
+buyvbucks | 12.41 | vbucks page in the game doesnt load
+skins | 12.41 | how do i get travis scott skin
+battlepass | 12.41 | get all battle pass rewards
+challenges | 12.41 | unlock all weekly challenges
+warmup | 12.41 | bus starts too fast
+region | 12.41 | my region is wrong
+ban | 12.41 | block a player from my server
+admins | 12.41 | can my friend use the admin panel too
+cheats | 12.41 | cheat codes list
+creativetv | 12.41 | how does the creative video player work
+news_lobby | 12.41 | change the message of the day in the lobby
+backup | 12.41 | how do i save a copy of all accounts
+stw | 12.41 | is save the world playable
+creative | 12.41 | how do i get to creative
+season3 | 3.50 | what is new in season 3
+season11 | 11.31 | tell me about chapter 2 season 1
+requirements | 12.41 | can my laptop handle it
+diskspace | 12.41 | how much storage do i need
+smartscreen | 12.41 | windows blocked the launcher
+newbuilds | 12.41 | will you add more seasons
+closelauncher | 12.41 | can i minimize it when i play
+free | 12.41 | do i need to pay
+reportbug | 12.41 | where can i tell you about a bug
+serverfail | 12.41 | my server stopped working out of nowhere
+readytimeout | 12.41 | server needs more time to boot
+twobuilds | 12.41 | run season 4 and season 7 together
+hostforfriend | 12.41 | host for my buddy
+vpn | 12.41 | is hamachi ok
+myip | 12.41 | how do i see my public ip
+friendslist | 12.41 | i cant invite my friend in the lobby
+voicechat | 12.41 | my friend cant hear me
+textchat | 12.41 | whisper someone in game
+alone | 12.41 | do i need friends to play this
+askemail | 12.41 | fortnite wants me to log in
+savedwhere | 12.41 | where does it store my account
+language | 12.41 | change language to french
+consolekey | 12.41 | how do i open the cheat console
+editrelease | 12.41 | turn on edit on release
+gamesettings | 12.41 | my keybinds always reset
+replays | 12.41 | watch my old matches again
+loot | 12.41 | is there a drum gun in this season
+radio | 14.40 | no music in the cars
+morexp | 12.41 | xp is too slow
+xpcoins | 14.60 | are there purple coins
+dailies | 12.41 | how do i change a daily challenge
+questbroken | 12.41 | i did the quest but it didnt count
+defaultskin | 12.41 | why cant i see my skin in the match
+gifts | 12.41 | how do i gift vbucks to a friend
+refunds | 12.41 | undo a purchase
+tournament | 12.41 | how to join a cash cup
+hype | 12.41 | i dont get any arena points
+seasonal | 11.31 | is there a winter event
+islandcode | 12.41 | load a creative code
+zonewars | 12.41 | 1v1 box fight map
+islandsave | 12.41 | my island resets every time
+llamas | 12.41 | i want free llamas
+botreboot | 12.41 | can the bots be rebooted
+ownmp3 | 12.41 | put my own songs in the launcher
+cheat.setscale | 12.41 | be really big
+cheat.slomo | 12.41 | slow motion
+cheat.giveweapon | 12.41 | i want a minigun
+cheat.setshield | 12.41 | give myself full shield
+? | 12.41 | how do i lose weight
+? | 12.41 | why is my wifi so slow
+? | 12.41 | play despacito
+? | 12.41 | order me a pizza
+? | 12.41 | how do i change my email on instagram
+? | 12.41 | what is the capital of france
+? | 12.41 | can i get a refund on my shoes
+? | 12.41 | my mom says i have to stop
+? | 12.41 | how much is a playstation
+? | 12.41 | tell me about world war 2
+? | 12.41 | how to draw a cat
+? | 12.41 | open youtube

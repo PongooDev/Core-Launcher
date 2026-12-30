@@ -1,0 +1,235 @@
+# New questions, worded the way players type, to measure Corey with (CoreyMeasureTests). They are not in answers.json and
+# don't go there: a question copied over measures nothing. Every third one is held back: the test names no misses there.
+# wanted | build | question. wanted: an answer's id, a/b for either, a+b for both, ? for "he doesn't know".
+# "first >> then" asks one after the other and counts the last.
+bots/ch1bots | 9.41 | yo how do i get sum bots in my game
+ch1bots/bots | 7.30 | theres nobody in my match its empty can i add ai
+botskill | 12.41 | these bots are aimbotting me can u tone it down
+botskill | 14.60 | bots to sweaty
+botlobby | 13.40 | i want 99 bots in my solo match
+botteam | 12.61 | fill my squad with bots so im not solo
+bots | 15.20 | does 15.20 have bots
+bots | 11.31 | no bots spawning on 11.31
+botbuild | 12.10 | bots barely build in fights
+botreboot | 14.40 | can bots be rebooted
+cheat.spawnbot/bots | 13.00 | command to spawn a bot next to me
+botplayground/bots | 10.40 | ai bots for playground mode pls
+cantplay | 14.60 | my game never opens
+cantplay/crash | 12.41 | i click play an nothing hapens
+crash | 8.51 | gam crashs evry time i land
+crash | 5.41 | fortnite closed by itself in the middle of a match
+crash/loading/friendlobby | 10.40 | crashing in the battle bus
+loading | 3.6 | stuck on loadin screen 3.6
+loading | 14.60 | loading screen never ends help
+servers | 11.00 | the battle royale servers arent showing up for me
+servers/serverfail/trouble | 12.41 | server wont work
+serverfail | 13.40 | server crashing out of nowhere
+registering | 15.10 | it says almost ready for like 10 min
+serverbyone | 12.50 | why dont all my servers boot at the same time
+switchidle/twobuilds | 14.60 | can i have one server on 12.41 and another on 14.60
+moreservers | 14.60 | do 2 servers make it faster if its just me an my bro
+queue | 14.60 | been in the que for ages
+queue/gather/servers | 12.41 | matchmaking error every time
+queue | 13.20 | finding match takes 5 mins
+gather/queue | 14.60 | make matches start quicker without waiting for ppl
+warmup | 12.41 | lobby island is too long how do i shorten it
+warmup | 14.60 | pre game island timer
+friend | 14.60 | how do me and my cousin play together
+friend/joinfriend | 14.60 | can other people join me
+joinfriend | 14.60 | my buddy hosts, where do i put his ip
+joinfriend | 12.41 | how 2 connect to someone elses backend
+ownbackend | 14.60 | go back to playing on my own pc not my friends
+ports | 14.60 | what do i open on my router
+ports/friendlobby | 14.60 | friends time out when joining do i need port fowarding
+vpn | 14.60 | does raidmin work instead of ports
+myip | 14.60 | what adress does my friend type in
+samebuild | 14.60 | im on 14.60 hes on 14.50 will that work
+samebuild | 12.41 | do we both gotta have 12.41
+friendslist | 14.60 | how to add ppl in game
+otherteam | 13.40 | we load in but my duo is against me
+friendlobby | 12.41 | he joins then gets booted to lobby
+voicechat | 12.41 | is there voise chat
+voicechat | 14.60 | voice chat not working on 14.60
+voicechat | 15.20 | cant hear my teamates in 15.20
+voicechat | 11.20 | mic dosent work
+textchat | 8.51 | how do i msg my friend in game
+versions | 14.60 | is 15.20 supported yet
+versions/newbuilds | 14.60 | does 15.21 work
+versions/newbuilds | 14.60 | when is 15.21 done
+newbuilds | 15.20 | when s16 coming
+newbuilds | 14.60 | will u ever do chapter 2 season 6
+newbuilds/todayfortnite | 14.60 | can core run 19.10
+versions | 14.60 | does core support 1.7.2
+versions | 14.60 | wich versons r playable
+missingbuilds | 14.60 | why isnt 12.20 in the list
+getbuild | 14.60 | where do i find 12.41 files
+getbuild | 14.60 | send me the link for season 4 fortnite
+build | 14.60 | how to swap from 12.41 to 8.51
+build | 14.60 | i downloaded a season how do i put it in the launcher
+damaged | 14.60 | it keeps sayin the build is corrupted
+antivirus | 14.60 | windows defender deleted core dll
+antivirus | 14.60 | avast says trojan
+smartscreen | 14.60 | windows wont let me open the exe unknown publisher thing
+partyroyaleserver | 12.50 | party royal dosnt load
+partyroyaleserver | 14.50 | how do i get into the combine
+partyroyaleserver | 14.60 | combine wont start on 14.60
+partyroyaleserver | 15.20 | wheres the combine on 15.20
+partyroyaleserver | 13.40 | is party royale a thing here
+prvideo | 14.60 | put my own movie on the party royale screen
+creativetv | 14.30 | can the creative tv play my video
+radio | 13.40 | beat box dont play any songs in the cars
+events/event.galactusEvent1460 | 14.60 | how do i do the galactus fight
+event.galactusEvent1460 | 14.60 | devourer of worlds how to start
+event.theDevice1261 | 12.61 | how do i start the doomsday event with midas
+event.theDevice1261 | 12.61 | start the device
+event.astronomical1241 | 12.41 | how to play astronomical
+event.astronomical1241 | 12.41 | travis scot event wont start
+event.festivus | 7.30 | marshmellow concert
+event.rocket | 4.5 | can i see the rocket launch
+event.theEnd | 10.40 | how do i do the blackhole thing
+event.unvaulting | 8.51 | i wanna do the vault event
+event.finalShowdown | 9.41 | robot vs monster event
+event.newYear2021 | 15.10 | new years ball drop
+event.butterfly | 6.21 | when does kevin explode
+event.iceKing | 7.20 | ice king storm how
+seasonal | 15.10 | how do i enable snowdown
+seasonal | 11.31 | winterfest lodge isnt there
+seasonal | 14.40 | turn on fortnitemares 2020
+seasonal | 14.40 | how to play midas revenge
+ltm | 14.60 | where is team rumble
+ltm | 12.41 | can i play the floor is lava
+ltm | 10.40 | how 2 get arsenal ltm
+ltm | 5.10 | i want playground back
+ltm | 15.20 | gun game mode
+arena | 14.60 | ranked mode
+arena | 10.40 | arena isnt there
+hype | 14.60 | how many points for champions league
+tournament | 14.60 | wheres the cash cups
+stw | 10.40 | is save the world in this
+stw/moreservers | 14.60 | do i need a other server for stw
+stwmission | 13.40 | stw mission stuck on loading
+getstw | 14.60 | stw says i need to buy it
+stwitems | 12.41 | how do i get legendary heroes in stw
+ventures | 13.30 | blasted badlands whats that
+llamas | 10.40 | give me upgrade llamas
+creative | 14.60 | how to get into creative
+creative | 6.02 | is there creative on season 6
+islandcode | 14.60 | can i type map codes in
+islandsave | 12.00 | my creative map resets every time
+islandslots | 9.40 | i cant make any more islands
+publishisland | 10.40 | cant publish my map
+islands | 14.60 | send my creative map to a friend
+creativebug | 12.10 | copy paste in creative crashes
+zonewars | 14.60 | wheres bio zone wars
+vbucks | 14.60 | im broke how do i get vbux
+vbucks | 14.60 | can kills give vbucks
+vbucks | 14.60 | how much vbucks do u get for a win
+buyvbucks | 11.00 | vbuck store page is blank
+packs | 14.60 | will it charge my credit card
+skins | 14.60 | how to have every skin in the game
+skins | 14.60 | i want galaxy skin
+skins/defaultskin | 12.41 | my locker is empty
+defaultskin | 5.41 | why does my skin turn into a default in season 5
+nobackbling | 14.60 | take off my backpack thing
+shop | 14.60 | the shop has the same stuff everyday
+shop | 14.60 | can i pick what skins r in the shop
+shoptime | 14.60 | when does the item shop refresh
+gifts | 14.60 | gift my friend a emote
+gifts | 14.60 | can i gift myself
+refunds | 14.60 | i bought the wrong skin can i give it back
+creatorcode | 14.60 | support a creator code how
+rewardcode | 14.60 | make a code that gives vbucks to people
+battlepass | 14.60 | skip to tier 100
+battlepass | 14.60 | how do i set my level to 100
+getpass | 12.41 | is the battlepass free
+morexp | 14.60 | leveling takes too long
+leftearly | 14.60 | i died and left why no xp
+leftearly | 14.60 | quit the match while alive and lost my xp
+xpcoins | 12.41 | where r the gold xp coins
+challenges | 11.31 | how can i get all weeks challenges at once
+challenges | 14.60 | week 5 quests are locked
+questbroken | 11.31 | fishing challenge not counting
+dailies | 12.41 | my dailies dont change
+latejoin | 14.60 | can my friend hop in after we already loaded in
+region | 14.60 | my ping is bad can i pick europe
+customkey | 14.60 | how to do a private match with a code
+ban | 14.60 | a kid is hacking on my server how do i get rid of him
+admins | 14.60 | can my mate change settings on my server too
+cheats | 12.41 | how do i use commands
+consolekey | 14.60 | console wont open on german keyboard
+cheat.god | 14.60 | i dont wanna take damage
+cheat.fly | 14.60 | can u fly in this
+cheat.giveweapon | 12.41 | how do i spawn a gold scar
+cheat.infiniteammo | 12.41 | ammo that never runs out
+cheat.teleport/cheat.teleporttomapmarker | 14.60 | teleport somewhere
+cheat.safezoneradius/cheat.safezonelocationtoplayer | 14.60 | can i make the zone tiny
+news_lobby | 14.60 | write a message ppl see when they log in
+backup | 14.60 | can i save my accounts somewhere safe
+newpc | 14.60 | im getting a new pc how do i keep everything
+moveprofile | 14.60 | move my account to my friends server
+name | 14.60 | i wanna be called something else
+password | 14.60 | forgot my password
+secondclient | 14.60 | two accounts on one computer
+logs | 14.60 | where r the log files
+whichlog/logs | 14.60 | what file do i send when it crashes
+reportbug | 14.60 | who do i tell about a glitch
+update | 14.60 | launcher cant find latest release
+update | 14.60 | hw do i update the launcher
+closelauncher | 14.60 | does the launcher have to stay open
+slow | 14.60 | my pc lags when the server is on
+requirements | 14.60 | will it run with 8gb ram
+diskspace | 14.60 | how big is this
+mac | 14.60 | linux support?
+music | 14.60 | stop the music pls
+ownmp3 | 14.60 | can i put my own tunes in the launcher
+looks | 14.60 | dark mode
+hidecorey | 14.60 | how do i get rid of the letter c guy
+rpc | 14.60 | discord shows what im playing how do i stop that
+gamesettings | 14.60 | my binds reset when i change season
+editrelease | 14.60 | edit on relese
+replays | 14.60 | can i watch my old games
+loot | 14.60 | why is there no pump shotgun
+loot | 10.31 | no batman grapple in the loot
+trailer | 13.00 | the season video wont show
+ch2intro | 11.00 | the intro with the boat ride and stuff
+eacsplash | 14.60 | why does it show easy anti cheat
+epic | 14.60 | can i get banned for this
+privacy | 14.60 | do you steal my data
+free | 14.60 | do i need to pay for this
+askemail | 14.60 | why does fortnite want a email
+bots+warmup | 12.41 | how do i add bots and how do i make the warmup shorter
+voicechat+arena | 12.41 | does voice chat work and how do i play arena
+skins+vbucks | 14.60 | how do i get all skins? and free vbucks
+crash+logs | 14.60 | my game crashes. where are the logs
+friend+samebuild | 14.60 | how do i play with my friend and does he need the same build
+voicechat | 14.60 | does voice chat work on 12.41? >> and on 14.60?
+versions | 14.60 | is 14.60 supported >> what about 15.20
+versions/newbuilds | 14.60 | does 15.10 work >> and 15.21?
+season7 | 14.60 | whats in season 8 >> and season 7?
+bots/ch1bots | 14.60 | how do i turn on bots >> and on 7.30?
+partyroyaleserver | 14.60 | does the combine work on 14.50 >> and 14.60
+creative | 14.60 | does creative work >> what about on 6.02
+? | 14.60 | how do i build a pc
+? | 14.60 | can you hack my friends account
+? | 14.60 | who is the best streamer
+? | 14.60 | how do i bake bread
+? | 14.60 | whats the wifi password
+? | 14.60 | does minecraft have bots
+? | 14.60 | how do i get a girlfriend
+? | 14.60 | roblox robux free
+? | 14.60 | is gta 6 out
+? | 14.60 | how do i change my car tires
+? | 14.60 | what time does the bank close
+? | 14.60 | why is the sky blue
+? | 14.60 | turn on the lights in my room
+? | 14.60 | how do i start a business
+? | 14.60 | set an alarm for 8
+? | 14.60 | how do i install windows 11
+? | 14.60 | can you order food
+? | 14.60 | whats 20 times 45
+?/loot | 14.60 | does the gas can explode in 14.60
+?/reportbug | 12.30 | compass is a white bar
+?/creativebug | 12.10 | post process camera filter
+? | 14.60 | valorant ranks
+? | 14.60 | my printer is not working
+? | 14.60 | how do i delete my instagram
