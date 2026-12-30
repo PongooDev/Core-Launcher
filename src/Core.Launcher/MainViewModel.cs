@@ -35,7 +35,7 @@ public sealed partial class MainViewModel : ObservableObject
 {
     public const string GitHubUrl = "https://github.com/PongooDev/Core-Launcher";
     public const string IssuesUrl = "https://github.com/PongooDev/Core-Launcher/issues/new/choose";
-    public const string DiscordUrl = "https://discord.gg/coreuni";
+    public const string DiscordUrl = CoreLinks.Discord;
 
     private const int ActivityLines = 6;
     private const int MaxToasts = 4;
@@ -334,10 +334,16 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool ClientRunning { get; set; }
 
     /// <summary>Home's big button starts the game: hidden while there is something to fix first.</summary>
-    public bool PlayVisible => !ClientRunning && !HasStatusAction;
+    public bool PlayVisible => !ClientRunning && (Busy || !HasStatusAction || CanPlayAnyway);
 
     /// <summary>Home's big button runs the status's fix instead (choose the build folder, install Core-Backend).</summary>
-    public bool FixVisible => !ClientRunning && HasStatusAction;
+    public bool FixVisible => !ClientRunning && !Busy && HasStatusAction && !CanPlayAnyway;
+
+    /// <summary>The status offers something, but the game can start without it (buying V-Bucks, say): Play stays, with a small button by the status.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayVisible))]
+    [NotifyPropertyChangedFor(nameof(FixVisible))]
+    public partial bool CanPlayAnyway { get; set; }
 
     [ObservableProperty]
     public partial bool AnyClientRunning { get; set; }
@@ -347,7 +353,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayLabel))]
+    [NotifyPropertyChangedFor(nameof(PlayVisible))]
+    [NotifyPropertyChangedFor(nameof(FixVisible))]
     public partial bool Busy { get; set; }
+
+    /// <summary>What Play waits for ("Starting the backend"); empty when it waits for nothing.</summary>
+    [ObservableProperty]
+    public partial string PlayStep { get; set; } = "";
 
     public string PlayLabel => Busy ? "Starting…" : ClientRunning ? "Close game" : "Play";
 
@@ -532,6 +544,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void Refresh()
     {
+        PlayStep = _host.PlayStep ?? "";
         _syncing = true;
         try
         {
@@ -1048,6 +1061,7 @@ public sealed partial class MainViewModel : ObservableObject
         Status = text;
         StatusBrush = Brush(brush);
         StatusActionText = actionText;
+        CanPlayAnyway = action is not null && brush == "GoodBrush";
         HasStatusAction = action is not null;
         _statusAction = action;
     }

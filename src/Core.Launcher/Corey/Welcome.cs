@@ -207,12 +207,12 @@ public sealed class Welcome
 
     private Rect? Find(string name) => Spots(_root!).Where(element => Spot.GetTour(element) == name).Select(Bounds).FirstOrDefault(bounds => bounds is not null);
 
-    /// <summary>His free place on Home.</summary>
+    /// <summary>His free place on Home; while the bar has none, the big button.</summary>
     private Rect? Home()
     {
         if (Spots(_root!).FirstOrDefault(element => Spot.GetName(element) == "home.bar") is not { } bar || Bounds(bar) is not { } bounds)
         {
-            return null;
+            return Find("play");
         }
 
         var room = Spot.GetRoom(bar);

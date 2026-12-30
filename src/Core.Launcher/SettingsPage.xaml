@@ -454,58 +454,7 @@
             </TabItem>
 
             <TabItem Header="About">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource Section}">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <Image Source="{StaticResource LogoImage}" Width="48" Height="48" RenderOptions.BitmapScalingMode="HighQuality" />
-                                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="Core Launcher" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,14,0,0"
-                                           Text="Core is an independent community project. It is not affiliated with, endorsed by, or supported by Epic Games. Licensed under the GNU General Public License v3.0." />
-                                <WrapPanel Margin="0,16,0,0">
-                                    <Button Margin="0,0,8,8" Command="{Binding DataContext.CheckForUpdatesCommand, RelativeSource={RelativeSource AncestorType=Window}}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE895;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Check for updates" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="0,0,8,8" Command="{Binding OpenDataFolderCommand}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Open data folder" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="0,0,8,8" Command="{Binding DataContext.CopyDiagnosticsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            ToolTip="Copy the launcher version, OS, build, backend and server state, and the log folder, to paste into a bug report">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Copy diagnostics" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="0,0,8,8" Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            CommandParameter="{x:Static local:MainViewModel.IssuesUrl}"
-                                            ToolTip="Open a new GitHub issue for a bug; Copy diagnostics above gives it the state to start from">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                                            <TextBlock Text="Report a bug" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="0,0,8,8" Content="GitHub"
-                                            Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.GitHubUrl}" />
-                                    <Button Margin="0,0,8,8" Content="Discord"
-                                            Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.DiscordUrl}" />
-                                </WrapPanel>
-                                <TextBlock Text="{Binding DataFolder, StringFormat=Data folder: {0}}" Style="{StaticResource Hint}" />
-                                <TextBlock Text="{Binding Runtime}" Style="{StaticResource Hint}" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                <local:AboutPanel />
             </TabItem>
         </TabControl>
     </DockPanel>

@@ -29,9 +29,16 @@ public sealed class LauncherHost : IAsyncDisposable
     private static readonly TimeSpan BackendReadyTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// How long GitHub gets at the start when everything is installed: Play, the backend and the servers wait for its answer.
+    /// It is asked again in the background, with the usual patience.
+    /// </summary>
+    internal TimeSpan StartPatience { get; init; } = TimeSpan.FromSeconds(8);
+
     private readonly SettingsStore _store;
     private readonly JobObject _job = new();
     private readonly HttpClient _http;
+    private readonly GitHubClient _github;
     private readonly BackendSessions _sessions = new(BackendSessions.CreateHttpClient(), TimeProvider.System);
     private readonly HttpClient _remoteCheck = RemoteBackendCheck.CreateHttpClient();
     private readonly BackendRegion _region = new(RemoteBackendCheck.CreateHttpClient(), TimeProvider.System);
@@ -50,6 +57,7 @@ public sealed class LauncherHost : IAsyncDisposable
     private readonly CancellationTokenSource _shutdown = new();
     private Task _updates = Task.CompletedTask;
     private bool _started;
+    private bool _cleaned;
     private string? _installProblem;
 
     /// <summary>For the own backend's remote admin panel (<see cref="BackendRemoteAdmin"/>).</summary>
@@ -80,7 +88,7 @@ public sealed class LauncherHost : IAsyncDisposable
             Settings = new LauncherSettings();
         }
 
-        var github = new GitHubClient(_http);
+        var github = _github = new GitHubClient(_http);
         Dlls = new DllStore(paths, github, Log.Write);
         Node = new NodeRuntime(paths, _http, Log.Write);
         BackendPackage = new BackendPackage(paths, github, Node, Log.Write, () => Backend is { Running: true, Target: { Start: true } target } ? target.Folder : null,
@@ -96,7 +104,15 @@ public sealed class LauncherHost : IAsyncDisposable
         Servers = new ServerPool(_starter, Log, TimeProvider.System);
         RichPresence = new RichPresence(this, new DiscordPresence(DiscordPresence.ApplicationId, Log.Write), BackendPresence.CreateHttpClient());
 
-        Backend.Changed += OnChanged;
+        Backend.Changed += OnBackendChanged;
+        _region.Changed += Servers.Wake;
+        _sessions.Read += () =>
+        {
+            if (Servers.Slots.Any(slot => slot.State is ServerState.Waiting or ServerState.Registering))
+            {
+                Servers.Wake();
+            }
+        };
         Servers.Changed += OnChanged;
         Servers.Ticked += SwitchIdleServer;
         ServerAssets.Checked += Servers.Tick;
@@ -189,6 +205,9 @@ public sealed class LauncherHost : IAsyncDisposable
     /// </summary>
     public SessionPlayers? ServerPlayers(ServerSlotView slot) => slot.State == ServerState.Ready ? _starter.Players(slot.Instance, slot.Ports) : null;
 
+    /// <summary>The sessions the backend lists right now, read once (<see cref="Discord.RichPresence"/>).</summary>
+    internal Task<IReadOnlyList<ListedSession>?> ListSessionsAsync(BackendEndpoint backend, CancellationToken cancellation) => _sessions.ListAsync(backend, cancellation);
+
     /// <summary>
     /// Why a friend's backend won't take this PC's servers, when it has said so: its Trusted Hosting IPs don't have this
     /// PC's IP (it answers 403). Null otherwise, and always on this PC's own backend.
@@ -264,9 +283,6 @@ public sealed class LauncherHost : IAsyncDisposable
     public void Start()
     {
         Log.Write($"Core Launcher {Updater.Current.ToString(3)}, data in {Paths.Root}");
-        LauncherUpdater.CleanUp(Updater.Executable);
-        Dlls.CleanUp();
-        UserPaks.TakeAwayLeftovers();
         _started = true;
         Apply(Settings, previous: null);
         Servers.StartTimer();
@@ -280,11 +296,31 @@ public sealed class LauncherHost : IAsyncDisposable
         {
             if (_updates.IsCompleted)
             {
+                var first = !_cleaned;
+                _cleaned = true;
                 _updates = Task.Run(async () =>
                 {
+                    // The servers and Play wait for this task, so nothing uses what is cleaned up.
+                    if (first)
+                    {
+                        CleanUp();
+                    }
+
+                    var started = false;
+                    void BackendDone()
+                    {
+                        if (!_shutdown.IsCancellationRequested && (startBackend || BackendInstalledSinceItFailed))
+                        {
+                            started = true;
+                            StartBackend();
+                        }
+                    }
+
                     try
                     {
-                        await UpdateComponentsAsync(null, checkLauncher: true, _shutdown.Token);
+                        // At the start only: a player who asks for a check gets an answer to it.
+                        var patience = startBackend && EverythingInstalled ? StartPatience : (TimeSpan?)null;
+                        await UpdateComponentsAsync(null, checkLauncher: true, _shutdown.Token, patience, BackendDone);
                     }
                     catch (OperationCanceledException)
                     {
@@ -300,15 +336,98 @@ public sealed class LauncherHost : IAsyncDisposable
                         return;
                     }
 
-                    if (startBackend || BackendInstalledSinceItFailed)
+                    if (!started)
                     {
-                        StartBackend();
+                        BackendDone();
                     }
 
-                    OnChanged();
+                    if (_github.Unanswered && startBackend)
+                    {
+                        Log.Write("GitHub didn't answer yet: starting with what is installed, and looking for updates in the background");
+                        _ = CheckLaterAsync();
+                    }
+                    else
+                    {
+                        _ = FetchLauncherUpdateAsync();
+                    }
                 });
+                _updates.ContinueWith(_ =>
+                {
+                    OnChanged();
+                    Servers.Wake();
+                }, TaskScheduler.Default);
                 OnChanged();
             }
+        }
+    }
+
+    /// <summary>What the last run left behind. Reads and deletes files, so not on the window's thread.</summary>
+    private void CleanUp()
+    {
+        try
+        {
+            LauncherUpdater.CleanUp(Updater.Executable);
+            Dlls.CleanUp();
+            UserPaks.TakeAwayLeftovers();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Log.Write($"Couldn't clean up after the last run: {exception.Message}");
+        }
+    }
+
+    private bool EverythingInstalled
+    {
+        get
+        {
+            var settings = Settings;
+            return (settings.Dlls.Source == DllSource.Local || Dlls.HasDownloaded)
+                && (!ManagesBackend(settings.Backend) || (Node.Executable is not null && BackendPackage.Installed is not null));
+        }
+    }
+
+    private async Task CheckLaterAsync()
+    {
+        try
+        {
+            await UpdateComponentsAsync(null, checkLauncher: true, _shutdown.Token);
+        }
+        catch (Exception exception)
+        {
+            if (!_shutdown.IsCancellationRequested)
+            {
+                Log.Write($"Checking for updates failed: {exception}");
+            }
+
+            return;
+        }
+
+        OnChanged();
+        await FetchLauncherUpdateAsync();
+    }
+
+    /// <summary>
+    /// Downloads the launcher's update ahead, so that Update only swaps the exe and restarts. Not while a game runs: the
+    /// match needs the connection more. Installing stays the player's choice.
+    /// </summary>
+    private async Task FetchLauncherUpdateAsync()
+    {
+        if (Updater is not { Available: { } release, Executable: not null } || GamesRunning)
+        {
+            return;
+        }
+
+        try
+        {
+            await Updater.PrepareAsync(release, null, _shutdown.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // The launcher is closing, or the player pressed Update and that goes on with the download.
+        }
+        catch (Exception exception)
+        {
+            Log.Write($"Couldn't download Core Launcher {release.Tag} ahead: {exception.Message}. Update tries again");
         }
     }
 
@@ -321,9 +440,11 @@ public sealed class LauncherHost : IAsyncDisposable
 
     /// <summary>
     /// Installs or updates what the settings need: the Node.js runtime and Core-Backend when the launcher manages the
-    /// backend, and the release DLLs. Returns false when the managed backend couldn't be installed.
+    /// backend, and the release DLLs, all side by side. Returns false when the managed backend couldn't be installed.
     /// </summary>
-    public async Task<bool> UpdateComponentsAsync(IProgress<ComponentProgress>? progress, bool checkLauncher, CancellationToken cancellation)
+    /// <param name="patience">How long GitHub gets to say what is newest, when shorter than usual.</param>
+    /// <param name="backendDone">Called once the backend's part is over, which may be before the DLLs' is.</param>
+    public async Task<bool> UpdateComponentsAsync(IProgress<ComponentProgress>? progress, bool checkLauncher, CancellationToken cancellation, TimeSpan? patience = null, Action? backendDone = null)
     {
         // Closing the launcher ends it whoever asked for it: setup's install had no way to be stopped, and its npm ran on.
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellation, _shutdown.Token);
@@ -332,53 +453,70 @@ public sealed class LauncherHost : IAsyncDisposable
         try
         {
             var settings = Settings;
-            if (checkLauncher)
-            {
-                try
-                {
-                    await Updater.CheckAsync(cancellation);
-                }
-                catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
-                {
-                    Log.Write($"Couldn't check for a launcher update: {exception.Message}");
-                }
-            }
-
+            _github.Patience = patience;
+            _github.Unanswered = false;
             Dlls.Configure(settings.Dlls);
-            await Dlls.RefreshAsync(Report(progress, DllComponent), cancellation);
-
-            if (!ManagesBackend(settings.Backend))
+            var launcher = checkLauncher ? CheckLauncherAsync(cancellation) : Task.CompletedTask;
+            var dlls = Dlls.RefreshAsync(Report(progress, DllComponent), cancellation);
+            async Task<bool> UpdateBackend()
             {
-                return true;
+                var ready = await UpdateBackendAsync(settings, progress, cancellation);
+                backendDone?.Invoke();
+                return ready;
             }
 
-            try
-            {
-                await Node.EnsureAsync(Report(progress, RuntimeComponent), cancellation);
-                progress?.Report(new ComponentProgress(RuntimeComponent, $"Node.js {Node.Version}"));
-                var updated = await BackendPackage.UpdateAsync(settings.Backend.Repository, Report(progress, BackendComponent), cancellation, Backend.NeedsRepair);
-                _installProblem = null;
-                progress?.Report(new ComponentProgress(BackendComponent, $"Core-Backend {BackendPackage.Installed?.Id}"));
-                if (updated is not null && Backend.ProcessId is not null)
-                {
-                    BackendUpdateReady = updated.Id;
-                    Log.Write($"Core-Backend {updated.Id} is installed; restart the backend to use it");
-                }
-
-                return true;
-            }
-            catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or InvalidOperationException or IOException or UnauthorizedAccessException or TaskCanceledException or JsonException or System.ComponentModel.Win32Exception)
-            {
-                _installProblem = Explain.Why(exception);
-                Log.Write($"Couldn't install Core-Backend: {exception.Message}");
-                var component = Node.Executable is null ? RuntimeComponent : BackendComponent;
-                progress?.Report(new ComponentProgress(component, _installProblem, Failed: true));
-                return BackendPackage.Installed is not null;
-            }
+            // Waits for all of them even when one fails: none may still be writing once the next check starts.
+            var backend = UpdateBackend();
+            await Task.WhenAll(launcher, dlls, backend);
+            return await backend;
         }
         finally
         {
             _updating.Release();
+        }
+    }
+
+    private async Task CheckLauncherAsync(CancellationToken cancellation)
+    {
+        try
+        {
+            await Updater.CheckAsync(cancellation);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            Log.Write($"Couldn't check for a launcher update: {exception.Message}");
+        }
+    }
+
+    private async Task<bool> UpdateBackendAsync(LauncherSettings settings, IProgress<ComponentProgress>? progress, CancellationToken cancellation)
+    {
+        if (!ManagesBackend(settings.Backend))
+        {
+            return true;
+        }
+
+        try
+        {
+            await Node.EnsureAsync(Report(progress, RuntimeComponent), cancellation);
+            progress?.Report(new ComponentProgress(RuntimeComponent, $"Node.js {Node.Version}"));
+            var updated = await BackendPackage.UpdateAsync(settings.Backend.Repository, Report(progress, BackendComponent), cancellation, Backend.NeedsRepair);
+            _installProblem = null;
+            progress?.Report(new ComponentProgress(BackendComponent, $"Core-Backend {BackendPackage.Installed?.Id}"));
+            if (updated is not null && Backend.ProcessId is not null)
+            {
+                BackendUpdateReady = updated.Id;
+                Log.Write($"Core-Backend {updated.Id} is installed; restart the backend to use it");
+            }
+
+            return true;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or InvalidOperationException or IOException or UnauthorizedAccessException or TaskCanceledException or JsonException or System.ComponentModel.Win32Exception)
+        {
+            _installProblem = Explain.Why(exception);
+            Log.Write($"Couldn't install Core-Backend: {exception.Message}");
+            var component = Node.Executable is null ? RuntimeComponent : BackendComponent;
+            progress?.Report(new ComponentProgress(component, _installProblem, Failed: true));
+            return BackendPackage.Installed is not null;
         }
     }
 
@@ -639,6 +777,30 @@ public sealed class LauncherHost : IAsyncDisposable
     /// </summary>
     public async Task PlayAsync(string? login = null, string? password = null)
     {
+        try
+        {
+            await StartClientAsync(login, password);
+        }
+        finally
+        {
+            SetPlayStep(null);
+        }
+    }
+
+    /// <summary>What Play is waiting for right now, for the window ("Checking for updates"); null while nobody pressed it.</summary>
+    public string? PlayStep { get; private set; }
+
+    private void SetPlayStep(string? step)
+    {
+        if (PlayStep != step)
+        {
+            PlayStep = step;
+            OnChanged();
+        }
+    }
+
+    private async Task StartClientAsync(string? login, string? password)
+    {
         var settings = Settings;
         login = (login ?? settings.PlayerName).Trim();
         password = (password ?? (string.Equals(login, settings.PlayerName, StringComparison.OrdinalIgnoreCase) ? settings.Password : null))?.Trim();
@@ -666,10 +828,20 @@ public sealed class LauncherHost : IAsyncDisposable
             throw new InvalidOperationException(KnownBuilds.NotSupported(build, settings.AllowUnsupportedBuilds));
         }
 
-        await _updates;
+        if (CheckingForUpdates)
+        {
+            SetPlayStep("Checking for updates");
+            await _updates;
+        }
+
         if (!Backend.Running)
         {
             StartBackend();
+        }
+
+        if (Backend.State != BackendState.Ready)
+        {
+            SetPlayStep(settings.Backend.UseRemote ? "Connecting to the backend" : "Starting the backend");
         }
 
         if (!await Backend.WaitReadyAsync(BackendReadyTimeout) || Backend.Endpoint is not { } backend)
@@ -679,6 +851,7 @@ public sealed class LauncherHost : IAsyncDisposable
                 : $"Core-Backend isn't ready: {Backend.Error ?? "it is still starting. Wait until it is running, then press Play again"}");
         }
 
+        SetPlayStep("Signing in");
         var requirements = await BackendAuthClient.GetAuthRequirementsAsync(_remoteCheck, backend, login);
         var passwordRequired = requirements?.PasswordRequired ?? false;
 
@@ -749,14 +922,15 @@ public sealed class LauncherHost : IAsyncDisposable
         {
             output.Write($"(launcher) {older}");
         }
-        WritePurchaseFlow(build, backend);
 
+        SetPlayStep("Starting the game");
         // Decryption (when on, for Arxan builds) runs inside Start and its first run takes a few seconds, so launch off the UI
         // thread; the decryptor marshals its progress to the UI through the Changed event.
         var gameStart = new GameStart($"Client {login}", build, build.ClientDlls, LaunchArguments.Client(build, backend, login, effectivePassword, ClientOptions.Switches(settings, build)), false, output, false);
         IDisposable? userPaks = null;
         var session = new ClientSession(login, await Task.Run(() =>
         {
+            WritePurchaseFlow(build, backend);
             DeleteDamagedSaveTheWorld(build, output);
             userPaks = UserPaks.Place(build, line =>
             {
@@ -1124,6 +1298,15 @@ public sealed class LauncherHost : IAsyncDisposable
 
     private void OnChanged() => Changed?.Invoke();
 
+    private void OnBackendChanged()
+    {
+        OnChanged();
+        if (Backend.State == BackendState.Ready)
+        {
+            Servers.Wake();
+        }
+    }
+
     /// <summary>Whether the selected build has Creative (7.00 on, Core-Launcher #20): its Battle Royale servers host Creative parties too.</summary>
     public bool BuildHasCreative => Settings.FindSelectedBuild() is { } build && KnownBuilds.HasCreative(build.Changelist);
 
@@ -1249,8 +1432,16 @@ public sealed class LauncherHost : IAsyncDisposable
 
         public string? BootBeside(int booting) => BootRoom.Refusal(PcResources.Read(host.Clients.Count), booting);
 
-        public string? FailureHint(int instance) => BootRoom.LowMemory(PcResources.Read(host.Clients.Count))
-            ?? (host.ServerBuild(instance) is { } build ? BuildCheck.Problem(build) : null);
+        public string? FailureHint(int instance)
+        {
+            var build = host.ServerBuild(instance);
+            if (build is not null)
+            {
+                host.ServerAssets.Doubt(build.Path);
+            }
+
+            return BootRoom.LowMemory(PcResources.Read(host.Clients.Count)) ?? (build is null ? null : BuildCheck.Problem(build));
+        }
 
         public string? BuildFolder(int instance) => host.ServerBuild(instance)?.Path;
 

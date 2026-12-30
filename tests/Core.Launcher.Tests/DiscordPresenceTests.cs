@@ -2,9 +2,11 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Core.Launcher.Hosting;
 using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Builds;
 using Core.Launcher.Hosting.Discord;
+using Core.Launcher.Hosting.Servers;
 using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher.Tests;
@@ -14,7 +16,7 @@ public sealed class DiscordPresenceTests
 {
     private static readonly DateTimeOffset GameStarted = new(2026, 11, 16, 20, 0, 0, TimeSpan.Zero);
 
-    private static readonly DiscordActivity InLobby = PresenceText.Activity("MrPodge6", null, GameStarted, "6.30", PlayerActivity.Lobby);
+    private static readonly DiscordActivity InLobby = PresenceText.Activity(new PresenceFacts(PresenceStage.Lobby, "6.30", GameStarted));
 
     [Fact]
     public void AFrameIsTheOpcodeAndPayloadLengthLittleEndianThenTheUtf8Json()
@@ -71,11 +73,11 @@ public sealed class DiscordPresenceTests
         var arguments = root.GetProperty("args");
         Assert.Equal(4242, arguments.GetProperty("pid").GetInt32());
         var activity = arguments.GetProperty("activity");
-        Assert.Equal("Logged in as MrPodge6", activity.GetProperty("details").GetString());
-        Assert.Equal("In Lobby", activity.GetProperty("state").GetString());
+        Assert.Equal("Fortnite 6.30, Season 6", activity.GetProperty("details").GetString());
+        Assert.Equal("In the lobby", activity.GetProperty("state").GetString());
         Assert.Equal(GameStarted.ToUnixTimeMilliseconds(), activity.GetProperty("timestamps").GetProperty("start").GetInt64());
         Assert.Equal("core_logo", activity.GetProperty("assets").GetProperty("large_image").GetString());
-        Assert.Equal("Fortnite 6.30", activity.GetProperty("assets").GetProperty("large_text").GetString());
+        Assert.Equal("Core", activity.GetProperty("assets").GetProperty("large_text").GetString());
         Assert.False(activity.GetProperty("instance").GetBoolean());
     }
 
@@ -91,9 +93,9 @@ public sealed class DiscordPresenceTests
     }
 
     [Fact]
-    public void SignedOutAndNoGameLeaveOutTheDetailsAndTheTimer()
+    public void NoBuildAndNoGameLeaveOutTheDetailsAndTheTimer()
     {
-        using var json = JsonDocument.Parse(DiscordIpc.SetActivity(1, PresenceText.Activity("", null, null, null, PlayerActivity.Unknown), "n"));
+        using var json = JsonDocument.Parse(DiscordIpc.SetActivity(1, PresenceText.Activity(new PresenceFacts(PresenceStage.Launcher)), "n"));
         var activity = json.RootElement.GetProperty("args").GetProperty("activity");
 
         Assert.False(activity.TryGetProperty("details", out _));
@@ -129,25 +131,191 @@ public sealed class DiscordPresenceTests
     }
 
     [Fact]
-    public void TheDetailsNameWhoIsLoggedInButNeverAnEmail()
+    public void TheLinesSayTheBuildTheSeasonAndWhatIsGoingOn()
     {
-        Assert.Equal("Logged in as MrPodge6", PresenceText.Details(" MrPodge6 ", null));
-        Assert.Equal("Logged in as MrPodge6", PresenceText.Details("mrpodge6", "MrPodge6"));
-        Assert.Null(PresenceText.Details("podge@example.com", null));
-        Assert.Equal("Logged in as MrPodge6", PresenceText.Details("podge@example.com", "MrPodge6"));
-        Assert.Null(PresenceText.Details("", null));
-        Assert.Null(PresenceText.Details("  ", " "));
+        static (string?, string) Lines(PresenceFacts facts) => PresenceText.Activity(facts) is var activity ? (activity.Details, activity.State) : default;
+
+        Assert.Equal(("In the launcher", "Fortnite 14.60, Chapter 2 Season 4"), Lines(new(PresenceStage.Launcher, "14.60")));
+        Assert.Equal(("In the launcher", "Hosting 2 servers, 14 players"), Lines(new(PresenceStage.Launcher, "14.60", Servers: 2, Players: 14)));
+        Assert.Equal(("Fortnite 14.60, Chapter 2 Season 4", "Starting the game"), Lines(new(PresenceStage.Starting, "14.60", GameStarted)));
+        Assert.Equal(("Fortnite 6.30, Season 6", "In the lobby"), Lines(new(PresenceStage.Lobby, "6.30", GameStarted)));
+        Assert.Equal(("Fortnite 6.30, Season 6", "In a match, Battle Royale"), Lines(new(PresenceStage.Match, "6.30", GameStarted, MatchMode.BattleRoyale)));
+        Assert.Equal(("Fortnite 6.30", "In a match, Save the World"), Lines(new(PresenceStage.Match, "6.30", GameStarted, MatchMode.SaveTheWorld)));
+        Assert.Equal(("Fortnite", "In the game"), Lines(new(PresenceStage.Playing, null, GameStarted)));
+        Assert.Equal("Hosting 1 server, 1 player", PresenceText.Activity(new(PresenceStage.Lobby, "6.30", GameStarted, Servers: 1, Players: 1)).LargeText);
+        Assert.Equal("Hosting 1 server", PresenceText.Hosting(1, null));
+        Assert.Null(PresenceText.Hosting(0, 5));
     }
 
     [Fact]
-    public void TheStateFollowsTheGameAndWhatTheBackendSays()
+    public void TheStageIsStartingOnlyUntilTheGameLoggedIn()
     {
-        Assert.Equal("In the launcher", PresenceText.State(false, "6.30", PlayerActivity.Match));
-        Assert.Equal("Playing Fortnite 6.30", PresenceText.State(true, "6.30", PlayerActivity.Unknown));
-        Assert.Equal("Playing Fortnite 6.30", PresenceText.State(true, "6.30", PlayerActivity.Offline));
-        Assert.Equal("Playing Fortnite", PresenceText.State(true, null, PlayerActivity.Unknown));
-        Assert.Equal("In Lobby", PresenceText.State(true, "6.30", PlayerActivity.Lobby));
-        Assert.Equal("In a match", PresenceText.State(true, "1.1", PlayerActivity.Match));
+        Assert.Equal(PresenceStage.Starting, PresenceText.Stage(PlayerActivity.Unknown, backendCanSay: true, wasOnline: false));
+        Assert.Equal(PresenceStage.Starting, PresenceText.Stage(PlayerActivity.Offline, true, false));
+        Assert.Equal(PresenceStage.Lobby, PresenceText.Stage(PlayerActivity.Lobby, true, true));
+        Assert.Equal(PresenceStage.Match, PresenceText.Stage(PlayerActivity.Match, true, true));
+        Assert.Equal(PresenceStage.Playing, PresenceText.Stage(PlayerActivity.Offline, true, true));
+        Assert.Equal(PresenceStage.Playing, PresenceText.Stage(PlayerActivity.Unknown, false, false));
+    }
+
+    [Theory]
+    [InlineData("1.1", null)]
+    [InlineData("1.7.2", null)]
+    [InlineData("1.8", "Season 1")]
+    [InlineData("1.10", "Season 1")]
+    [InlineData("1.11", "Season 2")]
+    [InlineData("2.5", "Season 2")]
+    [InlineData("3.0", "Season 3")]
+    [InlineData("10.40", "Season X")]
+    [InlineData("11.00", "Chapter 2 Season 1")]
+    [InlineData("15.20", "Chapter 2 Season 5")]
+    [InlineData("19.10", "Chapter 3 Season 1")]
+    [InlineData("Cert", null)]
+    public void TheSeasonComesFromTheVersion(string version, string? season) => Assert.Equal(season, PresenceText.Season(version));
+
+    [Theory]
+    [InlineData("203.0.113.7")]
+    [InlineData("14.60.1.2")]
+    [InlineData("MrPodge6")]
+    [InlineData("14.60 podge@example.com")]
+    public void AVersionThatIsntPlainNumbersIsLeftOut(string version)
+    {
+        var activity = PresenceText.Activity(new PresenceFacts(PresenceStage.Lobby, version, GameStarted));
+        Assert.Equal("Fortnite", activity.Details);
+        Assert.DoesNotContain(version, DiscordIpc.SetActivity(1, activity, "n"));
+    }
+
+    [Fact]
+    public async Task TheStatusNeverHoldsTheNameTheAddressOrTheServersNames()
+    {
+        using var folder = new TempFolder();
+        await using var host = new LauncherHost(new LauncherPaths(folder.Combine("Launcher")));
+        var settings = SettingsStore.Clone(host.Settings);
+        settings.PlayerName = "SecretPlayer";
+        settings.Password = "SecretPassword1";
+        settings.Backend.UseRemote = true;
+        settings.Backend.Remote.Name = "SecretFriend";
+        settings.Backend.Remote.Address = "203.0.113.7:5595";
+        settings.Builds = [new BuildSettings { Name = "SecretBuildName", Path = folder.Path, Changelist = KnownBuilds.Fortnite630 }];
+        settings.SelectedBuild = "SecretBuildName";
+        host.SaveSettings(settings);
+
+        var discord = new FakeDiscord();
+        var presence = discord.Presence();
+        await using (var rich = new RichPresence(host, presence, new HttpClient()))
+        {
+            rich.Start();
+            await discord.SentAsync(1);
+            await presence.Idle;
+        }
+
+        var sent = Assert.Single(discord.Connections).Sent;
+        Assert.Equal("Fortnite 6.30, Season 6", Activity(sent[0])!.Value.GetProperty("state").GetString());
+        Assert.Null(Activity(sent[^1]));
+        Assert.All(sent, json =>
+        {
+            Assert.DoesNotContain("Secret", json);
+            Assert.DoesNotContain("203.0.113", json);
+            Assert.DoesNotContain(Environment.UserName, json, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Environment.MachineName, json, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
+    public void OnlyUploadedPicturesAreSent()
+    {
+        var facts = new PresenceFacts(PresenceStage.Match, "6.30", GameStarted);
+        Assert.Equal((DiscordArt.Logo, null), (PresenceText.Activity(facts, new HashSet<string>()).LargeImage, PresenceText.Activity(facts, new HashSet<string>()).SmallImage));
+        Assert.Equal("state_corey", PresenceText.Activity(facts, new HashSet<string> { "state_corey" }).SmallImage);
+        var withArt = PresenceText.Activity(facts, new HashSet<string> { "state_corey", "state_match" });
+        Assert.Equal("state_match", withArt.SmallImage);
+
+        using var json = JsonDocument.Parse(DiscordIpc.SetActivity(1, withArt, "n"));
+        var assets = json.RootElement.GetProperty("args").GetProperty("activity").GetProperty("assets");
+        Assert.Equal("core_logo", assets.GetProperty("large_image").GetString());
+        Assert.Equal("state_match", assets.GetProperty("small_image").GetString());
+        Assert.Equal("In a match", assets.GetProperty("small_text").GetString());
+    }
+
+    [Fact]
+    public void TheModeIsNamedOnlyWhenItIsCertain()
+    {
+        static ListedSession On(string mode, int players, string owner = "CoreServer1") => new(owner, mode, new SessionPlayers(players, 100));
+        static ServerAssignment? Nobodys(string login) => null;
+        static ServerAssignment? Party(string login) => login == "CoreServer3" ? new ServerAssignment("b", true, KnownBuilds.PartyRoyale) : null;
+
+        Assert.Equal("Battle Royale", MatchMode.Of([On("FORTATHENA", 3), On("FORTPVE", 0)], Nobodys, false));
+        Assert.Equal("Save the World", MatchMode.Of([On("FORTPVE", 1), On("FORTOUTPOST", 1)], Nobodys, false));
+        Assert.Null(MatchMode.Of([On("FORTATHENA", 3), On("FORTPVE", 1)], Nobodys, false));
+        Assert.Null(MatchMode.Of([On("FORTATHENA", 3)], Nobodys, creativeInside: true));
+        Assert.Equal("Party Royale", MatchMode.Of([On("FORTATHENA", 3, "CoreServer3")], Party, true));
+        Assert.Null(MatchMode.Of([On("SOMETHING", 3)], Nobodys, false));
+        Assert.Null(MatchMode.Of([], Nobodys, false));
+    }
+
+    [Fact]
+    public async Task OverDiscordsLimitTheLatestActivityGoesOutOnceThereIsRoom()
+    {
+        var discord = new FakeDiscord { Window = TimeSpan.FromMilliseconds(600) };
+        await using var presence = discord.Presence();
+        for (var count = 1; count <= DiscordPresence.MaxUpdates; ++count)
+        {
+            presence.Show(InLobby with { State = $"State {count}" });
+            await presence.Idle;
+        }
+
+        presence.Show(InLobby with { State = "Skipped" });
+        presence.Show(InLobby with { State = "Latest" });
+        Assert.Equal(DiscordPresence.MaxUpdates, discord.States.Count);
+        await presence.Idle;
+        Assert.Equal(["State 5", "Latest"], discord.States[^2..]);
+        Assert.Equal(DiscordPresence.MaxUpdates + 1, discord.States.Count);
+    }
+
+    [Fact]
+    public async Task TurningItOffDoesntWaitForDiscordsLimit()
+    {
+        var discord = new FakeDiscord { Window = TimeSpan.FromMinutes(10) };
+        await using var presence = discord.Presence();
+        for (var count = 1; count <= DiscordPresence.MaxUpdates; ++count)
+        {
+            presence.Show(InLobby with { State = $"State {count}" });
+            await presence.Idle;
+        }
+
+        presence.Show(InLobby with { State = "Waits" });
+        presence.Show(null);
+        await presence.Idle.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        var connection = Assert.Single(discord.Connections);
+        Assert.Null(Activity(connection.Sent[^1]));
+        Assert.True(connection.Disposed);
+    }
+
+    [Fact]
+    public async Task ReconnectShowsTheSameActivityOnceDiscordRunsAgain()
+    {
+        var discord = new FakeDiscord { Running = false };
+        await using var presence = discord.Presence();
+        presence.Reconnect();
+        presence.Show(InLobby);
+        await presence.Idle;
+        presence.Reconnect();
+        await presence.Idle;
+        Assert.Equal(2, discord.Opens);
+
+        discord.Running = true;
+        presence.Reconnect();
+        await presence.Idle;
+        presence.Reconnect();
+        await presence.Idle;
+        Assert.Equal(["In the lobby"], discord.States);
+
+        // Discord was restarted.
+        discord.Connections[0].Connected = false;
+        presence.Reconnect();
+        await presence.Idle;
+        Assert.Equal(["In the lobby", "In the lobby"], discord.States);
+        Assert.Equal(4, discord.Opens);
     }
 
     [Fact]
@@ -262,22 +430,22 @@ public sealed class DiscordPresenceTests
         presence.Show(InLobby with { });
         await presence.Idle;
         Assert.Equal(1, discord.Opens);
-        Assert.Equal(["In Lobby"], discord.States);
+        Assert.Equal(["In the lobby"], discord.States);
 
         presence.Show(InLobby with { State = PresenceText.InMatch });
         await presence.Idle;
         Assert.Equal(1, discord.Opens);
-        Assert.Equal(["In Lobby", "In a match"], discord.States);
+        Assert.Equal(["In the lobby", "In a match"], discord.States);
     }
 
     [Fact]
-    public async Task EveryActivityHasTheButton()
+    public async Task EveryActivityHasBothButtons()
     {
-        Assert.InRange(DiscordPresence.Button.Label.Length, 1, 32);
+        Assert.All(DiscordPresence.Buttons, button => Assert.InRange(button.Label.Length, 1, 32));
         var discord = new FakeDiscord();
         await using var presence = discord.Presence();
 
-        foreach (var state in new[] { PresenceText.InLauncher, "In Lobby", PresenceText.InMatch })
+        foreach (var state in new[] { PresenceText.InLauncher, "In the lobby", PresenceText.InMatch })
         {
             presence.Show(InLobby with { State = state });
             await presence.Idle;
@@ -287,9 +455,8 @@ public sealed class DiscordPresenceTests
         Assert.Equal(3, sent.Count);
         Assert.All(sent, json =>
         {
-            var button = Assert.Single(Activity(json)!.Value.GetProperty("buttons").EnumerateArray());
-            Assert.Equal("Join Core", button.GetProperty("label").GetString());
-            Assert.Equal("https://discord.gg/coreuni", button.GetProperty("url").GetString());
+            Assert.Equal([("Join the Discord", "https://discord.gg/coreuni"), ("Get Core", "https://github.com/PongooDev/Core-Launcher/releases/latest")],
+                Activity(json)!.Value.GetProperty("buttons").EnumerateArray().Select(button => (button.GetProperty("label").GetString()!, button.GetProperty("url").GetString()!)));
         });
     }
 
@@ -310,7 +477,7 @@ public sealed class DiscordPresenceTests
             await presence.Idle;
         }
 
-        Assert.Equal(["In Lobby", "In Lobby"], discord.States);
+        Assert.Equal(["In the lobby", "In the lobby"], discord.States);
         Assert.True(HasButton(connection.Sent[0]));
         Assert.False(HasButton(connection.Sent[1]));
 
@@ -367,7 +534,7 @@ public sealed class DiscordPresenceTests
 
         Assert.Equal(2, discord.Opens);
         Assert.True(discord.Connections[0].Disposed);
-        Assert.Equal(["In Lobby", "In a match"], discord.States);
+        Assert.Equal(["In the lobby", "In a match"], discord.States);
     }
 
     [Fact]
@@ -386,7 +553,7 @@ public sealed class DiscordPresenceTests
         presence.Show(InLobby with { State = PresenceText.InLauncher });
         await presence.Idle;
         Assert.Equal(2, discord.Opens);
-        Assert.Equal(["In Lobby", "In the launcher"], discord.States);
+        Assert.Equal(["In the lobby", "In the launcher"], discord.States);
     }
 
     [Fact]
@@ -451,7 +618,17 @@ public sealed class DiscordPresenceTests
         /// <summary>Refuses each activity with a button before its send returns.</summary>
         public bool RefuseDuringTheSend { get; init; }
 
+        public TimeSpan? Window { get; init; }
+
         public int Opens { get; private set; }
+
+        public async Task SentAsync(int count)
+        {
+            for (var tries = 0; tries < 200 && Connections.Sum(connection => connection.Sent.Count) < count; ++tries)
+            {
+                await Task.Delay(25);
+            }
+        }
 
         public List<FakeConnection> Connections { get; } = [];
 
@@ -469,7 +646,7 @@ public sealed class DiscordPresenceTests
             var connection = new FakeConnection { RefuseDuringTheSend = RefuseDuringTheSend };
             Connections.Add(connection);
             return Task.FromResult<IDiscordConnection?>(connection);
-        });
+        }, Window);
     }
 
     private sealed class FakeConnection : IDiscordConnection
