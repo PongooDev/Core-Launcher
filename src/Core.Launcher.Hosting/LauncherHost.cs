@@ -1326,6 +1326,18 @@ public sealed class LauncherHost : IAsyncDisposable
 
     public void StopClient(string login) => ClientFor(login)?.Game.Terminate();
 
+    /// <summary>Ends every game the launcher started and waits until they are gone.</summary>
+    public async Task StopClientsAsync()
+    {
+        var clients = Clients;
+        foreach (var client in clients)
+        {
+            client.Game.Terminate();
+        }
+
+        await Task.WhenAny(Task.WhenAll(clients.Select(client => client.Game.Finished)), Task.Delay(ShutdownTimeout));
+    }
+
     public async ValueTask DisposeAsync()
     {
         Log.Write("Shutting down");
@@ -1338,13 +1350,7 @@ public sealed class LauncherHost : IAsyncDisposable
         }
 
         await Servers.StopAllAsync(ShutdownTimeout);
-        var clients = Clients;
-        foreach (var client in clients)
-        {
-            client.Game.Terminate();
-        }
-
-        await Task.WhenAny(Task.WhenAll(clients.Select(client => client.Game.Finished)), Task.Delay(ShutdownTimeout));
+        await StopClientsAsync();
         lock (_gate)
         {
             _clients.RemoveAll(client => client.Game.Finished.IsCompleted);
@@ -1424,6 +1430,26 @@ public sealed class LauncherHost : IAsyncDisposable
 
     /// <summary>Whether <paramref name="slot"/>'s server hosts Battle Royale now (<see cref="ServerHosting"/>).</summary>
     public bool HostsBattleRoyale(ServerSlotView slot) => ServerHosting(slot)?.BattleRoyale ?? HostsBattleRoyale(slot.Instance);
+
+    /// <summary>
+    /// Restarts the servers that still run another build than their slot is planned for: after another build is picked,
+    /// a running server keeps its slot and its old build (<see cref="ServerSwitcher.Assign"/>) until it starts again.
+    /// </summary>
+    public void MoveServersToTheirBuild()
+    {
+        // Read outside the lock: the pool takes it while holding its own.
+        var slots = Servers.Slots;
+        IReadOnlyList<int> elsewhere;
+        lock (_gate)
+        {
+            elsewhere = _switcher.Elsewhere(slots);
+        }
+
+        foreach (var instance in elsewhere)
+        {
+            Servers.Restart(instance);
+        }
+    }
 
     /// <summary>The build server <paramref name="instance"/> hosts; null when the settings have no such build.</summary>
     public BuildSettings? ServerBuild(int instance) => ServerBuild(Settings, ServerAssignment(instance));

@@ -214,7 +214,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <ComboBox Style="{StaticResource BarChoice}" Tag="Build" ItemsSource="{Binding Builds}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedBuild}"
-                              IsEnabled="{Binding CanChangeBuild}" ToolTip="Close the game and turn hosting off to change the build" ToolTipService.ShowOnDisabled="True"
+                              IsEnabled="{Binding CanChangeBuild}" ToolTip="The build you play, and your servers host. It asks first if something runs." ToolTipService.ShowOnDisabled="True"
                               AutomationProperties.Name="Fortnite build" local:Spot.Tour="build" />
                     <Rectangle Grid.Column="1" Style="{StaticResource BarLine}" />
                     <ComboBox Grid.Column="2" Style="{StaticResource BarChoice}" Tag="Play on" ItemsSource="{Binding BackendChoices}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedBackendChoice}"

@@ -123,6 +123,8 @@ public sealed class ServerPlanTests
         // Each running server keeps its slot, now 3.0's of its mode, and its build until it restarts.
         Assert.Equal([1, 2], switcher.Assign(plan, slots));
         Assert.Equal(started[1], switcher.Hosting(slots[1]));
+        // Picked on Home, all of them start again on it.
+        Assert.Equal([1, 2], switcher.Elsewhere(slots));
         var players = new Dictionary<int, SessionPlayers?> { [1] = new(0, 4), [2] = new(0, 100) };
         ServerSwitch? Decide(params BuildDemand[] waiting) =>
             switcher.Decide(slots, slot => players[slot.Instance], waiting, demand => ServerPlan.Resolve(settings, demand));
@@ -135,6 +137,7 @@ public sealed class ServerPlanTests
 
         // Restarted on 3.0, it takes them: nothing else moves.
         switcher.Started(2, plan[1]);
+        Assert.Equal([1], switcher.Elsewhere(slots));
         _time.Advance(ServerSwitcher.IdleFor);
         Assert.Null(Decide(new BuildDemand(3901517, true, 1)));
     }

@@ -59,6 +59,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _updating;
     private volatile bool _occupied;
     private Action? _statusAction;
+    private bool _switchingBuild;
     private bool _refreshQueued;
     internal GameWindows Windows => _windows;
 
@@ -640,7 +641,8 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshBackendChoices(settings.Backend);
             ClientRunning = _host.ClientFor(settings.PlayerName) is not null;
             RefreshClients();
-            CanChangeBuild = !_host.GamesRunning;
+            // Only while a game is being started; what already runs is asked about (SwitchBuildAsync).
+            CanChangeBuild = _host.PlayStep is null;
             CanCheckForUpdates = !_host.CheckingForUpdates;
             OnPropertyChanged(nameof(PlayLabel));
 
@@ -1238,10 +1240,57 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var updated = SettingsStore.Clone(_host.Settings);
-        updated.SelectedBuild = value.Name;
-        Save(updated);
+        if (_host.GamesRunning)
+        {
+            // Not from inside the list's own change: the question is a window.
+            Application.Current?.Dispatcher.BeginInvoke(() => SwitchBuildAsync(value.Name));
+            return;
+        }
+
+        SaveBuild(value.Name);
     }
+
+    private bool SaveBuild(string name)
+    {
+        var updated = SettingsStore.Clone(_host.Settings);
+        updated.SelectedBuild = name;
+        return Save(updated);
+    }
+
+    /// <summary>Another build while a game or servers run: asks, ends the game, and the servers start again on that build.</summary>
+    private async Task SwitchBuildAsync(string name)
+    {
+        if (_switchingBuild)
+        {
+            return;
+        }
+
+        _switchingBuild = true;
+        try
+        {
+            var (game, servers) = (_host.Clients.Count > 0, _host.Servers.Slots.Any(slot => slot.ProcessId is not null));
+            if ((game || servers) && !MessageDialog.Ask(Application.Current.MainWindow, $"Switch to {name}?", SwitchText(name, game, servers), "Stop and switch", "Cancel", "Warning"))
+            {
+                return;
+            }
+
+            await _host.StopClientsAsync();
+            if (_host.Settings.Builds.Any(build => build.Name == name) && SaveBuild(name))
+            {
+                _host.MoveServersToTheirBuild();
+            }
+        }
+        finally
+        {
+            _switchingBuild = false;
+            // Shows the build that is really chosen again after a Cancel.
+            QueueRefresh();
+        }
+    }
+
+    internal static string SwitchText(string name, bool game, bool servers) =>
+        $"This stops {(game && servers ? "your game and your servers" : game ? "your game" : "your servers")}, and any match on {(servers ? "them" : "it")} ends."
+        + (servers ? $"\n\nYour servers start again on {name}." : "");
 
     private void RefreshBackendChoices(BackendSettings backend)
     {

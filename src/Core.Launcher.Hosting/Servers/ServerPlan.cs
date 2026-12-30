@@ -166,6 +166,10 @@ public sealed class ServerSwitcher(TimeProvider time)
     public ServerAssignment? Hosting(ServerSlotView slot) =>
         slot.ProcessId is not null && _started.TryGetValue(slot.Instance, out var started) ? started : Assignment(slot.Instance);
 
+    /// <summary>The running servers that host something else than their slot is for now, until they start again.</summary>
+    public IReadOnlyList<int> Elsewhere(IReadOnlyList<ServerSlotView> slots) =>
+        [.. slots.Where(slot => slot.ProcessId is not null && Assignment(slot.Instance) is { } planned && !planned.Same(Hosting(slot))).Select(slot => slot.Instance)];
+
     /// <summary>Puts every server back on the plan (the settings changed, or switching was turned off).</summary>
     public void Clear()
     {

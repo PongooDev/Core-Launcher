@@ -47,6 +47,11 @@ public sealed class MultipleClientsTests
             await alt.Game.Finished.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             await Task.Delay(200, TestContext.Current.CancellationToken);
             Assert.Equal(["Tester"], host.Clients.Select(client => client.Login));
+
+            // Another build picked on Home: every game ends first.
+            var last = host.Clients[0];
+            await host.StopClientsAsync();
+            Assert.True(last.Game.Finished.IsCompleted);
         }
         finally
         {

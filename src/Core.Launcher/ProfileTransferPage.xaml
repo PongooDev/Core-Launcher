@@ -121,7 +121,7 @@
                                 </Grid>
                                 <TextBlock Text="{Binding OwnText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="1,14,0,0" />
                                 <Button Content="Play on my own backend" Command="{Binding DataContext.UseOwnBackendCommand, RelativeSource={RelativeSource AncestorType=Window}}" HorizontalAlignment="Left" Margin="0,10,0,0"
-                                        IsEnabled="{Binding DataContext.CanChangeBuild, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Sets Play on, on Home, to this PC's backend and starts it" ToolTipService.ShowOnDisabled="True">
+                                        IsEnabled="{Binding DataContext.AnyClientRunning, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Not}}" ToolTip="Sets Play on, on Home, to this PC's backend and starts it" ToolTipService.ShowOnDisabled="True">
                                     <Button.Style>
                                         <Style TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
                                             <Setter Property="Visibility" Value="Collapsed" />
