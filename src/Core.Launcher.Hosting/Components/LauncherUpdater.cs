@@ -12,6 +12,9 @@ public sealed class LauncherUpdater
     public const string Repository = "PongooDev/Core-Launcher";
     public const string AssetName = "CoreLauncher.exe";
 
+    private static readonly TimeSpan PartialKept = TimeSpan.FromDays(3);
+    private const int DownloadAttempts = 3;
+
     private readonly GitHubClient _github;
     private readonly Action<string> _log;
 
@@ -57,7 +60,8 @@ public sealed class LauncherUpdater
         var executable = Executable ?? throw new InvalidOperationException("Only a published CoreLauncher.exe can update itself");
         var asset = release.Asset(Asset) ?? throw new InvalidOperationException($"Release {release.Tag} has no {Asset}");
         var downloaded = executable + ".new";
-        await _github.DownloadAssetAsync(asset, downloaded, progress, cancellation);
+        await _github.DownloadAssetAsync(asset, downloaded, progress, cancellation, DownloadAttempts);
+        Downloads.DeletePartials(downloaded, TimeSpan.Zero);
         Swap(executable, downloaded);
         _log($"Core Launcher {release.Tag} installed; restarting");
     }
@@ -94,6 +98,8 @@ public sealed class LauncherUpdater
             return;
         }
 
+        // An unfinished download stays a few days: the next try goes on from there.
+        Downloads.DeletePartials(executable + ".new", PartialKept);
         foreach (var leftover in new[] { executable + ".old", executable + ".new", executable + ".new.download" })
         {
             try

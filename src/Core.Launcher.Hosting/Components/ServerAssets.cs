@@ -609,8 +609,7 @@ public sealed class ServerAssets
         }
     }
 
-    /// <summary>The unfinished download of a pak with this SHA-256; the hash in the name keeps a partial of an older entry from being resumed.</summary>
-    private static string PartialPath(string path, string sha256) => $"{path}.{sha256[..12]}.download";
+    private static string PartialPath(string path, string sha256) => Downloads.PartialPath(path, sha256);
 
     /// <summary>Core's pak and the files that can be next to it, in the order they are taken away.</summary>
     private static readonly string[] Extensions = [".pak", ".sig", ".utoc", ".ucas"];
