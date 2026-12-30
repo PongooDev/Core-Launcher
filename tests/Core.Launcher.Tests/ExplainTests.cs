@@ -72,7 +72,7 @@ public sealed class ExplainTests
     [Fact]
     public void AStartThatFailsNamesTheFolderAndTheReason()
     {
-        var text = App.StartFailure(new IOException("There is not enough space on the disk.", unchecked((int)0x80070070)));
+        var text = App.StartFailure(new IOException("There is not enough space on the disk.", unchecked((int)0x80070070)), LauncherPaths.Default.Root);
         Assert.Contains("can't use its folder", text);
         Assert.Contains("the drive is full", text);
     }

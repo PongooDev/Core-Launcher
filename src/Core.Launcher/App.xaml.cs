@@ -47,14 +47,14 @@ public partial class App : Application
             // ShutdownMode is OnExplicitShutdown: without this the launcher ran on without a window, and every later start
             // said that it is already running.
             _host?.Log.Write($"Couldn't start: {exception}");
-            MessageBox.Show(StartFailure(exception), "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(StartFailure(exception, DataFolder().Root), "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
     }
 
     /// <summary>Why the launcher can't start; nearly always its data folder, which it can't do without.</summary>
-    internal static string StartFailure(Exception exception) => exception is IOException or UnauthorizedAccessException
-        ? $"Core Launcher can't use its folder {LauncherPaths.Default.Root}: {Explain.Why(exception)}."
+    internal static string StartFailure(Exception exception, string folder) => exception is IOException or UnauthorizedAccessException
+        ? $"Core Launcher can't use its folder {folder}: {Explain.Why(exception)}."
         : $"Core Launcher couldn't start: {Explain.Why(exception)}.";
 
     private async Task StartAsync(bool softwareRendering)
