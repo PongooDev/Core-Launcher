@@ -124,6 +124,55 @@ public sealed class BackendHostTests
     }
 
     [Fact]
+    public async Task AGitHubThatNeverAnswersHoldsTheStartOnlyForAMomentAndIsAskedAgain()
+    {
+        using var folder = new TempFolder();
+        var paths = new LauncherPaths(folder.Combine("Launcher"));
+        var release = Directory.CreateDirectory(Path.Combine(paths.ReleaseDlls, "build-1")).FullName;
+        File.WriteAllText(Path.Combine(release, "Core.dll"), "MZ");
+        File.WriteAllText(Path.Combine(release, "release.json"), """{"Tag":"build-1","PublishedAt":"2026-10-20T10:00:00Z","Assets":["Core.dll"]}""");
+        var silent = new Silent();
+        var host = new LauncherHost(paths, new HttpClient(silent)) { StartPatience = TimeSpan.FromMilliseconds(300) };
+        try
+        {
+            var settings = SettingsStore.Clone(host.Settings);
+            settings.Backend.Source = BackendSource.External;
+            settings.Backend.Port = 1;
+            host.SaveSettings(settings);
+
+            host.CheckForUpdates(startBackend: true);
+            Assert.True(host.CheckingForUpdates);
+            for (var wait = 0; wait < 200 && (host.CheckingForUpdates || silent.Asked < 4); wait++)
+            {
+                await Task.Delay(50, TestContext.Current.CancellationToken);
+            }
+
+            Assert.False(host.CheckingForUpdates);
+            Assert.Equal("build-1", host.Dlls.ReleaseTag);
+            Assert.True(host.Backend.Running);
+            Assert.Equal(4, silent.Asked); // the launcher's and the DLLs' release, side by side, then both again
+        }
+        finally
+        {
+            await host.DisposeAsync();
+        }
+    }
+
+    private sealed class Silent : HttpMessageHandler
+    {
+        private int _asked;
+
+        public int Asked => Volatile.Read(ref _asked);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _asked);
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException();
+        }
+    }
+
+    [Fact]
     public async Task ABackendInstalledAfterItsStartFailedIsStartedByCheckForUpdates()
     {
         using var folder = new TempFolder();

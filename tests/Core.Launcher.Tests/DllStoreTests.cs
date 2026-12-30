@@ -229,6 +229,44 @@ public sealed class DllStoreTests
     }
 
     [Fact]
+    public async Task TheDllsOfAReleaseAreDownloadedSideBySide()
+    {
+        using var folder = new TempFolder();
+        var together = new Together(2);
+        var store = new DllStore(new LauncherPaths(folder.Combine("Launcher")), new GitHubClient(new HttpClient(together)), _ => { });
+        Assert.False(store.HasDownloaded);
+
+        await store.RefreshAsync(null, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+
+        Assert.Null(store.Problem);
+        Assert.Equal("v0.1.0", store.ReleaseTag);
+        Assert.True(store.HasDownloaded);
+    }
+
+    /// <summary>Lists the release, and answers its files only once <paramref name="count"/> were asked for.</summary>
+    private sealed class Together(int count) : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource _all = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _asked;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.Host == "api.github.com")
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(ReleaseJson) };
+            }
+
+            if (Interlocked.Increment(ref _asked) == count)
+            {
+                _all.SetResult();
+            }
+
+            await _all.Task.WaitAsync(cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(request.RequestUri.AbsolutePath == "/Core.dll" ? "test" : "0123456789") };
+        }
+    }
+
+    [Fact]
     public void ReleaseJsonParses()
     {
         var release = GitHubClient.ParseRelease(ReleaseJson);
