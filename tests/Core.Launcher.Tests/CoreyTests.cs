@@ -164,7 +164,7 @@ public sealed class CoreyTests
         var edge = new Ledge("bar", 500, 100, 700);
         Rect button = new(300, 450, 80, 30), below = new(100, 501, 600, 40), high = new(100, 300, 600, 100);
         var free = CoreyPlaces.Free(edge, [button, below, high], 3);
-        Assert.Equal([(139d, 261d), (419d, 661d)], free.Select(part => (part.Left, part.Right)));
+        Assert.Equal([(139d, 261d), (440d, 661d)], free.Select(part => (part.Left, part.Right)));
         Assert.Empty(CoreyPlaces.Free(edge, [new Rect(0, 440, 900, 40)], 3));
         Assert.Empty(CoreyPlaces.Free(new Ledge("small", 500, 0, 60), [], 3));
         Assert.Empty(CoreyPlaces.Seats(free[0], [button, below], 3));

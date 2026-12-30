@@ -92,11 +92,11 @@ public static class CoreyPlaces
     /// <summary>What is left of an edge for his feet when nothing in <paramref name="taken"/> may be covered.</summary>
     public static List<Ledge> Free(Ledge edge, IReadOnlyList<Rect> taken, double unit)
     {
-        double half = SpriteView.Reach * unit, up = SpriteView.Tall * unit + 2;
+        double half = SpriteView.Reach * unit, cape = SpriteView.Behind * unit, up = SpriteView.Tall * unit + 2;
         var free = new List<(double Left, double Right)> { (edge.Left + half, edge.Right - half) };
         foreach (var box in taken.Where(box => box.Bottom > edge.Y - up && box.Top < edge.Y - 1))
         {
-            var (from, to) = (box.Left - half, box.Right + half);
+            var (from, to) = (box.Left - half, box.Right + cape);
             free = [.. free.SelectMany(part => new[] { (part.Left, Math.Min(part.Right, from)), (Math.Max(part.Left, to), part.Right) }.Where(rest => rest.Item2 >= rest.Item1)).Distinct()];
         }
 

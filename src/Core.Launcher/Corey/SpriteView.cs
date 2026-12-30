@@ -50,6 +50,9 @@ public sealed class SpriteView : FrameworkElement
     /// <summary>How wide he is to the right of his feet, the farther side, and how high, in his own pixels.</summary>
     public const int Reach = 13, Tall = 23;
 
+    /// <summary>How far his cape hangs out to the left of his feet.</summary>
+    public const int Behind = 20;
+
     /// <summary>Units for one drawn pixel at a screen scale: a whole number of the screen's, or his pixels would differ in width.</summary>
     public static double UnitFor(double size, double scale) => Math.Max(1, Math.Round(size * scale)) / scale;
 

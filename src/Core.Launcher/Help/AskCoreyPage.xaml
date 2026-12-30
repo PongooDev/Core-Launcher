@@ -13,7 +13,8 @@
             <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Ask" MinWidth="84" Margin="8,2,0,0" Click="OnAsk" />
             <TextBox x:Name="Question" Margin="0,2,0,0" FontSize="14" MaxLength="300" KeyDown="OnKey" AutomationProperties.Name="Your question" />
         </DockPanel>
-        <ItemsControl x:Name="Picks" DockPanel.Dock="Bottom">
+        <!-- The right end stays free: he stands there, cape and all. -->
+        <ItemsControl x:Name="Picks" DockPanel.Dock="Bottom" Margin="0,0,140,0">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>

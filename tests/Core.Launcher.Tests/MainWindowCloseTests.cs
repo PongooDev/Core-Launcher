@@ -152,6 +152,7 @@ public sealed class MainWindowCloseTests
 
         var corey = (LiveCorey)window.Parts.Corey;
         window.Parts.Look.Change(look => look.Animations = false);
+        model.SetMinimized(true); // Its refresh would take the update away again.
         model.PlayerName = "WWWWWWWWWWWWWWWWWWWWWWWW";
         (model.HasUpdate, model.UpdateText) = (true, "Core Launcher v10.10.10 is available on GitHub.");
         Settle(1060, 595);
