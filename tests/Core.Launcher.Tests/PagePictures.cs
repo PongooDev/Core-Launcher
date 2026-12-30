@@ -44,6 +44,7 @@ public sealed class PagePictures
                 if (Environment.GetEnvironmentVariable("CORE_PICTURES_ONLY") is not "corey")
                 {
                     Snapshots.Write(window, model, Path.GetFullPath(target!), hostingPreview: true);
+                    Snapshots.WriteThemes(window, model, Path.GetFullPath(target!));
                 }
 
                 Snapshots.WriteCorey(window, model, Path.GetFullPath(target!));

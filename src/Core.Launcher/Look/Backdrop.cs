@@ -293,7 +293,7 @@ public sealed class Backdrop : IBackdrop
         var tint = new LinearGradientBrush(
             [
                 new GradientStop(At(0.72, theme.Night), 0),
-                new GradientStop(At(0.5, Themes.Mix(theme.Night, theme.Shadow, 0.6)), 0.45),
+                new GradientStop(At(0.57, Themes.Mix(theme.Night, theme.Shadow, 0.6)), 0.45),
                 new GradientStop(At(0.62, theme.Night), 1),
             ],
             new Point(0, 0.1), new Point(1, 0.9));

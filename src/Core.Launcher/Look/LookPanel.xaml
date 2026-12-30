@@ -26,6 +26,12 @@
         <local:SettingRow Header="Volume">
             <Slider x:Name="Volume" Maximum="1" Width="240" ValueChanged="OnVolume" LostMouseCapture="OnVolumeSet" LostKeyboardFocus="OnVolumeSet" AutomationProperties.Name="Music volume" />
         </local:SettingRow>
+        <local:SettingRow Header="My own mp3 files" Hint="Played between the launcher's tracks">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Open folder" Click="OnMusicFolder" Margin="0,0,14,0" />
+                <CheckBox x:Name="OwnMusic" Style="{StaticResource Switch}" Click="OnSwitch" />
+            </StackPanel>
+        </local:SettingRow>
         <TextBlock Text="Corey" Style="{StaticResource SectionTitle}" Margin="0,30,0,10" />
         <local:SettingRow Header="Show Corey" Hint="Ask Corey stays in the menu either way">
             <CheckBox x:Name="Corey" Style="{StaticResource Switch}" Click="OnSwitch" />

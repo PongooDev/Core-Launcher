@@ -292,6 +292,30 @@ public static class Snapshots
         Save(root, Path.Combine(folder, "setup-installing.png"), 1060, 595);
     }
 
+    /// <summary>Home under each preset without a picture, and Look and sound with the player's own colours.</summary>
+    public static void WriteThemes(MainWindow window, MainViewModel model, string folder)
+    {
+        var content = (FrameworkElement)window.Content;
+        var look = window.Parts.Look;
+        model.CurrentPage = LauncherPage.Home;
+        foreach (var preset in GradientTheme.Presets)
+        {
+            look.Change(settings => (settings.Pictures, settings.Theme) = (false, preset.Id));
+            Settle(content, 1060, 595);
+            Save(content, Path.Combine(folder, $"theme-{preset.Id}.png"), 1060, 595);
+        }
+
+        model.CurrentPage = LauncherPage.Settings;
+        model.Settings!.SelectedTab = 4;
+        Settle(content, 1180, 820);
+        look.Change(settings => (settings.Pictures, settings.Theme, settings.OwnGradient) = (true, LookSettings.OwnTheme, ["#0A1420", "#10283A", "#1D4A5C", "#6A9FA8", "#A33A5E", "#FFB38A"]));
+        // What was hidden is only measured anew when the size changes.
+        Settle(content, 1060, 595);
+        Settle(content, 1180, 820);
+        Save(content, Path.Combine(folder, "settings-look-own.png"), 1180, 820);
+        look.Change(settings => settings.Theme = LookSettings.DefaultTheme);
+    }
+
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); ++index)
