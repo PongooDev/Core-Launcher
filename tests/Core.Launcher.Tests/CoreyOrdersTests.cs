@@ -267,7 +267,7 @@ public sealed class CoreyOrdersTests
         new BackendAdminActions(new HttpClient(_panel), () => BackendEndpoint.Local(5790), () => build ?? new Version(14, 40), () => "Player"), new CoreyHelpTests.Doors());
 
     /// <summary>Takes the changes as Core-Backend's admin/routes.js does.</summary>
-    private sealed class Panel : HttpMessageHandler
+    internal sealed class Panel : HttpMessageHandler
     {
         private readonly JsonObject _settings = JsonNode.Parse("""{"vivoxVoice":true,"gifting":true,"giftingDailyLimit":"epic","structureLimit":null,"superchargedXp":{"enabled":true}}""")!.AsObject();
         private readonly JsonObject _matchmaking = JsonNode.Parse("""

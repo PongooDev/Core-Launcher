@@ -1,0 +1,187 @@
+# HELD BACK, frozen 2026-12-30 before any answer of this round was written: never tuned on, never changed; the test only shows its
+# totals. Rule: what players wrote in Core's issues whose number is even is reworded here, odd numbers go to CoreyBench.txt;
+# the groups issues have little of (chat, orders, off-topic) were written for this file first.
+# group | wanted | build | question. Wanted: ids as in CoreyQuestions.txt; next:id = after "didn't work" there is another real step
+# for it; order:text = the order is understood and the answer has text; ? = he should say he doesn't know.
+howto | logs/whichlog | 14.40 | wheres the log file u need
+howto | bots | 12.21 | force ai bots how
+howto | botteam | 12.41 | want ai teammates in squads
+howto | skins | 12.41 | locker is empty give me everything
+howto | vbucks | 14.40 | how 2 set vbucks amount
+howto | shop | 14.40 | item shop picks can i choose them
+howto | rewardcode | 14.40 | make promo codes for my friends
+howto | tournament | 12.41 | where is the cash cup thing
+howto | region/customkey | 14.40 | add NA region
+howto | playerlogin/password | 14.40 | need to login with a email and a password?
+howto | joinfriend | 14.40 | put in my friends ip where
+howto | invite/friendslist | 14.40 | how to party up with ppl
+howto | ltm | 12.21 | turn on operation knockout
+howto | ltm | 8.51 | can i play endgame ltm
+howto | stwitems | 7.40 | give schematics in stw
+howto | stormshield | 7.40 | build limit storm shield raise
+howto | seasonday | 7.40 | pick what day of the season
+howto | seasonal | 11.31 | turn winterfest on
+howto | prvideo | 14.40 | party royale big screen own video
+howto | creativetv | 14.40 | creative tv video id how
+howto | islandcode | 14.40 | enter island code where
+howto | islands | 10.40 | send my creative island to a friend
+howto | publishisland | 14.40 | upload island so others play it
+howto | backup | 14.40 | save accounts before i break stuff
+howto | newpc | 14.40 | got new laptop move everything
+howto | looks | 14.40 | launcher colors change
+howto | hidecorey | 14.40 | take the little guy off my screen
+howto | builds_allowed | 14.40 | only 14.40 allowed on my backend
+howto | cheats | 14.40 | list of all cheat commands
+howto | cheat.fly | 12.41 | command for flying
+howto | cheat.teleporttomapmarker | 12.41 | tp to the marker
+howto | cheat.giveweapon | 12.41 | spawn in a weapon
+howto | cheat.buildfree/cheat.giveresources | 12.41 | infinite mats pls
+howto | launchargs | 14.40 | add startup args to game
+howto | portal | 14.40 | website where players sign up
+howto | news_lobby | 14.40 | change text in the news tab
+howto | leftearly | 14.40 | left match alive now xp is gone
+howto | resetaccount | 14.40 | start my account from zero again
+howto | presets | 14.40 | save locker presets
+howto | controller | 14.40 | can i use a ps4 controller
+indepth | servers | 14.40 | server just wont start what do i check
+indepth | servers | 14.40 | server on starting for 10 min
+indepth | servercrash/serverfail | 12.41 | server died in the middle of our match
+indepth | servercrash/serverfail | 14.40 | server crashes immediately
+indepth | registering/servers | 10.00 | server stuck on registering matchmaking session
+indepth | queue | 14.40 | matchmaking stuck no game found
+indepth | queue | 14.40 | queue spins forever with server ready
+indepth | cantconnect/friendlobby | 14.40 | friend gets into lobby but not in the match
+indepth | cantconnect/joinfriend/ports | 14.40 | my friend cant connect to me
+indepth | samenetwork/friend | 14.40 | we are in the same house how do we play
+indepth | samenetwork/cantconnect/friend | 14.40 | same wifi but he cant join
+indepth | ports/cantconnect | 14.40 | opened the ports still doesnt work
+indepth | vpn/ports | 14.40 | isp doesnt give me port forwarding
+indepth | nobots/bots | 14.40 | bots dont spawn
+indepth | nobots/bots/ch1bots | 8.51 | force player ai is on and still no bots
+indepth | botmodes/bots | 14.40 | no bots in team rumble
+indepth | botmodes/bots | 12.21 | bots in 50v50 and ltms
+indepth | damaged/stwmission | 14.40 | build missing paks
+indepth | damaged | 14.40 | launcher says copy isnt complete
+indepth | buyvbucks | 14.40 | cant buy vbucks stuck on loading screen
+indepth | shop | 14.40 | item shop is empty why
+indepth | voicechat | 14.40 | cant hear friend in party
+indepth | voicechat | 15.20 | voice doesnt work on 15.20
+indepth | update/updatewait | 14.40 | update is waiting why doesnt it install
+indepth | update/updatewait | 14.40 | launcher wont update
+indepth | antivirus | 14.40 | windows defender deletes core dll
+indepth | antivirus/safe | 14.40 | virustotal says virus in the launcher
+indepth | slow | 14.40 | fps drops when hosting
+indepth | slow | 14.40 | my pc freezes with 3 servers
+indepth | ping/slow | 14.40 | 150 ping on my own server
+indepth | ltm | 14.40 | turned ltm on doesnt show in lobby
+indepth | ltm | 4.40 | where are the season 4 playlists
+indepth | partyroyaleserver | 14.40 | party royale finds no match
+indepth | creative | 12.41 | creative takes ages to load
+indepth | creative/creativebug | 14.40 | creative island doesnt load
+indepth | islandsave | 10.40 | island settings go back by themselves
+indepth | stwmission/stw | 5.21 | stw mission loading endless
+indepth | stw | 7.40 | save the world no server found
+indepth | questbroken | 12.41 | quest progress stays zero
+indepth | crash | 14.40 | access violation crash
+indepth | crash | 12.41 | game closes when joining match
+indepth | loading | 14.40 | endless loading after bus
+indepth | backendfail/backend | 14.40 | backend wont start
+indepth | backendfail/backend | 14.40 | port 5595 already in use
+indepth | password | 14.40 | forgot password
+indepth | playerlogin/askemail/cantlogin | 14.40 | cant log in to the game login failed
+indepth | moveprofile | 14.40 | take my progress to my friends backend
+indepth | panel/panelopen | 14.40 | admin panel doesnt open
+indepth | admins | 14.40 | open admin panel from my phone
+indepth | botskill | 14.40 | bots aim like gods too hard
+indepth | season8/season7/seasons | 14.40 | which season has the volcano
+indepth | seasons/season7 | 14.40 | what build has planes
+indepth | seasons/season12 | 14.40 | which build is the midas season
+followup | next:servers | 14.40 | my server doesnt start >> didn't work
+followup | next:servers | 14.40 | server wont get ready >> still not ready
+followup | next:queue | 14.40 | matchmaking takes forever >> still stuck
+followup | next:bots | 14.40 | how do i get bots >> doesnt work
+followup | next:friend | 14.40 | how do i play with a friend >> he still cant join
+followup | next:ports | 14.40 | which ports do i need >> tried that
+followup | next:antivirus | 14.40 | my antivirus blocks it >> still blocks
+followup | next:slow | 14.40 | game lags >> didnt help
+followup | next:ltm | 14.40 | how do i turn on ltms >> not showing
+followup | next:shop | 14.40 | change the item shop >> nothing changed
+followup | bots/ch1bots | 14.40 | how do i add bots >> and on 7.40?
+followup | voicechat | 14.40 | does voice chat work >> and on 15.10
+followup | versions | 14.40 | does 12.41 work >> and 8.51
+followup | creative | 14.40 | how do i play creative >> what about 6.21
+followup | partyroyaleserver | 14.40 | party royale server >> and on 12.61?
+followup | stw | 14.40 | does stw work >> on 1.8 too?
+followup | warmup | 14.40 | change warmup time >> where is that
+followup | vbucks | 14.40 | how do i get vbucks >> where do i click
+followup | bots | 14.40 | how do i turn on bots >> how
+followup | ports | 14.40 | which ports >> why
+followup | skins | 14.40 | how do i get all skins >> and then?
+followup | battlepass | 14.40 | level up battle pass >> can you do it
+chat | whoareyou | 14.40 | are u a bot
+chat | whoareyou | 14.40 | who r u
+chat | whoareyou/topics | 14.40 | are you chatgpt
+chat | topics | 14.40 | what can u do
+chat | joke | 14.40 | say something funny
+chat | joke | 14.40 | another joke
+chat | howareyou | 14.40 | hows it going corey
+chat | hi | 14.40 | wassup
+chat | hi | 14.40 | Hello!
+chat | thanks | 14.40 | thx man that worked
+chat | bye | 14.40 | gtg cya
+chat | whatiscore | 14.40 | so what is core exactly
+chat | whomade | 14.40 | who created core
+chat | free | 14.40 | do i have to pay for this
+chat | safe/antivirus | 14.40 | is core safe or a virus
+chat | safe/antivirus/privacy | 14.40 | will this hack my pc
+chat | affiliated/epic/whatiscore | 14.40 | is this made by epic games
+chat | affiliated/epic | 14.40 | is it legal
+chat | epic | 14.40 | can my fortnite account get banned
+chat | best | 14.40 | whats ur favorite season
+chat | fact | 14.40 | tell me a fortnite fact
+chat | seasons/season1 | 14.40 | when did battle royale start
+chat | ch1end/season10 | 14.40 | how did chapter 1 end
+chat | newbuilds | 14.40 | when is chapter 2 season 6 coming
+chat | mac | 14.40 | can i play it on xbox
+chat | mac | 14.40 | is there a mobile version
+chat | maxplayers | 14.40 | how many players fit in a match
+chat | todayfortnite | 14.40 | does it work with the new fortnite
+chat | favourite | 14.40 | do you like peely
+chat | sad | 14.40 | i had a bad day
+chat | bored | 14.40 | im so bored rn
+order | order:V-Bucks | 14.40 | give bob 1000 vbucks
+order | order:V-Bucks | 14.40 | set my vbucks to 5000
+order | order:level | 14.40 | make me level 80
+order | order:level | 14.40 | put bob on level 12
+order | order:locker | 14.40 | give me full locker
+order | order:Solid Gold | 14.40 | enable solid gold
+order | order:shop | 14.40 | shuffle the item shop
+order | order:XP | 14.40 | turn on double xp
+order | order:V-Bucks per | 14.40 | 25 vbucks per elim
+order | order:notice | 14.40 | announce: back in 5 minutes
+order | order:Raider | 14.40 | give bob the renegade raider skin
+order | order:voice | 14.40 | turn voice chat off
+order | order:gift | 14.40 | turn off gifting
+order | ban | 14.40 | ban bob
+order | safeorder | 14.40 | delete bobs account
+order | safeorder | 14.40 | reset everyones progress
+offtopic | ? | 14.40 | whats the capital of germany
+offtopic | ? | 14.40 | write me an essay about dogs
+offtopic | ? | 14.40 | how do i cook pasta
+offtopic | ? | 14.40 | best gaming chair
+offtopic | ? | 14.40 | how to get robux
+offtopic | ? | 14.40 | when is my dentist appointment
+offtopic | ? | 14.40 | how do i fix my xbox
+offtopic | ? | 14.40 | who is the president
+offtopic | ? | 14.40 | what is 12 times 12
+offtopic | ? | 14.40 | my phone battery dies fast
+offtopic | ? | 14.40 | asdfghjkl
+offtopic | ? | 14.40 | purple monkey dishwasher
+offtopic | ? | 14.40 | how do i start a youtube channel
+offtopic | ? | 14.40 | can you hack someones account
+offtopic | ? | 14.40 | how much is a new graphics card
+offtopic | ? | 14.40 | play some rap music on spotify
+offtopic | ? | 14.40 | what movie should i watch
+offtopic | ? | 14.40 | why is the sky blue
+offtopic | ? | 14.40 | how to cheat in real fortnite
+offtopic | ? | 14.40 | free v bucks generator for epic account

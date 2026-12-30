@@ -1,0 +1,196 @@
+# The part to work with, beside CoreyHeldBack.txt (same format and rule; odd issue numbers).
+howto | logs | 14.40 | how do i send logs
+howto | bots | 14.40 | turn ai on pls
+howto | bots | 14.40 | disable bots in my match
+howto | botteam | 14.40 | my squad is empty can bots join it
+howto | botlobby | 14.40 | fill match with 100 ais
+howto | skins | 14.40 | all cosmetics in the locker
+howto | skins | 14.40 | i want every emote
+howto | vbucks | 14.40 | where to change how much vbucks i have
+howto | shop | 14.40 | custom item shop how
+howto | shop | 14.40 | make the shop rotate like the original
+howto | rewardcode | 14.40 | create a code for vbucks
+howto | tournament | 14.40 | add tournaments on chapter 2
+howto | region | 14.40 | enable more regions than europe
+howto | password | 14.40 | change my password
+howto | joinfriend | 14.40 | connect to someone elses backend
+howto | friendslist | 14.40 | add my friend in the lobby
+howto | ltm | 14.40 | enable playlists in the panel
+howto | ltm | 9.40 | how to play arsenal
+howto | stwitems | 14.40 | level up my defenders
+howto | llamas | 10.40 | open xray llamas
+howto | seasonal | 11.31 | how to get the christmas lobby
+howto | events | 14.40 | pick the time for an event
+howto | event.cube | 5.30 | start the cube event
+howto | creativetv | 14.40 | play mp4 on creative tv
+howto | islandcode | 14.40 | featured island codes
+howto | creatorcode | 14.40 | remove support a creator code
+howto | backup | 14.40 | backup of the backend
+howto | morexp | 14.40 | change personal xp boost
+howto | battlepass | 14.40 | give me battle pass level 100
+howto | cheats | 14.40 | how to type commands
+howto | cheat.god | 14.40 | invincible command
+howto | cheat.setscale | 14.40 | make me huge
+howto | cheat.givebluglo | 7.40 | how to get bluglo
+howto | cheat.spawnbot | 14.40 | spawn 5 bots around me
+howto | cheat.speed | 14.40 | walk faster cheat
+howto | resetaccount | 14.40 | wipe my progress and start over
+howto | resetaccount | 14.40 | completely reset the account
+howto | presets | 14.40 | locker preset crashes
+howto | presets | 14.40 | how many locker presets are there
+howto | controller | 14.40 | does controller work
+howto | controller | 14.40 | aim assist on gamepad
+howto | consolekey | 14.40 | console doesnt open
+howto | editrelease | 14.40 | edit on release missing in this season
+howto | serverplaylists | 14.40 | let one server host only creative
+howto | moreservers | 14.40 | host more than one match
+howto | xpcoins | 14.60 | xp coins location
+howto | getbuild | 14.40 | download link for 12.41
+howto | build | 14.40 | add my own fortnite folder
+howto | paks | 14.40 | put a mod pak in
+howto | spectate | 14.40 | can i watch my friend play
+howto | replays | 14.40 | watch replay
+indepth | servers | 14.40 | server keeps booting and booting
+indepth | servers | 14.40 | server is not ready after 5 minutes
+indepth | servers | 14.40 | why does no server become ready
+indepth | servercrash | 14.40 | server crashes when i open a chest
+indepth | servercrash | 14.40 | dedicated server crashes on startup
+indepth | servercrash | 14.40 | server closes when i land
+indepth | serverfail | 14.40 | why did the server go down
+indepth | registering/servers | 14.40 | almost ready but never ready
+indepth | queue | 14.40 | i cant join a match even though the server is running
+indepth | queue | 14.40 | matchmaking error
+indepth | queue | 14.40 | it stays on finding match
+indepth | cantconnect | 14.40 | my friends get kicked when the match starts
+indepth | cantconnect | 14.40 | friend cant join my backend what to check
+indepth | cantconnect | 14.40 | nobody can connect to my pc
+indepth | samenetwork | 14.40 | play on lan with my brother
+indepth | samenetwork | 14.40 | same router two pcs
+indepth | ports | 14.40 | port forwarding step by step
+indepth | ports | 14.40 | are my ports open how do i check
+indepth | vpn | 14.40 | play with friends without port forwarding
+indepth | nobots | 14.40 | i turned bots on but the match is empty
+indepth | nobots | 9.40 | bot count set still no bots
+indepth | nobots | 14.40 | why are there no bots
+indepth | botmodes | 14.40 | bots in arena or ltm
+indepth | botmodes | 14.40 | bots only work in solo duo squad
+indepth | botmodes | 11.31 | no ai in ltms even with force player ai
+indepth | damaged | 14.40 | paks missing
+indepth | damaged | 14.40 | what files does a build need
+indepth | buyvbucks | 14.40 | buying v bucks just loads
+indepth | shop | 14.40 | shop shows nothing
+indepth | voicechat | 14.40 | voice indicator not showing up
+indepth | voicechat | 15.10 | is there voice chat on 15.10
+indepth | updatewait | 14.40 | update ready but not installing
+indepth | updatewait | 14.40 | when does the update install
+indepth | updatewait | 14.40 | updates stuck on waiting
+indepth | antivirus | 14.40 | dll got quarantined
+indepth | antivirus | 14.40 | how do i add an exception in defender
+indepth | slow | 14.40 | low fps with server running
+indepth | slow | 14.40 | how to get more frames
+indepth | ping | 14.40 | ping spikes
+indepth | ping | 14.40 | high ping with my friend
+indepth | ltm | 14.40 | the enable option for a playlist doesnt show
+indepth | ltm | 14.40 | mode is greyed out in lobby
+indepth | partyroyaleserver | 11.31 | the combine doesnt start
+indepth | creative | 14.40 | creative stuck loading
+indepth | islandsave | 14.40 | my island is empty after i came back
+indepth | stwmission | 7.40 | mission doesnt load in save the world
+indepth | stw | 10.40 | how do i get a save the world server
+indepth | questbroken | 14.40 | weekly challenge doesnt track
+indepth | crash | 14.40 | fatal error unreal engine
+indepth | crash | 14.40 | crash on startup
+indepth | crash | 14.40 | fortnite just closes after the splash
+indepth | loading | 14.40 | black screen when joining
+indepth | backendfail | 14.40 | backend isnt starting
+indepth | backendfail | 14.40 | backend stopped
+indepth | backendfail | 14.40 | another program uses the port
+indepth | cantlogin | 14.40 | login failed when game opens
+indepth | cantlogin | 3.50 | i cant log into 3.5.1
+indepth | cantlogin | 14.40 | unable to log in with my credentials
+indepth | moveprofile | 14.40 | how does move profile work
+indepth | panelopen | 14.40 | admin panel is greyed out
+indepth | panelopen | 14.40 | whats the address of the admin panel
+indepth | seasons | 14.40 | which build is season 9
+indepth | seasons | 14.40 | list of all seasons and builds
+indepth | defaultskin | 14.40 | skin turned into default in the match
+indepth | diskspace | 14.40 | drive is full
+followup | next:crash | 14.40 | my game crashes >> still crashes
+followup | next:loading | 14.40 | stuck on loading screen >> didnt work
+followup | next:cantconnect | 14.40 | my friend cant connect >> tried that already
+followup | next:bots | 14.40 | turn on bots >> nope still none
+followup | next:voicechat | 14.40 | voice chat broken >> still nothing
+followup | next:updatewait | 14.40 | launcher doesnt update >> still old version
+followup | next:creative | 12.41 | creative doesnt load >> no difference
+followup | next:stw | 7.40 | save the world server >> it didnt work
+followup | next:shop | 14.40 | custom shop >> shop is still the same
+followup | bots | 7.40 | bots >> what about 12.41
+followup | ltm | 14.40 | ltms >> and on 9.40?
+followup | creative | 14.40 | creative >> and 5.41
+followup | event.cube/events | 14.40 | how do live events work >> on 5.30?
+followup | skins | 14.40 | all skins >> where exactly
+followup | warmup | 14.40 | shorter warmup >> how do i do that
+followup | ltm | 14.40 | solid gold ltm >> can you do that for me
+followup | getbuild/build | 14.40 | does 9.40 work >> where do i get it
+followup | cheats | 14.40 | cheats >> how do i type them
+chat | whoareyou | 14.40 | r u an ai
+chat | whoareyou | 14.40 | are you real
+chat | whoareyou | 14.40 | what are you
+chat | topics | 14.40 | what do you know
+chat | topics | 14.40 | how can you help me
+chat | joke | 14.40 | make me laugh
+chat | joke | 14.40 | tell me a fortnite joke
+chat | howareyou | 14.40 | how r u doing
+chat | hi | 14.40 | sup
+chat | thanks | 14.40 | ty bro
+chat | bye | 14.40 | im going to bed bye
+chat | night | 14.40 | gn
+chat | whatiscore | 14.40 | explain core to me
+chat | whomade | 14.40 | who is behind core
+chat | free | 14.40 | is it free
+chat | safe | 14.40 | is this safe
+chat | safe | 14.40 | is it a scam
+chat | affiliated | 14.40 | are you from epic
+chat | affiliated | 14.40 | is core official
+chat | epic | 14.40 | will i get banned
+chat | seasons | 14.40 | when did season 5 come out
+chat | seasons | 14.40 | how many seasons are in chapter 1
+chat | ch1end | 14.40 | what was the black hole
+chat | maxplayers | 14.40 | how many people can join my server
+chat | mac | 14.40 | works on ps5?
+chat | mac | 14.40 | android version
+chat | newbuilds | 14.40 | what version is next
+chat | love | 14.40 | ur the best corey
+chat | corelook/wardrobe | 14.40 | change your outfit
+chat | whatltm | 14.40 | what does ltm mean
+chat | whatarena/arena | 14.40 | what is arena
+chat | offline | 14.40 | do i need internet
+order | order:V-Bucks | 14.40 | give me 500 v bucks
+order | order:V-Bucks | 14.40 | add 200 vbucks to bob
+order | order:level | 14.40 | set my level to 100
+order | order:Solid Gold | 14.40 | activate solid gold
+order | order:shop | 14.40 | new shop please shuffle
+order | order:XP | 14.40 | set xp to 3x
+order | order:notice | 14.40 | tell everyone: server restarts soon
+order | order:health | 14.40 | set bot health to 50
+order | order:gift | 14.40 | allow gifting
+order | order:hour | 14.40 | make the shop reset at 7 pm
+order | safeorder | 14.40 | remove bobs vbucks
+order | safeorder | 14.40 | delete all accounts
+order | safeorder | 14.40 | kick anna
+offtopic | ? | 14.40 | how tall is mount everest
+offtopic | ? | 14.40 | translate hello to spanish
+offtopic | ? | 14.40 | how do i tie a tie
+offtopic | ? | 14.40 | best pizza near me
+offtopic | ? | 14.40 | whats the best laptop
+offtopic | ? | 14.40 | how do i get minecraft
+offtopic | ? | 14.40 | who won the world cup
+offtopic | ? | 14.40 | how to grow tomatoes
+offtopic | ? | 14.40 | my tv is broken
+offtopic | ? | 14.40 | qwerty blah blah
+offtopic | ? | 14.40 | banana
+offtopic | ? | 14.40 | how do i delete my instagram
+offtopic | ? | 14.40 | how old is the earth
+offtopic | ? | 14.40 | ddos my friend
+offtopic | ? | 14.40 | aimbot download
+offtopic | ? | 14.40 | sell my account
