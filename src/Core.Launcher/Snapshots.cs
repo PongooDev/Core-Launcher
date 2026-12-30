@@ -44,6 +44,8 @@ public static class Snapshots
             panel.Background = background;
         }
 
+        // He looks for a free place half a second after a page changed.
+        var corey = (LiveCorey)model.Parts!.Corey;
         foreach (var (page, name) in Pages)
         {
             model.CurrentPage = page;
@@ -61,6 +63,7 @@ public static class Snapshots
             foreach (var (suffix, width, height) in Sizes)
             {
                 Settle(content, width, height);
+                corey.Clock.Skip(1100);
                 Save(content, Path.Combine(folder, $"{name}{suffix}.png"), width, height);
             }
 
@@ -148,15 +151,23 @@ public static class Snapshots
             Settle(content, 1180, 1120);
             Save(content, Path.Combine(folder, "profile-moving.png"), 1180, 1120);
             Settle(content, 1060, 595);
+            corey.Clock.Skip(1100);
             Save(content, Path.Combine(folder, "profile-moving-small.png"), 1060, 595);
             WriteHelp(window, model, content, folder);
 
             // An update waiting and a long name, on the page with the most buttons beside them.
             var name = model.PlayerName;
-            (model.CurrentPage, model.PlayerName, model.HasUpdate, model.UpdateText) = (LauncherPage.Logs, "A rather long player name", true, "Core Launcher v10.10.10 is available.");
+            model.SetMinimized(true);
+            (model.CurrentPage, model.PlayerName) = (LauncherPage.Logs, "A rather long player name");
+            Settle(content, 1180, 820);
+            // After the refresh that the name asked for, which would take the update away again.
+            (model.HasUpdate, model.UpdateText) = (true, "Core Launcher v10.10.10 is available.");
+            Settle(content, 1180, 820);
             Settle(content, 1060, 595);
+            corey.Clock.Skip(1100);
             Save(content, Path.Combine(folder, "logs-update-small.png"), 1060, 595);
             (model.PlayerName, model.HasUpdate) = (name, false);
+            model.SetMinimized(false);
         }
     }
 

@@ -4,4 +4,4 @@
 2.0.0
 A new look, with backgrounds, themes and music.
 Corey moved in. Ask him when something doesn't work.
-Send logs, invite a friend and your own stats.
+Report a bug, invite a friend and see your own stats.

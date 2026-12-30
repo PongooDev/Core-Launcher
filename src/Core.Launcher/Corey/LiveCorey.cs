@@ -659,6 +659,23 @@ public sealed partial class LiveCorey : ICorey, IActor
             return _until;
         }
 
+        if (_stale && now - _lookedAt > 500)
+        {
+            // The page or the window changed on his way.
+            Look();
+            if (_ledge is null || _to.X < _ledge.Left - 1 || _to.X > _ledge.Right + 1)
+            {
+                (_moving, _afterWalk, _until) = (Moving.No, null, now + 1000);
+                View.Play("idle", now);
+                if (_ledge is null)
+                {
+                    Appear();
+                }
+
+                return now;
+            }
+        }
+
         var steps = Math.Floor((now - _since) / WalkStep + 0.01);
         var way = _to.X - _from.X;
         var gone = steps * View.Unit;
