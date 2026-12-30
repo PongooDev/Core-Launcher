@@ -17,16 +17,18 @@ public sealed class Pastimes(Random random)
     /// <summary>How near the mouse comes before he jumps out of the bush.</summary>
     public const double Startles = 170;
 
+    /// <summary>Over the edge; where something is below it, in a <see cref="Pond"/> of his own.</summary>
     public static readonly Pastime Fish = new("fish", 24, 13, 39, (-24, -10, 11)), Ramp = new("ramp", 30, 13, 41), Chest = new("chest", 13, 28, 31), Bush = new("bush_in", 23, 25, 32), Peek = new("peek", 0, 0, 0),
-        Campfire = new("campfire", 13, 25, 23);
+        Campfire = new("campfire", 13, 25, 23),
+        Pond = new("pond", 24, 13, 39);
 
     public static readonly IReadOnlyList<Pastime> All = [Fish, Ramp, Chest, Bush, Peek];
 
     private double _next = double.NaN;
     private string _last = "";
 
-    /// <summary>The one to do now, of those there is room for; null when it isn't time yet.</summary>
-    public Pastime? Next(double now, IReadOnlyList<Pastime> possible)
+    /// <summary>Whether it is time for one.</summary>
+    public bool IsDue(double now)
     {
         if (double.IsNaN(_next))
         {
@@ -34,8 +36,15 @@ public sealed class Pastimes(Random random)
             _next = now + Pause();
         }
 
+        return now >= _next;
+    }
+
+    /// <summary>The one to do now, of those there is room for; null when it isn't time yet.</summary>
+    public Pastime? Next(double now, IReadOnlyList<Pastime> possible)
+    {
+        var due = IsDue(now);
         var choices = possible.Where(pastime => pastime.Name != _last).ToArray();
-        if (now < _next || choices.Length == 0)
+        if (!due || choices.Length == 0)
         {
             return null;
         }
@@ -48,7 +57,7 @@ public sealed class Pastimes(Random random)
     private double Pause() => AtLeast + random.NextDouble() * (AtMost - AtLeast);
 
     /// <summary>What is on the hook: mostly a fish, sometimes a boot, rarely a tiny llama.</summary>
-    public string Catch() => random.Next(10) switch { < 6 => "fish", < 9 => "fish_boot", _ => "fish_llama" };
+    public string Catch(bool overEdge) => (overEdge ? "fish" : "pond") + random.Next(10) switch { < 6 => "", < 9 => "_boot", _ => "_llama" };
 
     /// <summary>The nearest place on his edge with room for it, over nothing that matters; null when there is none.</summary>
     public static double? Place(Pastime pastime, Ledge ledge, double x, double unit, IReadOnlyList<Rect> taken)
@@ -88,17 +97,18 @@ public sealed class Pastimes(Random random)
         }
     }
 
-    /// <summary>Where he can look in from behind the window's side with nothing under him; <paramref name="near"/> is the height he is at.</summary>
-    public static (Point Out, Point In)? Side(Size stage, double near, double unit, IReadOnlyList<Rect> taken, Random random)
+    /// <summary>Where he can look in from behind the window's side with nothing under him, there or on his way from <paramref name="foot"/>.</summary>
+    public static (Point Out, Point In)? Side(Size stage, Point foot, double unit, IReadOnlyList<Rect> taken, Random random)
     {
         var sides = new List<(Point Out, Point In)>();
         foreach (var right in new[] { true, false })
         {
             // So much of him that both eyes and the C's opening are to be seen.
             var x = right ? stage.Width - 5 * unit : 4 * unit;
-            var y = Enumerable.Range(0, 60).Select(step => 130 + step * 12d).Where(y => y < stage.Height - 40).OrderBy(y => Math.Abs(y - near + 120))
+            var y = Enumerable.Range(0, 60).Select(step => 130 + step * 12d).Where(y => y < stage.Height - 40).OrderBy(y => Math.Abs(y - foot.Y + 120))
                 .Cast<double?>().FirstOrDefault(y => !taken.Any(new Rect(x - 13 * unit, y!.Value - 26 * unit, 28 * unit, 28 * unit).IntersectsWith));
-            if (y is { } free)
+            // His jump goes a little higher than the straight line.
+            if (y is { } free && Flights.IsFree(new Way(foot, new Point(x, free)), 13 * unit, 24 * unit + 60, taken))
             {
                 sides.Add((new(right ? stage.Width + 16 * unit : -16 * unit, free), new(x, free)));
             }
