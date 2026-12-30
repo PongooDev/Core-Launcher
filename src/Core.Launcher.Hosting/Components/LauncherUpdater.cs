@@ -16,6 +16,7 @@ public sealed class LauncherUpdater
     private const int DownloadAttempts = 3;
 
     private readonly SemaphoreSlim _preparing = new(1, 1);
+    private volatile CancellationTokenSource? _ahead;
     private readonly GitHubClient _github;
     private readonly Action<string> _log;
 
@@ -57,17 +58,22 @@ public sealed class LauncherUpdater
 
     /// <summary>
     /// Downloads and checks the new exe without installing it, so that <see cref="InstallAsync"/> only has to swap it in.
-    /// Does nothing when it is already there; one that was cancelled goes on where it stopped.
+    /// Does nothing when it is already there; one that was cancelled goes on where it stopped. An install cancels it and
+    /// takes the download over, so that the player sees its progress.
     /// </summary>
     public async Task PrepareAsync(Release release, IProgress<string>? progress, CancellationToken cancellation)
     {
         await _preparing.WaitAsync(cancellation);
+        var ahead = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        _ahead = ahead;
         try
         {
-            await DownloadAsync(release, progress, cancellation);
+            await DownloadAsync(release, progress, ahead.Token);
         }
         finally
         {
+            // Not disposed: an install may be cancelling it right now.
+            _ahead = null;
             _preparing.Release();
         }
     }
@@ -89,6 +95,7 @@ public sealed class LauncherUpdater
     /// <summary>Puts the new exe in place of the running one. The caller restarts the launcher afterwards.</summary>
     public async Task InstallAsync(Release release, IProgress<string>? progress, CancellationToken cancellation)
     {
+        _ahead?.Cancel();
         await _preparing.WaitAsync(cancellation);
         try
         {

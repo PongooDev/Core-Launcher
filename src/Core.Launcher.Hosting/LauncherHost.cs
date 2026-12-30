@@ -343,6 +343,10 @@ public sealed class LauncherHost : IAsyncDisposable
                         Log.Write("GitHub didn't answer yet: starting with what is installed, and looking for updates in the background");
                         _ = CheckLaterAsync();
                     }
+                    else
+                    {
+                        _ = FetchLauncherUpdateAsync();
+                    }
                 });
                 _updates.ContinueWith(_ =>
                 {
@@ -396,6 +400,32 @@ public sealed class LauncherHost : IAsyncDisposable
         }
 
         OnChanged();
+        await FetchLauncherUpdateAsync();
+    }
+
+    /// <summary>
+    /// Downloads the launcher's update ahead, so that Update only swaps the exe and restarts. Not while a game runs: the
+    /// match needs the connection more. Installing stays the player's choice.
+    /// </summary>
+    private async Task FetchLauncherUpdateAsync()
+    {
+        if (Updater is not { Available: { } release, Executable: not null } || GamesRunning)
+        {
+            return;
+        }
+
+        try
+        {
+            await Updater.PrepareAsync(release, null, _shutdown.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // The launcher is closing, or the player pressed Update and that goes on with the download.
+        }
+        catch (Exception exception)
+        {
+            Log.Write($"Couldn't download Core Launcher {release.Tag} ahead: {exception.Message}. Update tries again");
+        }
     }
 
     /// <summary>

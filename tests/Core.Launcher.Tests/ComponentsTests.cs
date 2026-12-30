@@ -146,6 +146,39 @@ public sealed class ComponentsTests
     }
 
     [Fact]
+    public async Task AnInstallTakesOverAnUpdateThatIsStillBeingFetchedAhead()
+    {
+        using var folder = new TempFolder();
+        var executable = folder.Combine("CoreLauncher.exe");
+        File.WriteAllText(executable, "old");
+        var http = new FirstHangs();
+        var updater = new LauncherUpdater(new GitHubClient(new HttpClient(http)), new Version(0, 1, 0), executable, _ => { });
+        var release = new Release("v0.2.0", DateTimeOffset.UtcNow, [new ReleaseAsset("CoreLauncher.exe", 3, null, "https://example.test/CoreLauncher.exe")]);
+
+        var ahead = updater.PrepareAsync(release, null, TestContext.Current.CancellationToken);
+        await http.Asked.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        await updater.InstallAsync(release, null, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ahead);
+        Assert.Equal("new", File.ReadAllText(executable));
+    }
+
+    private sealed class FirstHangs : HttpMessageHandler
+    {
+        public TaskCompletionSource Asked { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (Asked.TrySetResult())
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("new") };
+        }
+    }
+
+    [Fact]
     public async Task TheServerHosterUpdatesFromItsOwnAssetAndRefusesAPartialDownload()
     {
         using var folder = new TempFolder();
