@@ -101,6 +101,60 @@ public sealed class BackdropTests
     });
 
     [Fact]
+    public void ClickingInAndOutOfTheLauncherDoesNotHoldAPictureBack() => OnUi(() =>
+    {
+        Assert.SkipUnless(SystemParameters.ClientAreaAnimation, "Windows' animations are off here");
+        using var folder = new TempFolder();
+        var look = new LookStore(folder.Combine("look.json"));
+        var activity = new AppActivity(look);
+        var clock = new FakeClock();
+        var backdrop = Make(look, activity, clock, 1);
+        Until(() => backdrop.Shown is not null);
+        for (var click = 0; click < 10; ++click)
+        {
+            clock.Turn(2.9);
+            activity.SetFocused(click % 2 == 0);
+            Assert.Equal(1, clock.Waiting);
+        }
+
+        Assert.Equal(0, backdrop.Cover);
+        clock.Turn(1.1);
+        Until(() => backdrop.Cover > 0);
+    });
+
+    [Fact]
+    public void APauseKeepsTheTimeAlreadyWaited() => OnUi(() =>
+    {
+        Assert.SkipUnless(SystemParameters.ClientAreaAnimation, "Windows' animations are off here");
+        using var folder = new TempFolder();
+        var look = new LookStore(folder.Combine("look.json"));
+        var activity = new AppActivity(look);
+        var clock = new FakeClock();
+        var backdrop = Make(look, activity, clock, 1);
+        Until(() => backdrop.Shown is not null);
+
+        void Pause()
+        {
+            activity.SetMinimized(true);
+            Assert.Equal(0, clock.Waiting);
+            clock.Turn(500);
+            activity.SetMinimized(false);
+        }
+
+        clock.Turn(20);
+        Pause();
+        clock.Turn(9);
+        Assert.Equal((0, 1), (backdrop.Cover, clock.Waiting));
+
+        // One second left: it stays a little longer, so the change isn't the first thing seen.
+        Pause();
+        clock.Turn(Backdrop.AtLeast.TotalSeconds - 0.5);
+        Assert.Equal((0, 1), (backdrop.Cover, clock.Waiting));
+        clock.Turn(0.6);
+        Until(() => backdrop.Cover > 0);
+    });
+
+    [Fact]
     public void ThePicturesInsideTheExeAllOpen()
     {
         Assert.True(Pictures.Names.Count >= 5);

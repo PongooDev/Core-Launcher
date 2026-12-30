@@ -21,7 +21,11 @@ public sealed class Backdrop : IBackdrop
     /// <summary>How dark it gets between two pictures.</summary>
     public const double Darkest = 0.95;
 
-    public static readonly TimeSpan PictureStays = TimeSpan.FromSeconds(80);
+    public static readonly TimeSpan PictureStays = TimeSpan.FromSeconds(30);
+
+    /// <summary>After a pause a picture stays at least this long, however little was left.</summary>
+    public static readonly TimeSpan AtLeast = TimeSpan.FromSeconds(3);
+
     public static readonly TimeSpan FadeOut = TimeSpan.FromSeconds(2.2);
     public static readonly TimeSpan FadeIn = TimeSpan.FromSeconds(2.8);
 
@@ -43,6 +47,10 @@ public sealed class Backdrop : IBackdrop
     private GradientTheme? _theme;
     private bool _stormShown;
     private IDisposable? _step;
+
+    /// <summary>When the picture is due to change, while <see cref="_step"/> waits for it; and what was left at a pause.</summary>
+    private TimeSpan _due;
+    private TimeSpan _left = PictureStays;
     private int _turn;
     private string? _coming;
 
@@ -147,6 +155,7 @@ public sealed class Backdrop : IBackdrop
     private void Change(string name)
     {
         _step?.Dispose();
+        _step = null;
         _coming = name;
         Load(name, picture =>
         {
@@ -247,19 +256,37 @@ public sealed class Backdrop : IBackdrop
     private void Wait()
     {
         _step?.Dispose();
-        _step = _activity.Animate && Shown is not null ? _clock.After(PictureStays, Next) : null;
+        _step = null;
+        _left = PictureStays;
+        GoOn();
+    }
+
+    private void GoOn()
+    {
+        if (_activity.Animate && Shown is not null)
+        {
+            _due = _clock.Now + _left;
+            _step = _clock.After(_left, Next);
+        }
     }
 
     private void OnActivity()
     {
         if (_activity.Animate)
         {
-            if (Shown is not null && _coming is null)
+            // Only after a pause: this comes with every change of focus too, and those must not start the wait again.
+            if (_step is null && _coming is null)
             {
-                Wait();
+                GoOn();
             }
 
             return;
+        }
+
+        if (_step is not null && _coming is null)
+        {
+            var left = _due - _clock.Now;
+            _left = left > AtLeast ? left : AtLeast;
         }
 
         _step?.Dispose();
