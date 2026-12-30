@@ -55,11 +55,12 @@ public sealed class CreativeServerTests
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1510));
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1520));
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1521));
+        Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1530));
         Assert.Equal([KnownBuilds.TheCombine, KnownBuilds.Creative], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1241));
 
         // 14.60 dropped The Combine's playlist and kept its map: a server there ends itself (Core-Launcher #37).
         Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1450));
-        foreach (var changelist in new[] { KnownBuilds.Fortnite1460, KnownBuilds.Fortnite1500, KnownBuilds.Fortnite1510, KnownBuilds.Fortnite1521 })
+        foreach (var changelist in new[] { KnownBuilds.Fortnite1460, KnownBuilds.Fortnite1500, KnownBuilds.Fortnite1510, KnownBuilds.Fortnite1530 })
         {
             Assert.DoesNotContain(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(changelist));
         }
@@ -68,7 +69,7 @@ public sealed class CreativeServerTests
         Assert.DoesNotContain(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1150));
         Assert.DoesNotContain(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1131));
         Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite700));
-        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1521 + 1));
+        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1530 + 1));
         Assert.Equal("Playlist_PlaygroundV2", KnownBuilds.Creative.Playlist);
         Assert.True(new ServerSettings().HostCreative);
     }
