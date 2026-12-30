@@ -494,6 +494,47 @@ public static class Snapshots
         Save(root, Path.Combine(folder, "setup-failed.png"), 1060, 595);
     }
 
+    /// <summary>Home's cards with no build, one, and the least room.</summary>
+    public static void WriteCards(MainWindow window, MainViewModel model, string folder)
+    {
+        var content = (FrameworkElement)window.Content;
+        model.CurrentPage = LauncherPage.Home;
+        Settle(content, 960, 560);
+        Save(content, Path.Combine(folder, "home-least.png"), 960, 560);
+        var builds = model.Host.Settings.Builds;
+        foreach (var count in new[] { 1, 0 })
+        {
+            var settings = Hosting.Settings.SettingsStore.Clone(model.Host.Settings);
+            settings.Builds = [.. builds.Take(count)];
+            settings.SelectedBuild = count > 0 ? builds[0].Name : "";
+            model.Host.SaveSettings(settings);
+            window.Parts.Look.Change(look => look.LastPlayed.Clear());
+            Settle(content, 1180, 820);
+            Save(content, Path.Combine(folder, $"home-builds{count}.png"), 1180, 820);
+        }
+    }
+
+    /// <summary>A card of every season, for how each outfit fits on it.</summary>
+    public static void WriteSeasons(string folder)
+    {
+        var page = new JumpBackIn();
+        var cards = CoreySheet.Shared.Looks.Where(look => look.Value.Season is not null).Select(look => new BuildCard(look.Key, look.Value.Name, look.Key, look.Key) { Played = "Played 13 days ago" }).ToArray();
+        var rows = new StackPanel { Background = (Brush)Application.Current.Resources["BackgroundBrush"] };
+        foreach (var row in cards.Chunk(5))
+        {
+            rows.Children.Add(new ItemsControl { ItemsSource = row, ItemTemplate = Descendants<ItemsControl>(Laid(page)).First().ItemTemplate, ItemsPanel = Descendants<ItemsControl>(page).First().ItemsPanel, Margin = new Thickness(12) });
+        }
+
+        Settle(rows, 990, 440);
+        Save(rows, Path.Combine(folder, "home-seasons.png"), 990, 440);
+
+        static JumpBackIn Laid(JumpBackIn page)
+        {
+            Settle(page, 990, 440);
+            return page;
+        }
+    }
+
     /// <summary>Home under each preset without a picture, and Look and sound with the player's own colours.</summary>
     public static void WriteThemes(MainWindow window, MainViewModel model, string folder)
     {
@@ -503,8 +544,12 @@ public static class Snapshots
         // Home on every picture, for how the lines and the texts read on each.
         for (var picture = 0; picture < Pictures.Names.Count; ++picture)
         {
-            Settle(content, 1180, 820);
-            Save(content, Path.Combine(folder, $"home-{Path.GetFileNameWithoutExtension(look.Current.LastPicture ?? "storm")}-{picture}.png"), 1180, 820);
+            foreach (var (suffix, width, height) in Sizes)
+            {
+                Settle(content, width, height);
+                Save(content, Path.Combine(folder, $"home-picture{picture}{suffix}.png"), width, height);
+            }
+
             window.Parts.Backdrop.Next();
         }
 

@@ -69,6 +69,7 @@ public sealed class LookStore
                 saved.NewsSeen ??= "";
                 saved.Outfit ??= [];
                 saved.Unlocked ??= [];
+                saved.LastPlayed ??= [];
                 saved.MusicVolume = double.IsFinite(saved.MusicVolume) ? Math.Clamp(saved.MusicVolume, 0, 1) : 0;
                 return saved;
             }

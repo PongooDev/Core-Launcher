@@ -149,7 +149,8 @@ public static class CoreyPlaces
                     spots.Add(element);
                 }
 
-                if (Matters(element))
+                // A card he may use the edge of: what is written on it counts, not the whole of it.
+                if (Matters(element) && !(element is ButtonBase && Spot.GetName(element) is { Length: > 0 }))
                 {
                     if (Box(element, stage) is { } whole && Rect.Intersect(whole, seen) is { Width: > 1, Height: > 1 } box)
                     {
