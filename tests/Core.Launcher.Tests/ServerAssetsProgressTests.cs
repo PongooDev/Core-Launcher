@@ -106,6 +106,51 @@ public sealed partial class ServerAssetsTests
     }
 
     [Fact]
+    public async Task AnUpdateThatBrokeOffGoesOnWhereItStoppedAtTheNextTry()
+    {
+        using var folder = new TempFolder();
+        var target = folder.Combine("CoreLauncher.exe.new");
+        var server = new RangeServer(BigBody) { Plan = index => index == 0 ? (StallAfter: null, CutAfter: 700_000) : (null, null), ChunkSize = 100_000 };
+        Task Try() => Downloads.FileAsync(new HttpClient(server), "https://example.test/exe", target, BigBody.Length, Hash(BigBody), null, TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<IOException>(Try);
+        Assert.False(File.Exists(target));
+        await Try();
+
+        Assert.Equal(700_000, server.Ranges[1]!.Ranges.Single().From);
+        Assert.Equal([target], Directory.GetFiles(folder.Path));
+        Assert.Equal(BigBody, File.ReadAllBytes(target));
+    }
+
+    [Fact]
+    public async Task ADownloadWithoutAHashNeverGoesOnFromAnOlderFile()
+    {
+        using var folder = new TempFolder();
+        var server = new RangeServer(BigBody) { Plan = index => index == 0 ? (StallAfter: null, CutAfter: 700_000) : (null, null), ChunkSize = 100_000 };
+        Task Try() => Downloads.FileAsync(new HttpClient(server), "https://example.test/zip", folder.Combine("a.zip"), null, null, null, TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<IOException>(Try);
+        Assert.Empty(Directory.GetFiles(folder.Path));
+        await Try();
+
+        Assert.All(server.Ranges, Assert.Null);
+    }
+
+    [Fact]
+    public async Task ADownloadedFileIsHashedAsItArrivesAndStillRefusedWhenItIsWrong()
+    {
+        using var folder = new TempFolder();
+        var target = folder.Combine("Core.dll");
+        var wrong = (byte[])BigBody.Clone();
+        wrong[^1] ^= 1;
+        var server = new RangeServer(wrong) { ChunkSize = 100_000 };
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Downloads.FileAsync(new HttpClient(server), "https://example.test/dll", target, BigBody.Length, Hash(BigBody), null, TestContext.Current.CancellationToken));
+
+        Assert.Empty(Directory.GetFiles(folder.Path));
+    }
+
+    [Fact]
     public async Task GivesUpAfterTheLastAttempt()
     {
         using var folder = new TempFolder();

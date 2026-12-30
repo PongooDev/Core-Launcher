@@ -60,7 +60,7 @@ public partial class App : Application
     private async Task StartAsync(bool softwareRendering)
     {
         await WaitForPreviousAsync();
-        var host = new LauncherHost(Option("--data") is { } folder ? new LauncherPaths(Path.GetFullPath(folder)) : LauncherPaths.Default);
+        var host = new LauncherHost(DataFolder());
         _host = host;
 
         // An exception on a background thread (the server pool's timer, the backend's pipe) never reaches the
@@ -147,6 +147,21 @@ public partial class App : Application
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OperationCanceledException)
         {
         }
+    }
+
+    /// <summary>A file of this name beside the exe keeps everything in <c>data</c> beside it: a copy to try out, or one on a stick.</summary>
+    private const string OwnFolderMarker = "own-data-folder.txt";
+
+    private LauncherPaths DataFolder()
+    {
+        if (Option("--data") is { } folder)
+        {
+            return new LauncherPaths(Path.GetFullPath(folder));
+        }
+
+        return Path.GetDirectoryName(Environment.ProcessPath) is { } beside && File.Exists(Path.Combine(beside, OwnFolderMarker))
+            ? new LauncherPaths(Path.Combine(beside, "data"))
+            : LauncherPaths.Default;
     }
 
     /// <summary><c>--data &lt;folder&gt;</c> keeps settings, downloads and logs in that folder instead of %LOCALAPPDATA%\Core-Launcher.</summary>

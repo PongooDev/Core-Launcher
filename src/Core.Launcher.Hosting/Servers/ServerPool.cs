@@ -126,6 +126,8 @@ public sealed class ServerPool : IDisposable
     private int[] _instances = [];
     private DateTimeOffset _updatedAt;
     private ITimer? _timer;
+    private int _waking;
+    private volatile IReadOnlyList<ServerSlotView> _views = [];
 
     public ServerPool(IServerStarter starter, LogChannel log, TimeProvider time)
     {
@@ -179,16 +181,29 @@ public sealed class ServerPool : IDisposable
 
     public void StartTimer() => _timer ??= _time.CreateTimer(_ => Tick(), null, TimeSpan.Zero, TickInterval);
 
-    public IReadOnlyList<ServerSlotView> Slots
+    /// <summary>
+    /// Looks at the servers now instead of at the timer's next tick, on another thread: something they wait for may have
+    /// happened. Does nothing before <see cref="StartTimer"/>.
+    /// </summary>
+    public void Wake()
     {
-        get
+        if (_timer is null || Interlocked.Exchange(ref _waking, 1) == 1)
         {
-            lock (_gate)
-            {
-                return [.. _slots.Select(slot => slot.View())];
-            }
+            return;
         }
+
+        _ = Task.Run(() =>
+        {
+            Volatile.Write(ref _waking, 0);
+            Tick();
+        });
     }
+
+    /// <summary>The servers as of the last change. Never waits: a tick holds the pool's lock while it starts a server, which reads the disk, and the window asks for this.</summary>
+    public IReadOnlyList<ServerSlotView> Slots => _views;
+
+    /// <summary>Updates <see cref="Slots"/>; the caller holds the lock.</summary>
+    private void Publish() => _views = [.. _slots.Select(slot => slot.View())];
 
     /// <summary>Stops a server on purpose; it starts again right away, without counting as a failure. A held one starts too.</summary>
     public void Restart(int instance)
@@ -205,6 +220,8 @@ public sealed class ServerPool : IDisposable
                 _log.Write($"Server {instance}: restart requested");
                 held.Release(_time.GetUtcNow());
             }
+
+            Publish();
         }
 
         Tick();
@@ -234,6 +251,7 @@ public sealed class ServerPool : IDisposable
             }
 
             _instances = [.. Enumerable.Range(1, Math.Min(_instances.Length, _slots.Count))];
+            Publish();
         }
 
         if (removedSlot.Server is { } server)
@@ -272,6 +290,8 @@ public sealed class ServerPool : IDisposable
                 _log.Write($"Server pool: {exception}");
                 changed = true;
             }
+
+            Publish();
         }
 
         if (changed)
@@ -348,6 +368,8 @@ public sealed class ServerPool : IDisposable
             next.BuildFolder = _starter.BuildFolder(next.Instance);
             next.Begin(_starter.Start(next.Instance), now);
             _log.Write($"Server {next.Instance}: started (pid {next.Server!.Id})");
+            _ = next.Server.Ready.ContinueWith(_ => Wake(), TaskScheduler.Default);
+            _ = next.Server.Finished.ContinueWith(_ => Wake(), TaskScheduler.Default);
         }
         catch (Exception exception)
         {
