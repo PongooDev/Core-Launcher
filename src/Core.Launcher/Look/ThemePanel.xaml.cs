@@ -8,7 +8,7 @@ using Core.Launcher.Hosting.Settings;
 namespace Core.Launcher;
 
 /// <summary>
-/// Settings, Look and sound: the ready-made themes, the player's own six colours, and the code that carries a theme to a
+/// Settings, Look and sound: the ready-made themes, the player's own ones of six colours, and the code that carries a theme to a
 /// friend. The code box shows the theme in use; type or paste another one there to use that.
 /// </summary>
 public partial class ThemePanel : UserControl
@@ -16,7 +16,7 @@ public partial class ThemePanel : UserControl
     private static readonly string[] ColorNames = ["Darkest", "Dark", "Middle", "Light", "Buttons", "Marks"];
 
     private readonly LauncherParts _parts;
-    private readonly RadioButton _own;
+    private readonly RadioButton[] _own;
     private readonly Button[] _colors;
     private GradientTheme? _shown;
     private bool _showing;
@@ -31,8 +31,12 @@ public partial class ThemePanel : UserControl
             Choices.Children.Add(Choice(preset.Name, preset, () => preset.Id));
         }
 
-        _own = Choice("My own", GradientTheme.Of(parts.Look.Current), () => LookSettings.OwnTheme);
-        Choices.Children.Add(_own);
+        _own = [.. LookSettings.OwnThemes.Select(id => Choice(GradientTheme.OwnName(id), GradientTheme.Of(parts.Look.Current) with { Id = id }, () => id))];
+        foreach (var own in _own)
+        {
+            Choices.Children.Add(own);
+        }
+
         _colors = [.. ColorNames.Select((name, index) =>
         {
             var button = new Button { Style = (Style)Resources["ColorButton"], Content = name };
@@ -76,18 +80,18 @@ public partial class ThemePanel : UserControl
 
         _shown = theme;
         _showing = true;
-        var own = theme.Id == LookSettings.OwnTheme;
         foreach (RadioButton choice in Choices.Children)
         {
-            choice.IsChecked = choice == _own ? own : !own && (string)choice.Tag == theme.Id;
+            choice.IsChecked = (string)choice.Tag == theme.Id;
         }
 
-        if (look.OwnGradient is not null)
+        // An empty one shows what it would start from: the theme in use.
+        foreach (var own in _own)
         {
-            _own.Background = Sky(GradientTheme.Own(look) ?? theme);
+            own.Background = Sky(GradientTheme.Own(look, (string)own.Tag) ?? theme);
         }
 
-        Own.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
+        Own.Visibility = LookSettings.OwnThemes.Contains(theme.Id) ? Visibility.Visible : Visibility.Collapsed;
         foreach (var (button, color) in _colors.Zip(theme.Colors))
         {
             button.Background = new SolidColorBrush(color);
@@ -100,10 +104,10 @@ public partial class ThemePanel : UserControl
 
     private void Use(string id) => _parts.Look.Change(look =>
     {
-        // The first one of their own starts from what they were looking at.
-        if (id == LookSettings.OwnTheme && GradientTheme.Own(look) is null)
+        // An empty one of their own starts from what they were looking at.
+        if (LookSettings.OwnThemes.Contains(id) && GradientTheme.Own(look, id) is null)
         {
-            look.OwnGradient = GradientTheme.Of(look).ToHex();
+            look.SetOwnColors(id, GradientTheme.Of(look).ToHex());
         }
 
         look.Theme = id;
@@ -120,9 +124,10 @@ public partial class ThemePanel : UserControl
 
     private void OnPicked(Color color) => _parts.Look.Change(look =>
     {
-        var colors = GradientTheme.Of(look).ToHex();
+        var theme = GradientTheme.Of(look);
+        var colors = theme.ToHex();
         colors[_picking] = GradientTheme.Hex(color);
-        (look.OwnGradient, look.Theme) = (colors, LookSettings.OwnTheme);
+        look.SetOwnColors(theme.Id, colors);
     });
 
     private void OnCodeChanged(object sender, TextChangedEventArgs e)
@@ -168,11 +173,13 @@ public partial class ThemePanel : UserControl
             return;
         }
 
-        var preset = GradientTheme.Presets.FirstOrDefault(preset => preset.Colors.SequenceEqual(colors));
-        // Colours of their own that no preset has would be gone: only one set is kept.
-        if (preset is null && GradientTheme.Own(_parts.Look.Current) is { } own && !own.Colors.SequenceEqual(colors) &&
-            !GradientTheme.Presets.Any(known => known.Colors.SequenceEqual(own.Colors)) &&
-            !MessageDialog.Ask(Window.GetWindow(this), "Replace your own colours?", $"This code takes their place. To keep yours, write down their code first:\n{ThemeCode.Write(own)}", "Replace", "Keep mine"))
+        var look = _parts.Look.Current;
+        var known = GradientTheme.Presets.Concat(LookSettings.OwnThemes.Select(id => GradientTheme.Own(look, id)).OfType<GradientTheme>())
+            .FirstOrDefault(theme => theme.Colors.SequenceEqual(colors));
+        var place = GradientTheme.OwnFor(look, out var free);
+        // Colours of their own would be gone: every place for them is taken.
+        if (known is null && !free && GradientTheme.Own(look, place) is { } own &&
+            !MessageDialog.Ask(Window.GetWindow(this), $"Replace \u201C{own.Name}\u201D?", $"All your own themes are in use, so this code takes its place. To keep it, write down its code first:\n{ThemeCode.Write(own)}", "Replace", "Keep mine"))
         {
             return;
         }
@@ -180,12 +187,12 @@ public partial class ThemePanel : UserControl
         _shown = null;
         _parts.Look.Change(look =>
         {
-            if (preset is null)
+            if (known is null)
             {
-                look.OwnGradient = [.. colors.Select(GradientTheme.Hex)];
+                look.SetOwnColors(place, [.. colors.Select(GradientTheme.Hex)]);
             }
 
-            look.Theme = preset?.Id ?? LookSettings.OwnTheme;
+            look.Theme = known?.Id ?? place;
         });
         // The same theme again changes nothing, and the box still holds what was typed.
         _shown = null;

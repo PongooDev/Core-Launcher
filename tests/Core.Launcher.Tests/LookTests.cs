@@ -97,12 +97,57 @@ public sealed class LookTests
     [Fact]
     public void EveryPresetReadsWellAndHasAnIdOfItsOwn()
     {
-        Assert.Equal(GradientTheme.Presets.Count, GradientTheme.Presets.Select(preset => preset.Id).Append(LookSettings.OwnTheme).Distinct().Count() - 1);
+        Assert.Equal(GradientTheme.Presets.Count, GradientTheme.Presets.Select(preset => preset.Id).Concat(LookSettings.OwnThemes).Distinct().Count() - LookSettings.OwnThemes.Count);
         foreach (var preset in GradientTheme.Presets)
         {
             var colors = preset.ToHex();
             TextStaysReadableOnEverySurface(colors[0], colors[1], colors[2], colors[3], colors[4], colors[5]);
         }
+    }
+
+    [Fact]
+    public void ThereAreThreeOwnThemesAndTheOldOneIsTheFirst()
+    {
+        List<string> old = ["#0A1420", "#10283A", "#1D4A5C", "#6A9FA8", "#A33A5E", "#FFB38A"];
+        var path = Path.Combine(Directory.CreateTempSubdirectory("core-look").FullName, "look.json");
+        File.WriteAllText(path, $$"""{ "Theme": "own", "OwnGradient": ["{{string.Join("\", \"", old)}}"] }""");
+        var store = new LookStore(path);
+
+        Assert.Equal(("own", "My own"), (GradientTheme.Of(store.Current).Id, GradientTheme.Of(store.Current).Name));
+        Assert.Equal(old, GradientTheme.Of(store.Current).ToHex());
+
+        store.Change(look =>
+        {
+            look.SetOwnColors("own2", GradientTheme.Presets[1].ToHex());
+            look.SetOwnColors("own3", GradientTheme.Presets[2].ToHex());
+            look.Theme = "own3";
+        });
+        var again = new LookStore(path).Current;
+
+        Assert.Equal(["My own", "My own 2", "My own 3"], LookSettings.OwnThemes.Select(id => GradientTheme.Own(again, id)!.Name));
+        Assert.Equal(old, GradientTheme.Own(again, "own")!.ToHex());
+        Assert.Equal(GradientTheme.Presets[1].Colors, GradientTheme.Own(again, "own2")!.Colors);
+        Assert.Equal(("own3", GradientTheme.Presets[2].Night), (GradientTheme.Of(again).Id, GradientTheme.Of(again).Night));
+    }
+
+    [Fact]
+    public void APastedThemeTakesAFreePlaceFirst()
+    {
+        static List<string> Colors(int step) => [.. Enumerable.Range(1, 6).Select(part => $"#{part * step:X2}0102")];
+        var look = new LookSettings { Theme = LookSettings.OwnTheme, OwnGradient = Colors(1) };
+        Assert.Equal(("own2", true), (GradientTheme.OwnFor(look, out var free), free));
+
+        look.OwnGradient2 = Colors(2);
+        Assert.Equal(("own3", true), (GradientTheme.OwnFor(look, out free), free));
+
+        look.OwnGradient3 = Colors(3);
+        Assert.Equal(("own", false), (GradientTheme.OwnFor(look, out free), free));
+        look.Theme = "own2";
+        Assert.Equal(("own2", false), (GradientTheme.OwnFor(look, out free), free));
+
+        // A preset's colours aren't lost.
+        look.OwnGradient3 = GradientTheme.Storm.ToHex();
+        Assert.Equal(("own3", true), (GradientTheme.OwnFor(look, out free), free));
     }
 
     [Fact]

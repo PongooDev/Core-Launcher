@@ -10,11 +10,40 @@ public sealed class LookSettings
     public const string DefaultTheme = "storm";
     public const string OwnTheme = "own";
 
-    /// <summary>A preset's id, or <see cref="OwnTheme"/> for <see cref="OwnGradient"/>.</summary>
+    /// <summary>The player's own themes. The first keeps the id and the setting it had when there was only one.</summary>
+    public static IReadOnlyList<string> OwnThemes { get; } = [OwnTheme, "own2", "own3"];
+
+    /// <summary>A preset's id, or one of <see cref="OwnThemes"/>.</summary>
     public string Theme { get; set; } = DefaultTheme;
 
     /// <summary>The player's own gradient: darkest to lightest, then the two accents, as #RRGGBB. Null until one is made.</summary>
     public List<string>? OwnGradient { get; set; }
+
+    /// <summary>The second own theme's colours, as <see cref="OwnGradient"/>.</summary>
+    public List<string>? OwnGradient2 { get; set; }
+
+    /// <summary>The third own theme's colours, as <see cref="OwnGradient"/>.</summary>
+    public List<string>? OwnGradient3 { get; set; }
+
+    /// <summary>The colours of one of <see cref="OwnThemes"/>; null for an empty one and for any other id.</summary>
+    public List<string>? OwnColors(string id) => id switch
+    {
+        OwnTheme => OwnGradient,
+        "own2" => OwnGradient2,
+        "own3" => OwnGradient3,
+        _ => null,
+    };
+
+    public void SetOwnColors(string id, List<string> colors)
+    {
+        switch (id)
+        {
+            case OwnTheme: OwnGradient = colors; break;
+            case "own2": OwnGradient2 = colors; break;
+            case "own3": OwnGradient3 = colors; break;
+            default: throw new ArgumentOutOfRangeException(nameof(id), id, null);
+        }
+    }
 
     /// <summary>The background pictures. Off shows the theme's gradient alone.</summary>
     public bool Pictures { get; set; } = true;

@@ -44,13 +44,28 @@ public sealed record GradientTheme(string Id, string Name, Color Night, Color Sh
 
     /// <summary>The theme the settings name; the storm when they name nothing usable.</summary>
     public static GradientTheme Of(LookSettings look) =>
-        (look.Theme == LookSettings.OwnTheme ? Own(look) : Presets.FirstOrDefault(preset => preset.Id == look.Theme)) ?? Storm;
+        (LookSettings.OwnThemes.Contains(look.Theme) ? Own(look, look.Theme) : Presets.FirstOrDefault(preset => preset.Id == look.Theme)) ?? Storm;
 
-    /// <summary>The player's own, used or not; null when there is none that can be read.</summary>
-    public static GradientTheme? Own(LookSettings look) =>
-        look.OwnGradient is { Count: 6 } own && own.Select(TryRgb).OfType<Color>().ToArray() is { Length: 6 } colors
-            ? new(LookSettings.OwnTheme, "My own", colors[0], colors[1], colors[2], colors[3], colors[4], colors[5])
+    /// <summary>One of the player's own, used or not; null when it is empty or can't be read.</summary>
+    public static GradientTheme? Own(LookSettings look, string id) =>
+        look.OwnColors(id) is { Count: 6 } own && own.Select(TryRgb).OfType<Color>().ToArray() is { Length: 6 } colors
+            ? new(id, OwnName(id), colors[0], colors[1], colors[2], colors[3], colors[4], colors[5])
             : null;
+
+    public static string OwnName(string id) => id == LookSettings.OwnTheme ? "My own" : $"My own {id[LookSettings.OwnTheme.Length..]}";
+
+    /// <summary>
+    /// Where a pasted theme goes: the own theme in use if it is free, else the first free one, else the one in use (or the
+    /// first). Free: empty, or with a preset's colours, which aren't lost.
+    /// </summary>
+    public static string OwnFor(LookSettings look, out bool free)
+    {
+        bool Free(string id) => Own(look, id) is not { } own || Presets.Any(preset => preset.Colors.SequenceEqual(own.Colors));
+        var inUse = LookSettings.OwnThemes.Contains(look.Theme) ? look.Theme : LookSettings.OwnTheme;
+        var place = LookSettings.OwnThemes.OrderByDescending(id => id == inUse).FirstOrDefault(Free);
+        free = place is not null;
+        return place ?? inUse;
+    }
 
     private static GradientTheme Of(string id, string name, params string[] colors) =>
         new(id, name, Rgb(colors[0]), Rgb(colors[1]), Rgb(colors[2]), Rgb(colors[3]), Rgb(colors[4]), Rgb(colors[5]));
