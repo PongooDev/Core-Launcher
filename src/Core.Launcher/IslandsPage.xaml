@@ -7,7 +7,7 @@
 
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,300,0" WindowChrome.IsHitTestVisibleInChrome="True">
                 <Button Command="{Binding RefreshCommand}" IsEnabled="{Binding Idle}" ToolTip="Read your islands from the backend again">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />

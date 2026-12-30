@@ -449,7 +449,7 @@
             <!-- Look, music and Corey: LookPanel, which saves by itself. -->
             <TabItem Header="Look and sound">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <local:LookPanel />
+                    <local:LookPanel Parts="{Binding DataContext.Parts, RelativeSource={RelativeSource AncestorType=Window}}" />
                 </ScrollViewer>
             </TabItem>
 

@@ -13,19 +13,25 @@ public partial class LookPanel : UserControl
     private LauncherParts? _parts;
     private bool _showing;
 
-    public LookPanel()
+    public static readonly DependencyProperty PartsProperty = DependencyProperty.Register(nameof(Parts), typeof(LauncherParts), typeof(LookPanel),
+        new PropertyMetadata(null, (target, e) => ((LookPanel)target).Attach((LauncherParts?)e.NewValue)));
+
+    public LookPanel() => InitializeComponent();
+
+    /// <summary>Set once, from the window's model.</summary>
+    public LauncherParts? Parts
     {
-        InitializeComponent();
-        Loaded += (_, _) => Attach();
+        get => (LauncherParts?)GetValue(PartsProperty);
+        set => SetValue(PartsProperty, value);
     }
 
-    private void Attach()
+    private void Attach(LauncherParts? parts)
     {
-        if (_parts is null && Window.GetWindow(this) is MainWindow window)
+        if (_parts is null && parts is not null)
         {
-            _parts = window.Parts;
-            _parts.Look.Changed += Show;
-            _parts.Music.Changed += Show;
+            _parts = parts;
+            parts.Look.Changed += Show;
+            parts.Music.Changed += Show;
         }
 
         Show();

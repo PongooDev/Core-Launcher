@@ -1,0 +1,55 @@
+using System.Windows;
+using System.Windows.Threading;
+using Core.Launcher.Hosting;
+using Core.Launcher.Hosting.Dlls;
+using Core.Launcher.Hosting.Settings;
+
+namespace Core.Launcher.Tests;
+
+/// <summary>
+/// Not a check: draws every page to PNGs with sample data, without a window, host, backend, server or game. Runs only when
+/// CORE_PICTURES names a folder, and alone (<c>-class Core.Launcher.Tests.PagePictures</c>), as WPF allows one Application a
+/// process.
+/// </summary>
+public sealed class PagePictures
+{
+    [Fact]
+    public void DrawEveryPage()
+    {
+        var target = Environment.GetEnvironmentVariable("CORE_PICTURES");
+        Assert.SkipWhen(string.IsNullOrEmpty(target), "CORE_PICTURES isn't set");
+        Exception? failure = null;
+        var ui = new Thread(() =>
+        {
+            try
+            {
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+                var app = new Application();
+                app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/CoreLauncher;component/Theme.xaml", UriKind.Relative) });
+                using var folder = new TempFolder();
+                var host = new LauncherHost(new LauncherPaths(folder.Combine("Launcher")));
+                var build = Directory.CreateDirectory(folder.Combine("Fortnite")).FullName;
+                var settings = SettingsStore.Clone(host.Settings);
+                settings.PlayerName = "Player";
+                settings.Builds = [new BuildSettings { Name = "Fortnite 14.60", Path = build, Changelist = 14786821, ClientDlls = [DllRole.Redirect, DllRole.Client], ServerDlls = [DllRole.Redirect, DllRole.Server] }, new BuildSettings { Name = "Fortnite 12.41", Path = build, Changelist = 12905909 }];
+                settings.SelectedBuild = "Fortnite 14.60";
+                var exe = settings.Builds[0].ExecutablePath;
+                Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
+                File.WriteAllBytes(exe, []);
+                host.SaveSettings(settings);
+                // Nothing moves, so a picture shows the page at rest.
+                new LookStore(host.Paths.Look).Change(look => look.Animations = false);
+                var model = new MainViewModel(host);
+                Snapshots.Write(new MainWindow(model), model, Path.GetFullPath(target!), hostingPreview: true);
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+        ui.SetApartmentState(ApartmentState.STA);
+        ui.Start();
+        ui.Join();
+        Assert.Null(failure);
+    }
+}

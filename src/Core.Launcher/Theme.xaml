@@ -2,6 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:Core.Launcher"
                     xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Assets/Corey/icons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <!-- The storm's colours, so the designer and a window without a backdrop have some. Themes.Apply replaces them all: use
          them as DynamicResource. The four state colours below them never change. -->
     <SolidColorBrush x:Key="BackgroundBrush" Color="#1A0A2E" />

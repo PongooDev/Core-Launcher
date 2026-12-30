@@ -99,7 +99,7 @@
 
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" Content="Hosting" IsChecked="{Binding Hosting}" VerticalAlignment="Center"
+            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" Content="Hosting" IsChecked="{Binding Hosting}" VerticalAlignment="Center" Margin="0,0,320,0" WindowChrome.IsHitTestVisibleInChrome="True"
                       ToolTip="Keep game servers ready for matches" />
             <TextBlock Text="Servers" Style="{StaticResource PageTitle}" />
         </DockPanel>
