@@ -69,7 +69,7 @@ public sealed partial class LiveCorey
     {
         var look = _parts.Look.Current;
         var here = Shown && View.Opacity > 0 && look.Pet && look.Unlocked.Contains(Wardrobe.Llama);
-        return new(here, Animate, _moving is Moving.Air or Moving.Carried ? null : _ledge, View.Foot.X, Partying, View.Animation == "sleep");
+        return new(here, Animate, _moving is Moving.Air or Moving.Carried ? null : _ledge, View.Foot.X, Partying, View.Animation == "sleep", _petRides);
     }
 
     /// <summary>Reads the numbers again and compares them with those from before the game.</summary>
@@ -102,6 +102,8 @@ public sealed partial class LiveCorey
     {
         if (_parts.Welcome.Flow.Step != WelcomeStep.Nothing)
         {
+            // The intro brought him; the glider would be a second arrival.
+            _arrived = true;
             CloseBubble();
             _welcoming ??= Hold();
         }
