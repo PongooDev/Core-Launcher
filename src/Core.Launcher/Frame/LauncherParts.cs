@@ -14,8 +14,8 @@ public sealed class LauncherParts
         Activity = new AppActivity(Look);
         Backdrop = new Backdrop(Look, Activity);
         Music = new SilentMusic(Look);
-        Streak = new StillStreak(Look);
-        Corey = new StillCorey();
+        Streak = new Streak(Look);
+        Corey = new LiveCorey();
         Admin = new NoAdminActions();
         Help = new NoHelp();
         State = new LauncherState(model, this);

@@ -140,6 +140,72 @@ public static class Snapshots
         }
     }
 
+    /// <summary>Corey moving, as strips of pictures in order (one per moment), to check how his animations read.</summary>
+    public static void WriteCorey(MainWindow window, MainViewModel model, string folder)
+    {
+        var content = (FrameworkElement)window.Content;
+        var corey = (LiveCorey)model.Parts!.Corey;
+        model.CurrentPage = LauncherPage.Home;
+        Settle(content, 1180, 820);
+        model.Parts.Look.Change(look => look.Animations = true);
+        Strip("corey-day", 48, 400, null);
+        corey.GoNear(new Point(900, 0));
+        Strip("corey-jump", 24, 70, null);
+        corey.Clock.Skip(3000);
+        corey.Say("Need help?", null, () => { });
+        Strip("corey-bubble", 1, 10, null);
+        Settle(content, 1180, 820);
+        Save(content, Path.Combine(folder, "corey-bubble-page.png"), 1180, 820);
+        corey.Bubble.Hide();
+        corey.Tell(CoreyNews.Failed);
+        Settle(content, 1180, 820);
+        Save(content, Path.Combine(folder, "corey-failed-page.png"), 1180, 820);
+        corey.Bubble.Hide();
+        corey.ClickForPicture();
+        Strip("corey-party", 48, 120, null);
+        Save(content, Path.Combine(folder, "corey-party-page.png"), 1180, 820);
+        corey.Clock.Skip(12000);
+        foreach (var (page, name) in Pages)
+        {
+            model.CurrentPage = page;
+            foreach (var (suffix, width, height) in Sizes)
+            {
+                Settle(content, width, height);
+                corey.Clock.Skip(1500);
+                Settle(content, width, height);
+                Save(content, Path.Combine(folder, $"corey-on-{name}{suffix}.png"), width, height);
+            }
+        }
+
+        void Strip(string name, int count, double step, Action<int>? each)
+        {
+            const int Wide = 220, High = 190, Columns = 8;
+            var sheet = new DrawingVisual();
+            using (var drawing = sheet.RenderOpen())
+            {
+                for (var index = 0; index < count; ++index)
+                {
+                    each?.Invoke(index);
+                    content.UpdateLayout();
+                    var bitmap = new RenderTargetBitmap(1180, 820, 96, 96, PixelFormats.Pbgra32);
+                    bitmap.Render(content);
+                    var foot = corey.View.Foot;
+                    var part = new Int32Rect((int)Math.Clamp(foot.X - Wide / 2, 0, 1180 - Wide), (int)Math.Clamp(foot.Y - High + 40, 0, 820 - High), Wide, High);
+                    drawing.DrawImage(new CroppedBitmap(bitmap, part), new Rect(index % Columns * (Wide + 2), index / Columns * (High + 2), Wide, High));
+                    corey.Clock.Skip(step);
+                }
+            }
+
+            var (width, height) = (Math.Min(count, Columns) * (Wide + 2), (count + Columns - 1) / Columns * (High + 2));
+            var whole = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            whole.Render(sheet);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(whole));
+            using var file = File.Create(Path.Combine(folder, name + ".png"));
+            encoder.Save(file);
+        }
+    }
+
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); ++index)
