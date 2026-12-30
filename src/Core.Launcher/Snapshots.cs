@@ -440,6 +440,14 @@ public static class Snapshots
         var content = (FrameworkElement)window.Content;
         var look = window.Parts.Look;
         model.CurrentPage = LauncherPage.Home;
+        // Home on every picture, for how the lines and the texts read on each.
+        for (var picture = 0; picture < Pictures.Names.Count; ++picture)
+        {
+            Settle(content, 1180, 820);
+            Save(content, Path.Combine(folder, $"home-{Path.GetFileNameWithoutExtension(look.Current.LastPicture ?? "storm")}-{picture}.png"), 1180, 820);
+            window.Parts.Backdrop.Next();
+        }
+
         foreach (var preset in GradientTheme.Presets)
         {
             look.Change(settings => (settings.Pictures, settings.Theme) = (false, preset.Id));

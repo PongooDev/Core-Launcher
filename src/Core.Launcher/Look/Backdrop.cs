@@ -15,8 +15,8 @@ namespace Core.Launcher;
 /// </summary>
 public sealed class Backdrop : IBackdrop
 {
-    /// <summary>How much of the overlay shows.</summary>
-    public const double OverlayOpacity = 0.13;
+    /// <summary>How much of the overlay shows: just there, on the brightest picture too.</summary>
+    public const double OverlayOpacity = 0.07;
 
     /// <summary>How dark it gets between two pictures.</summary>
     public const double Darkest = 0.95;
@@ -38,6 +38,8 @@ public sealed class Backdrop : IBackdrop
     private readonly ScaleTransform _zoom = new(1, 1);
     private readonly Rectangle _tint = new();
     private readonly Rectangle _cover = new() { Fill = Frozen(NearBlack), Opacity = 0 };
+    private readonly Image? _overlay;
+    private BitmapSource? _lines;
     private GradientTheme? _theme;
     private bool _stormShown;
     private IDisposable? _step;
@@ -50,14 +52,26 @@ public sealed class Backdrop : IBackdrop
     public Backdrop(LookStore look, AppActivity activity)
         : this(look, activity, new UiClock(), Pictures.Names, Pictures.Load, Random.Shared)
     {
-        var overlay = Layer();
-        overlay.Opacity = OverlayOpacity;
-        ((Grid)View).Children.Insert(3, overlay);
-        ShowOverlay(overlay, activity.Animate);
+        _overlay = Layer();
+        _overlay.Opacity = OverlayOpacity;
+        ((Grid)View).Children.Insert(3, _overlay);
+        ShowOverlay(activity.Animate);
     }
 
-    private static async void ShowOverlay(Image overlay, bool later) =>
-        overlay.Source = later ? await Task.Run(() => Pictures.Load("overlay.png", 0)) : Pictures.Load("overlay.png", 0);
+    private async void ShowOverlay(bool later)
+    {
+        _lines = later ? await Task.Run(() => Pictures.Load("overlay.png", 0)) : Pictures.Load("overlay.png", 0);
+        DrawOverlay();
+    }
+
+    /// <summary>The lines in the theme's light colour. Painted into the picture once a theme: a mask would be blended at every draw.</summary>
+    private void DrawOverlay()
+    {
+        if (_overlay is not null && _lines is not null)
+        {
+            _overlay.Source = Pictures.Painted(_lines, _theme!.Lines);
+        }
+    }
 
     internal Backdrop(LookStore look, AppActivity activity, IUiClock clock, IReadOnlyList<string> names, Func<string, double, BitmapSource?> load, Random random)
     {
@@ -99,6 +113,7 @@ public sealed class Backdrop : IBackdrop
             _theme = theme;
             Themes.Apply(theme);
             _tint.Fill = Tint(theme);
+            DrawOverlay();
         }
 
         if (WantsPictures)

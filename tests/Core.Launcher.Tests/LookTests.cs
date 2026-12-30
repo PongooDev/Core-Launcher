@@ -56,6 +56,15 @@ public sealed class LookTests
             }
         }
 
+        foreach (var fill in new[] { "PlayBrush", "PlayHoverBrush", "PlayPressedBrush" })
+        {
+            var stops = ((LinearGradientBrush)brushes[fill]).GradientStops;
+            for (var part = 0d; part <= 1; part += 0.1)
+            {
+                Assert.True(Contrast(Colors.White, Themes.Mix(stops[0].Color, stops[^1].Color, part)) >= 4.5, $"Play on {fill} at {part:0.0}");
+            }
+        }
+
         foreach (var fill in new[] { "AccentBrush", "AccentHoverBrush", "AccentPressedBrush" })
         {
             Assert.True(Contrast(Colors.White, Of(fill)) >= 4.3, $"Play on {fill}: {Contrast(Colors.White, Of(fill)):0.0}");

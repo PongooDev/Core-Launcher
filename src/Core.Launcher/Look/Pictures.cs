@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using System.Resources;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace Core.Launcher;
@@ -39,6 +40,23 @@ public static class Pictures
         {
             return null;
         }
+    }
+
+    /// <summary>The picture's shape, its alpha, all in one colour.</summary>
+    public static BitmapSource Painted(BitmapSource shape, Color color)
+    {
+        var pixels = new FormatConvertedBitmap(shape, PixelFormats.Bgra32, null, 0);
+        var (width, height) = (pixels.PixelWidth, pixels.PixelHeight);
+        var data = new byte[width * height * 4];
+        pixels.CopyPixels(data, width * 4, 0);
+        for (var at = 0; at < data.Length; at += 4)
+        {
+            (data[at], data[at + 1], data[at + 2]) = (color.B, color.G, color.R);
+        }
+
+        var painted = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, data, width * 4);
+        painted.Freeze();
+        return painted;
     }
 
     private static string[] Find()

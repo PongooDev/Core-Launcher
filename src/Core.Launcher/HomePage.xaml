@@ -230,7 +230,7 @@
             <Grid Grid.Column="1" local:Spot.Tour="play">
                 <Button Style="{StaticResource PlayButton}" Command="{Binding PlayCommand}" Visibility="{Binding PlayVisible, Converter={StaticResource Visible}}">
                     <StackPanel Orientation="Horizontal">
-                        <local:PixelIcon Kind="Play" Margin="0,0,12,0" Visibility="{Binding Busy, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
+                        <Path Style="{StaticResource PlaySign}" Margin="0,1,13,0" Visibility="{Binding Busy, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
                         <TextBlock Text="{Binding PlayLabel}" Visibility="{Binding Busy, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
                         <StackPanel Visibility="{Binding Busy, Converter={StaticResource Visible}}">
                             <TextBlock Text="{Binding PlayLabel}" FontSize="17" HorizontalAlignment="Center" />
@@ -241,7 +241,7 @@
                 <Button Style="{StaticResource PlayButton}" FontSize="16" Command="{Binding RunStatusActionCommand}" Visibility="{Binding FixVisible, Converter={StaticResource Visible}}">
                     <TextBlock Text="{Binding StatusActionText}" TextWrapping="Wrap" TextAlignment="Center" />
                 </Button>
-                <Button Style="{StaticResource PlayButton}" FontSize="18" Background="{DynamicResource RaisedBrush}" Command="{Binding PlayCommand}" Visibility="{Binding ClientRunning, Converter={StaticResource Visible}}">
+                <Button Style="{StaticResource PlayButton}" FontSize="18" Tag="Flat" Background="{DynamicResource RaisedBrush}" Command="{Binding PlayCommand}" Visibility="{Binding ClientRunning, Converter={StaticResource Visible}}">
                     <TextBlock Text="{Binding PlayLabel}" />
                 </Button>
             </Grid>
