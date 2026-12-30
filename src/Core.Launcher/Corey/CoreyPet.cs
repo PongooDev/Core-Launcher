@@ -5,7 +5,7 @@ namespace Core.Launcher;
 /// <summary>What the pet knows about Corey right now.</summary>
 /// <param name="Rides">Its place on the bus.</param>
 /// <param name="Edge">The edge he stands on; null in the air, in somebody's hand, or gone.</param>
-public readonly record struct PetSees(bool Here, bool Animate, Ledge? Edge, double X, bool Party, bool Sleeps, Point? Rides = null);
+public readonly record struct PetSees(bool Here, bool Animate, Ledge? Edge, double X, bool Party, bool Sleeps, Point? Rides = null, bool Sits = false);
 
 /// <summary>
 /// The llama of a 60 day streak. It keeps a little way beside Corey on the same edge, jumps after him, dances and sleeps
@@ -156,7 +156,7 @@ public sealed class CoreyPet : IActor
         _walks = false;
         View.MoveTo(to);
         View.Mirror = sees.X < x;
-        return Do(sees.Party ? "llama_dance" : sees.Sleeps ? "llama_sleep" : "llama_idle", now, true);
+        return Do(sees.Party ? "llama_dance" : sees.Sleeps ? "llama_sleep" : sees.Sits ? "llama_sit" : "llama_idle", now, true);
     }
 
     private double Jump(double now)

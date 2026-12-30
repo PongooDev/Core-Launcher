@@ -128,8 +128,143 @@ public sealed class TricksTests
     public void HeadphonesOnlyWhileTheMusicIsHeard()
     {
         var mind = new CoreyMind(new Random(2));
-        var around = new Around(0, false, false, false, false, false, "idle");
+        var around = new Around(0, false, false, false, false, "idle");
         Assert.All(Enumerable.Range(0, 400), _ => Assert.NotEqual("headphones", mind.Next(around).Animation));
         Assert.InRange(Enumerable.Range(0, 400).Count(_ => mind.Next(around with { Music = true }).Animation == "headphones"), 40, 140);
+    }
+
+    [Fact]
+    public void PastimesAreRareAndNeverTheSameTwice()
+    {
+        var pastimes = new Pastimes(new Random(4));
+        Assert.False(pastimes.IsDue(5000));
+        var (last, at) = ("", 5000d);
+        var seen = new HashSet<string>();
+        for (var now = 6000d; now < 4 * 3600_000; now += 1000)
+        {
+            if (pastimes.Next(now, Pastimes.All) is { } pastime)
+            {
+                Assert.NotEqual(last, pastime.Name);
+                Assert.InRange(now - at, Pastimes.AtLeast - 1000, Pastimes.AtMost + 1000);
+                (last, at) = (pastime.Name, now);
+                seen.Add(last);
+            }
+        }
+
+        Assert.Equal(Pastimes.All.Count, seen.Count);
+        // With room for one only, not that one again and again.
+        var only = new Pastimes(new Random(4));
+        only.IsDue(0);
+        Assert.Equal("chest", only.Next(200_000, [Pastimes.Chest])!.Name);
+        Assert.Null(only.Next(900_000, [Pastimes.Chest]));
+
+        var hooked = Enumerable.Range(0, 600).Select(_ => pastimes.Catch(true)).CountBy(name => name).ToDictionary();
+        Assert.True(hooked["fish"] > hooked["fish_boot"] && hooked["fish_boot"] > hooked["fish_llama"] && hooked["fish_llama"] > 20);
+    }
+
+    [Fact]
+    public void APastimeTakesOnlyRoomNothingElseHas()
+    {
+        for (var x = Bar.Left; x <= Bar.Right; x += 37)
+        {
+            foreach (var pastime in Pastimes.All.Where(pastime => pastime != Pastimes.Peek))
+            {
+                if (Pastimes.Place(pastime, Bar, x, 3, Home) is { } at)
+                {
+                    var box = new Rect(at - pastime.Left * 3, 730 - pastime.Up * 3, (pastime.Left + pastime.Right) * 3, pastime.Up * 3 - 1);
+                    Assert.True(at >= Bar.Left && at <= Bar.Right && !Home.Any(box.IntersectsWith), $"{pastime.Name} {at}");
+                }
+            }
+        }
+
+        // The line would hang over the fields all along the bar; the ramp has room.
+        Assert.Null(Pastimes.Place(Pastimes.Fish, Bar, 700, 3, Home));
+        Assert.Equal(700, Pastimes.Place(Pastimes.Ramp, Bar, 700, 3, Home));
+        Assert.Null(Pastimes.Place(Pastimes.Ramp, new Ledge("small", 500, 300, 310), 305, 3, []));
+
+        var side = Pastimes.Side(Window, new Point(800, 730), 3, Home, new Random(1));
+        Assert.NotNull(side);
+        Assert.True(side.Value.Out.X > Window.Width && side.Value.In.X < Window.Width);
+    }
+
+    [Fact]
+    public void AtNightAFireComesBeforeSleep()
+    {
+        Assert.Equal([true, true, true, false, false], new[] { 23, 0, 5, 6, 22 }.Select(hour => CoreyMind.IsNight(new DateTime(2027, 1, 1, hour, 30, 0))));
+        var mind = new CoreyMind(new Random(6));
+        var night = new Around(300, false, false, true, false, "idle", Fire: 420);
+        var before = "";
+        var fires = 0;
+        for (var turn = 0; turn < 500; ++turn)
+        {
+            var doing = mind.Next(night);
+            if (doing.Animation == "campfire")
+            {
+                Assert.Equal(420, doing.At);
+                Assert.DoesNotContain(before, new[] { "sleep", "campfire" });
+                ++fires;
+            }
+            else if (before == "campfire")
+            {
+                Assert.Equal("sleep", doing.Animation);
+            }
+
+            before = doing.Animation;
+        }
+
+        Assert.InRange(fires, 40, 130);
+        Assert.DoesNotContain("campfire", Enumerable.Range(0, 300).Select(_ => mind.Next(night with { Night = false }).Animation));
+        Assert.DoesNotContain("campfire", Enumerable.Range(0, 300).Select(_ => mind.Next(night with { Fire = null }).Animation));
+    }
+
+    [Fact]
+    public void HeTakesADropByItsHeight()
+    {
+        Assert.Equal(["drop_small", "drop_small", "drop_middle", "drop_middle", "drop_high", "drop_high"], new double[] { 0, 89, 90, 259, 260, 700 }.Select(height => Drops.Reaction(height, false)));
+        Assert.Equal("drop_high", Drops.Reaction(5, thrown: true));
+
+        var drops = new Drops(new Random(8));
+        var words = Enumerable.Range(0, 1000).Select(_ => drops.Say()).OfType<string>().ToArray();
+        Assert.InRange(words.Length, 200, 300);
+        Assert.All(words.Zip(words.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeSitsDownEveryMinuteOrTwoForAWhile(bool edge)
+    {
+        // Home has no edge for his legs: there it is the ground.
+        for (var seed = 0; seed < 40; ++seed)
+        {
+            var sitting = new Sitting(new Random(seed));
+            var (now, up, last) = (0d, 0d, "");
+            for (var rest = 0; rest < 10; ++rest)
+            {
+                while (!sitting.IsDue(now))
+                {
+                    now += 500;
+                }
+
+                Assert.InRange(now - up, 0, Sitting.UpAtMost + 500);
+                sitting.SitDown(now);
+                Assert.InRange(sitting.Until - now, Sitting.AtLeast, Sitting.AtMost);
+                while (now < sitting.Until)
+                {
+                    var next = sitting.Next(edge, now);
+                    Assert.True(Sitting.IsSitting(next.Animation) && next.Animation.StartsWith(edge ? "sit" : "ground") && next.Animation != last, next.Animation);
+                    last = next.Animation;
+                    now += 5000;
+                }
+
+                (up, now) = (sitting.Until, sitting.Until);
+            }
+
+            // Got up by a click: not down again at once.
+            sitting.SitDown(now);
+            sitting.GetUp(now + 1000);
+            Assert.False(sitting.IsDue(now + 1000 + Sitting.UpAtLeast - 1));
+            Assert.True(sitting.IsDue(now + 1000 + Sitting.UpAtMost));
+        }
     }
 }

@@ -322,7 +322,8 @@ public sealed partial class LiveCorey
                 return now;
             }
 
-            Jump(new Point(ledge.Clamp(toss.End.X), ledge.Y), () => Laugh(Now));
+            Jump(new Point(ledge.Clamp(toss.End.X), ledge.Y), null);
+            _landing = Drops.Reaction(0, thrown: true);
             _ledge = ledge;
             return now;
         }
@@ -330,15 +331,8 @@ public sealed partial class LiveCorey
         _moving = Moving.No;
         View.IsHitTestVisible = true;
         _stale = true;
-        Laugh(now);
+        React(Drops.Reaction(0, thrown: true), now);
         return now;
-    }
-
-    /// <summary>Shakes himself, and finds it very funny.</summary>
-    private void Laugh(double now)
-    {
-        View.Play("crash", now, again: true);
-        _until = now + CoreySheet.Shared.Anims["crash"].Length;
     }
 
     // ---- The mouse near him
@@ -366,6 +360,11 @@ public sealed partial class LiveCorey
     private void LookAt(Point? mouse)
     {
         _mouse = mouse;
+        if (MouseIsNear)
+        {
+            Startle();
+        }
+
         if (Shown && Animate && _held == 0 && _trip == Trip.None && _moving == Moving.No && (View.Animation == "idle" || View.Animation.StartsWith("gaze")) && Standing() is var pose && pose != View.Animation)
         {
             View.Play(pose, Now);

@@ -56,7 +56,7 @@ A['jump'] = anim([f(110, dy=2, squash=1, arm='back', eyes='open'), f(110, dy=-3,
 A['fall'] = anim([f(110, eyes='wide', arm='high', armr='high', dy=-2, legs=((2, 1, -1), (10, 2, 1))), f(110, eyes='wide', arm='up', armr='up', dy=-2, legs=((3, 2, -1), (9, 1, 1)))], hide=['hand'])
 A['land'] = anim([f(110, eyes='squeeze', dy=2, squash=2, arm='side', armr='side', legs=((1, 0, -1), (11, 0, 1)), over=dust(0)),
                   f(110, eyes='squeeze', dy=1, squash=1, arm='side', legs=((2, 0, -1), (10, 0, 1)), over=dust(1)), f(140, eyes='happy', over=dust(2)), f(160, eyes='happy')], False, 'wave', hide=['hand'])
-A['carried'] = anim([f(150, eyes='happy', arm='up', armr='up', dy=-2, lean=0, legs=((3 + a, 0 + b, 1), (9 + a, 1 - b, 1))) for a, b in ((-1, 0), (0, 1), (1, 1), (0, 0))], hide=['hand'])
+A['carried'] = anim([f(130, eyes='open' if b else 'happy', look=(0, 1) if b else (0, 0), arm='up', armr='up', dy=-2, lean=0, legs=((3 + a, b * 3, 1), (9 + a, 3 - b * 3, 1))) for a, b in ((-1, 0), (0, 1), (1, 0), (0, 1))], hide=['hand'])
 
 A['eat'] = anim([f(350, armr='mouth', look=(1, 0), over=snack(0)), f(140, armr='mouth', chomp=1, eyes='happy', over=snack(1)), f(140, armr='mouth', eyes='happy', over=snack(1)),
                  f(140, armr='mouth', chomp=1, eyes='happy', over=snack(1)), f(300, armr='mouth', look=(1, 0), over=snack(1)),

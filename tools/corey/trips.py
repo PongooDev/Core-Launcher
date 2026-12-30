@@ -69,13 +69,6 @@ A['tumble'] = anim([f(80, eyes=e, arm=a, armr=b, dy=-3, lean=l, legs=g) for e, a
 A['bump'] = anim([f(110, eyes='squeeze', arm='side', armr='side', dy=-1, squash=1, legs=((2, 2, -1), (10, 2, 1)))], False, 'tumble', hide=['hand'])
 
 
-A['crash'] = anim([f(110, eyes='squeeze', dy=2, squash=2, arm='side', armr='side', legs=((1, 0, -1), (11, 0, 1)), over=dust(0)), f(110, eyes='squeeze', dy=2, squash=2, arm='side', armr='side', legs=((1, 0, -1), (11, 0, 1)), over=dust(1)),
-                   f(140, eyes='squeeze', dy=1, squash=1, over=dust(2))]
-                  + [f(70, eyes='squeeze', dx=d, lean=-d, arm='down2') for d in (-1, 1) * 5]
-                  + [f(250, eyes='wide')]
-                  + [f(110, chomp=c, dy=c, arm='hip', armr='side', **H) for c in (1, 0) * 5] + [f(300, **H)], False, hide=['hand'])
-
-
 # ---- Petted
 HEART = 'rr.rr\nrrrrr\n.rrr.\n..r..'
 
