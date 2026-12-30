@@ -50,6 +50,58 @@ public sealed class ServerPoolTests
         Assert.Equal("UDP 7777", pool.Slots[0].Note);
     }
 
+    /// <summary>The timer looks once a second; the time here stands still, so only the server's own signals can move the pool on.</summary>
+    [Fact]
+    public async Task TheNextServerStartsAtTheReadyOfTheOneBeforeWithoutWaitingForTheTimer()
+    {
+        using var pool = Pool();
+        pool.StartTimer();
+        _starter.Started[0].SetReady();
+        await Until(() => pool.Slots[1].State == ServerState.Starting);
+        Assert.Equal(2, _starter.Started.Count);
+
+        _starter.Sessions = SessionCheck.Pending;
+        _starter.Started[1].SetReady();
+        await Until(() => pool.Slots[1].State == ServerState.Registering);
+        _starter.Sessions = SessionCheck.Listed;
+        pool.Wake();
+        await Until(() => pool.Slots[1].State == ServerState.Ready);
+    }
+
+    [Fact]
+    public async Task TheListOfServersNeverWaitsForOneThatIsBeingStarted()
+    {
+        _starter.Blocked = "not yet";
+        using var pool = Pool(instances: 1);
+        _starter.Blocked = null;
+        using var starting = new ManualResetEventSlim();
+        using var disk = new ManualResetEventSlim();
+        _starter.Starting = () =>
+        {
+            starting.Set();
+            disk.Wait(TimeSpan.FromSeconds(30));
+        };
+
+        var tick = Task.Run(pool.Tick, TestContext.Current.CancellationToken);
+        Assert.True(starting.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+        var slots = await Task.Run(() => pool.Slots, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal(ServerState.Waiting, Assert.Single(slots).State);
+
+        disk.Set();
+        await tick;
+        Assert.Equal(ServerState.Starting, pool.Slots[0].State);
+    }
+
+    private static async Task Until(Func<bool> condition)
+    {
+        for (var wait = 0; wait < 1000 && !condition(); wait++)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.True(condition());
+    }
+
     [Fact]
     public void RestartsAServerThatNeverGetsReady()
     {
@@ -620,8 +672,11 @@ public sealed class ServerPoolTests
 
         public string? Blocker() => Blocked;
 
+        public Action? Starting { get; set; }
+
         public IServerInstance Start(int instance)
         {
+            Starting?.Invoke();
             if (Failure is not null)
             {
                 throw new InvalidOperationException(Failure);

@@ -26,6 +26,9 @@ public sealed class BackendRegion : IDisposable
     private Reading? _latest;
     private Task _refresh = Task.CompletedTask;
 
+    /// <summary>Raised when a backend's region is first known, or another than before.</summary>
+    public event Action? Changed;
+
     public BackendRegion(HttpClient http, TimeProvider time)
     {
         _http = http;
@@ -55,10 +58,17 @@ public sealed class BackendRegion : IDisposable
     {
         var readAt = _time.GetUtcNow();
         var region = await ReadAsync(backend, cancellation);
+        bool changed;
         lock (_gate)
         {
             var previous = _latest is { } reading && reading.Backend == backend ? reading.Region : null;
             _latest = new Reading(backend, readAt, region ?? previous ?? DefaultRegion);
+            changed = _latest.Region != previous;
+        }
+
+        if (changed)
+        {
+            Changed?.Invoke();
         }
     }
 

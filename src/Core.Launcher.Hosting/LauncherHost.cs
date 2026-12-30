@@ -96,7 +96,15 @@ public sealed class LauncherHost : IAsyncDisposable
         Servers = new ServerPool(_starter, Log, TimeProvider.System);
         RichPresence = new RichPresence(this, new DiscordPresence(DiscordPresence.ApplicationId, Log.Write), BackendPresence.CreateHttpClient());
 
-        Backend.Changed += OnChanged;
+        Backend.Changed += OnBackendChanged;
+        _region.Changed += Servers.Wake;
+        _sessions.Read += () =>
+        {
+            if (Servers.Slots.Any(slot => slot.State is ServerState.Waiting or ServerState.Registering))
+            {
+                Servers.Wake();
+            }
+        };
         Servers.Changed += OnChanged;
         Servers.Ticked += SwitchIdleServer;
         ServerAssets.Checked += Servers.Tick;
@@ -1123,6 +1131,15 @@ public sealed class LauncherHost : IAsyncDisposable
     }
 
     private void OnChanged() => Changed?.Invoke();
+
+    private void OnBackendChanged()
+    {
+        OnChanged();
+        if (Backend.State == BackendState.Ready)
+        {
+            Servers.Wake();
+        }
+    }
 
     /// <summary>Whether the selected build has Creative (7.00 on, Core-Launcher #20): its Battle Royale servers host Creative parties too.</summary>
     public bool BuildHasCreative => Settings.FindSelectedBuild() is { } build && KnownBuilds.HasCreative(build.Changelist);
