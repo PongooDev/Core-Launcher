@@ -10,6 +10,7 @@ public sealed class LauncherParts
 {
     public LauncherParts(MainViewModel model)
     {
+        MusicFolder = model.Host.Paths.OwnMusic;
         Look = new LookStore(model.Host.Paths.Look, model.Host.Log.Write);
         Activity = new AppActivity(Look);
         Backdrop = new Backdrop(Look, Activity);
@@ -37,6 +38,9 @@ public sealed class LauncherParts
     public IBackdrop Backdrop { get; }
 
     public IMusic Music { get; }
+
+    /// <summary>Where the player puts mp3 files of their own.</summary>
+    public string MusicFolder { get; }
 
     public ICorey Corey { get; }
 

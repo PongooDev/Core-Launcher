@@ -11,10 +11,16 @@
             </StackPanel>
         </Border>
         <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
+            <StackPanel>
             <DockPanel>
                 <CheckBox x:Name="Music" Style="{StaticResource Switch}" Content="Music" Click="OnSwitch" Width="180" />
                 <Slider x:Name="Volume" Maximum="1" Width="220" HorizontalAlignment="Left" ValueChanged="OnVolume" LostMouseCapture="OnVolumeSet" LostKeyboardFocus="OnVolumeSet" AutomationProperties.Name="Music volume" />
             </DockPanel>
+            <DockPanel Margin="0,12,0,0">
+                <CheckBox x:Name="OwnMusic" Style="{StaticResource Switch}" Content="My mp3 files too" Click="OnSwitch" Width="180" ToolTip="Plays the mp3 files in the Music folder between the launcher's own tracks." />
+                <Button Content="Open Music folder" Click="OnMusicFolder" HorizontalAlignment="Left" />
+            </DockPanel>
+            </StackPanel>
         </Border>
         <Border Style="{StaticResource Panel}">
             <StackPanel>

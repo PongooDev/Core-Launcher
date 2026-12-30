@@ -40,7 +40,9 @@ public sealed class PagePictures
                 // Nothing moves, so a picture shows the page at rest.
                 new LookStore(host.Paths.Look).Change(look => look.Animations = false);
                 var model = new MainViewModel(host);
-                Snapshots.Write(new MainWindow(model), model, Path.GetFullPath(target!), hostingPreview: true);
+                var window = new MainWindow(model);
+                Snapshots.Write(window, model, Path.GetFullPath(target!), hostingPreview: true);
+                Snapshots.WriteThemes(window, model, Path.GetFullPath(target!));
             }
             catch (Exception exception)
             {
