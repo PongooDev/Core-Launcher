@@ -200,6 +200,10 @@ public sealed partial class LiveCorey : ICorey, IActor
                 Do("wave", 1200);
                 Say($"That was a good {detail} day streak. Next one starts with your next game!");
                 break;
+            case CoreyNews.GameEnded when _match is { } match:
+                _match = null;
+                SayAfterMatch(match);
+                break;
             case CoreyNews.OutfitUnlocked:
                 Throw(40);
                 Do("cheer", 3300);

@@ -9,6 +9,8 @@ Everything in `src/Core.Launcher/Assets/Corey` is made by `python tools/corey/bu
 3. If you like, a small idle in `tools/corey/seasons.py` as `A['idle_s16']`, and its name in the row.
 4. Run `build.py`, then `overview.py <some folder>` and look at `looks-dark.png` and `looks-light.png`. Optional: `discord.py <some folder>` for the Discord picture.
 
+The launcher takes it from there: `Wardrobe.SeasonOf` reads the season from the build's version (its first number), so nothing else has to change.
+
 Only a new season gets a look, not every build of it. Corey must stay Corey: the green C, the mouth gap, his eyes and the black and blue outline stay
 visible. `build.py` stops if a piece fills the mouth gap or covers too much green. Never copy a game character's drawing.
 

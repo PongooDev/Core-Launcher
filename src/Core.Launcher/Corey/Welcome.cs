@@ -188,7 +188,7 @@ public sealed class Welcome
             if (_tour is null)
             {
                 _focusBefore = Keyboard.FocusedElement;
-                _tour = new TourView(Flow, _parts.Activity, _parts.Look.Current.Corey, Outfit(), Find, Home);
+                _tour = new TourView(Flow, _parts.Activity, _parts.Look.Current.Corey, _parts.Wardrobe.Pieces, Find, Home);
                 Add(_tour);
                 _root.UpdateLayout();
                 _tour.Start();
@@ -211,8 +211,6 @@ public sealed class Welcome
         _focusBefore?.Focus();
         _focusBefore = null;
     }
-
-    private IReadOnlyList<string> Outfit() => [];
 
     private Rect? Find(string name) => Spots(_root!).Where(element => Spot.GetTour(element) == name).Select(Bounds).FirstOrDefault(bounds => bounds is not null);
 

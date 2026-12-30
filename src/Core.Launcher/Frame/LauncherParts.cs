@@ -29,6 +29,14 @@ public sealed class LauncherParts
                 model.Host.RichPresence.Reconnect();
             }
         };
+        Wardrobe = new Wardrobe(Look, () => State.BuildVersion);
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.SelectedBuild))
+            {
+                Wardrobe.Refresh();
+            }
+        };
         Welcome = new Welcome(this, model);
     }
 
@@ -53,6 +61,9 @@ public sealed class LauncherParts
 
     /// <summary>What the launcher really knows right now, for the help's answers, Discord and Corey.</summary>
     public ILauncherState State { get; }
+
+    /// <summary>What Corey wears, and what is his to wear.</summary>
+    public Wardrobe Wardrobe { get; }
 
     /// <summary>The first start's intro, Corey's question and the tour.</summary>
     public Welcome Welcome { get; }

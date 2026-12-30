@@ -31,6 +31,7 @@ public partial class LookPanel : UserControl
         {
             _parts = parts;
             ThemePlace.Content = new ThemePanel(parts);
+            WardrobePlace.Content = new WardrobePanel(parts);
             parts.Look.Changed += Show;
             parts.Music.Changed += Show;
         }
