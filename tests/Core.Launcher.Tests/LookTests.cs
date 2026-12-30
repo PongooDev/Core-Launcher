@@ -69,6 +69,64 @@ public sealed class LookTests
         Assert.Equal(GradientTheme.Storm, GradientTheme.Of(new() { Theme = "gone" }));
     }
 
+    [Fact]
+    public void EveryPresetReadsWellAndHasAnIdOfItsOwn()
+    {
+        Assert.Equal(GradientTheme.Presets.Count, GradientTheme.Presets.Select(preset => preset.Id).Append(LookSettings.OwnTheme).Distinct().Count() - 1);
+        foreach (var preset in GradientTheme.Presets)
+        {
+            var colors = preset.ToHex();
+            TextStaysReadableOnEverySurface(colors[0], colors[1], colors[2], colors[3], colors[4], colors[5]);
+        }
+    }
+
+    [Fact]
+    public void ACodeCarriesAThemeToAFriend()
+    {
+        var random = new Random(3);
+        foreach (var theme in GradientTheme.Presets)
+        {
+            Assert.Equal(theme.Colors, ThemeCode.Read(ThemeCode.Write(theme)));
+        }
+
+        for (var turn = 0; turn < 200; ++turn)
+        {
+            Color Any() => Color.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256));
+            var theme = new GradientTheme("own", "", Any(), Any(), Any(), Any(), Any(), Any());
+            var code = ThemeCode.Write(theme);
+            Assert.Matches("^CORE(-[0-9A-HJKMNP-TV-Z]{8}){4}$", code);
+            Assert.Equal(theme.Colors, ThemeCode.Read(code));
+            // As people type and paste them.
+            Assert.Equal(theme.Colors, ThemeCode.Read($"  {code.ToLowerInvariant().Replace("-", " ").Replace('0', 'o')}\n"));
+        }
+    }
+
+    [Fact]
+    public void ADamagedCodeIsRefused()
+    {
+        var code = ThemeCode.Write(GradientTheme.Storm);
+        Assert.Null(ThemeCode.Read(null));
+        Assert.Null(ThemeCode.Read("CORE-"));
+        Assert.Null(ThemeCode.Read(code[..^1]));
+        Assert.Null(ThemeCode.Read(code + "0"));
+        for (var at = 5; at < code.Length; ++at)
+        {
+            if (code[at] != '-')
+            {
+                Assert.Null(ThemeCode.Read(code[..at] + (code[at] == '7' ? '8' : '7') + code[(at + 1)..]));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("#E845FF")]
+    [InlineData("#000000")]
+    [InlineData("#FFFFFF")]
+    [InlineData("#FF0000")]
+    [InlineData("#1A0A2E")]
+    [InlineData("#00FFFE")]
+    public void APickedColourIsTheOneShown(string hex) => Assert.Equal(hex, GradientTheme.Hex(Hsv.Of(GradientTheme.TryRgb(hex)!.Value).ToColor()));
+
     private static double Contrast(Color one, Color other)
     {
         double a = Themes.Luminance(one), b = Themes.Luminance(other);

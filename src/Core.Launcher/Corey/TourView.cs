@@ -72,6 +72,9 @@ internal sealed class TourView : Canvas
         SizeChanged += (_, _) => Arrange(moving: false);
     }
 
+    /// <summary>Where he stands or is going.</summary>
+    public Point Feet => _to;
+
     public void Start()
     {
         _activity.Changed += Follow;

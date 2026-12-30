@@ -38,6 +38,9 @@ public sealed class Welcome
 
     internal TourView? Tour => _tour;
 
+    /// <summary>Where the question or the tour last had him standing, in the window's units.</summary>
+    public Point? Feet { get; private set; }
+
     /// <param name="root">The window's grid: what is added last lies over everything.</param>
     /// <param name="stage">Corey's own layer.</param>
     public void Attach(Window window, Panel root, UIElement stage)
@@ -167,6 +170,7 @@ public sealed class Welcome
         if (Flow.Step is not (WelcomeStep.Question or WelcomeStep.Tour) && _tour is { } tour)
         {
             _tour = null;
+            Feet = tour.Feet;
             tour.Stop();
             _root.Children.Remove(tour);
             GiveFocusBack();

@@ -4,5 +4,5 @@ namespace Core.Launcher.Tests;
 public sealed class CoreyPictures
 {
     [Fact]
-    public void DrawTheFirstStart() => PagePictures.Draw(Snapshots.WriteWelcome);
+    public void DrawTheFirstStart() => PagePictures.Draw(WelcomePictures.Write);
 }

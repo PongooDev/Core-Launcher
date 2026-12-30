@@ -660,6 +660,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (slot.State == ServerState.Ready && previous != ServerState.Ready)
             {
                 Toast($"{name} is ready{(slot.Ports.Count > 0 ? $" on UDP {slot.Ports[0]}" : "")}", "GoodBrush");
+                Parts?.Corey.Tell(CoreyNews.ServerReady);
             }
             else if (previous == ServerState.Ready && slot.State != ServerState.Ready && _host.Servers.Enabled)
             {
@@ -673,6 +674,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (refusal is not null && HostingRefusal is null)
         {
             Toast(refusal, "BadBrush");
+            Parts?.Corey.Tell(CoreyNews.Failed);
         }
 
         HostingRefusal = refusal;
@@ -788,6 +790,7 @@ public sealed partial class MainViewModel : ObservableObject
             else if (backend.State is BackendState.Failed or BackendState.Unreachable)
             {
                 Toast($"Core-Backend: {backend.Error}", "BadBrush");
+                Parts?.Corey.Tell(CoreyNews.Failed);
             }
         }
 
@@ -1813,8 +1816,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         if (_host.GamesRunning &&
-            MessageBox.Show(Application.Current.MainWindow, "Updating restarts the launcher, which stops the game and the servers. Update now?", "Core Launcher",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            !MessageDialog.Ask(Application.Current.MainWindow, "Update now?", "The launcher restarts, which stops the game and the servers.", "Update", "Not now", "Download"))
         {
             return;
         }
@@ -1826,6 +1828,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Busy = true;
+        Parts?.Corey.Tell(CoreyNews.Updating);
         try
         {
             await _host.Updater.InstallAsync(release, new Progress<string>(status => UpdateText = $"Updating to {release.Tag}: {status}"), CancellationToken.None);
@@ -1835,6 +1838,7 @@ public sealed partial class MainViewModel : ObservableObject
             or TaskCanceledException or System.ComponentModel.Win32Exception)
         {
             _host.Log.Write($"Launcher update failed: {exception.Message}");
+            Parts?.Corey.Tell(CoreyNews.UpdateDone);
             if (exception is System.ComponentModel.Win32Exception)
             {
                 PutBack(executable);
@@ -1842,8 +1846,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             Busy = false;
             Refresh();
-            MessageBox.Show(Application.Current.MainWindow, $"The update to {release.Tag} failed: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.",
-                "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageDialog.Tell(Application.Current.MainWindow, "The update failed", $"{release.Tag}: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.", bad: true);
         }
     }
 
