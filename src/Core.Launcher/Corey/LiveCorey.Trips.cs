@@ -21,7 +21,10 @@ public sealed partial class LiveCorey
     private bool _aboard;
 
     /// <summary>This load has its bus, or its bubble where no bus can come.</summary>
-    private bool _loadShown;
+    private bool _loadShown, _loadMoved;
+
+    /// <summary>The game is there and no bus can come: he goes when he has waved.</summary>
+    private bool _wavesOff;
     private double _loadSince = double.NaN;
     private int _loadLines;
     private bool _bubbleIsLoad;
@@ -102,10 +105,29 @@ public sealed partial class LiveCorey
             _loadSince = Now;
         }
 
-        if (!Depart())
+        if (Depart())
         {
-            Clock.Update();
+            return;
         }
+
+        if (MayMove && !_loadMoved)
+        {
+            // No way for the bus to where he stands: to an edge where it can stop, once.
+            _loadMoved = true;
+            foreach (var ledge in _ledges.OrderBy(ledge => (new Point(ledge.Clamp(View.Foot.X), ledge.Y) - View.Foot).Length))
+            {
+                var foot = new Point(ledge.Clamp(View.Foot.X), ledge.Y);
+                if (ledge != _ledge && Flights.Bus(ledge, foot.X, View.Unit, Stage, _taken) is not null)
+                {
+                    _loadShown = false;
+                    GoTo(foot);
+                    _ledge = ledge;
+                    return;
+                }
+            }
+        }
+
+        Clock.Update();
     }
 
     /// <summary>What he says while it loads. Returns when the next is due.</summary>
@@ -326,7 +348,7 @@ public sealed partial class LiveCorey
     private void Leave()
     {
         CloseBubble();
-        (_trip, _moving, _ledge, _petRides, _then) = (Trip.Away, Moving.No, null, null, null);
+        (_trip, _moving, _ledge, _petRides, _then, _wavesOff) = (Trip.Away, Moving.No, null, null, null, false);
         // The player may still be at the launcher while the game loads: that is not coming back.
         _wentAway = !_parts.Activity.Focused;
         _bus.Visibility = Visibility.Hidden;
@@ -369,6 +391,7 @@ public sealed partial class LiveCorey
             }
         }
 
+        _wavesOff &= activity.GameRunning;
         if (!activity.GameLoading)
         {
             if (_bubbleIsLoad && _trip == Trip.None)
@@ -376,7 +399,7 @@ public sealed partial class LiveCorey
                 CloseBubble();
             }
 
-            (_loadShown, _loadSince, _loadLines) = (false, double.NaN, 0);
+            (_loadShown, _loadMoved, _loadSince, _loadLines) = (false, false, double.NaN, 0);
         }
 
         if (_trip != Trip.Away)

@@ -44,7 +44,7 @@ public sealed partial class BuildCard(string build, string title, string detail,
 }
 
 /// <summary>What the greeting's second line is made from.</summary>
-public sealed record HelloFacts(bool HasBuild, bool Playing, bool NeedsFix, PlayerStats? LastGame, int StreakDays, bool PlayedToday, int ServersReady);
+public sealed record HelloFacts(bool HasBuild, bool Playing, bool NeedsFix, PlayerStats? LastGame, int StreakDays, bool PlayedToday, int ServersReady, bool Loading = false);
 
 /// <summary>
 /// Home's upper left: a greeting with one line that is true right now, and the builds played last. It has no clock: it
@@ -71,7 +71,7 @@ public sealed partial class HomeHello : ObservableObject
         _first = model.SelectedBuild?.Name;
         model.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(MainViewModel.SelectedBuild) or nameof(MainViewModel.PlayerName) or nameof(MainViewModel.AnyClientRunning)
+            if (e.PropertyName is nameof(MainViewModel.SelectedBuild) or nameof(MainViewModel.PlayerName) or nameof(MainViewModel.AnyClientRunning) or nameof(MainViewModel.GameLoading)
                 or nameof(MainViewModel.ServersSummary) or nameof(MainViewModel.FixVisible))
             {
                 Soon();
@@ -137,7 +137,7 @@ public sealed partial class HomeHello : ObservableObject
         var newHere = played.Count == 0 && _model.Builds.Count <= 1 && _parts.Streak.Best == 0 && !_parts.State.JustUpdated;
         Greeting = Greet(_model.PlayerName, newHere);
         Line = Say(new HelloFacts(_model.SelectedBuild is not null, _model.AnyClientRunning, _model.FixVisible, _lastGame, _parts.Streak.Days, _parts.Streak.Today,
-            _model.Host.Servers.Enabled ? _model.Host.Servers.Slots.Count(slot => slot.State == ServerState.Ready) : 0));
+            _model.Host.Servers.Enabled ? _model.Host.Servers.Slots.Count(slot => slot.State == ServerState.Ready) : 0, _model.GameLoading));
 
         Heading = _model.Builds.Count == 0 ? "Start here" : played.Count == 0 ? "Your builds" : "Jump back in";
         var builds = Order([.. _model.Builds], played, _first).Take(Most).ToArray();
@@ -161,7 +161,7 @@ public sealed partial class HomeHello : ObservableObject
         foreach (var card in _cards.Where(card => !card.Adds))
         {
             card.Chosen = card.Build == _model.SelectedBuild?.Name;
-            card.Played = card.Chosen && _model.AnyClientRunning ? "Playing now" : played.TryGetValue(card.Build, out var last) ? When(last, now) : "";
+            card.Played = card.Chosen && _model.GameLoading ? "Loading…" : card.Chosen && _model.AnyClientRunning ? "Playing now" : played.TryGetValue(card.Build, out var last) ? When(last, now) : "";
         }
     }
 
@@ -178,6 +178,11 @@ public sealed partial class HomeHello : ObservableObject
         if (!facts.HasBuild)
         {
             return "Add your Fortnite folder and you're ready to go.";
+        }
+
+        if (facts.Loading)
+        {
+            return GameWindows.LoadingText;
         }
 
         if (facts.Playing)
