@@ -189,6 +189,8 @@ public partial class AskCoreyPage : UserControl
 
     private async void OnPick(object sender, RoutedEventArgs e) => await AskAsync((string)((Button)sender).DataContext);
 
+    private async void OnQuiz(object sender, RoutedEventArgs e) => await AskAsync("Quiz me");
+
     private Task SendAsync()
     {
         if (_asking)

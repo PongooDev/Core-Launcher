@@ -146,7 +146,7 @@ public static class Snapshots
     private static void WriteHelp(MainWindow window, MainViewModel model, FrameworkElement content, string folder)
     {
         model.CurrentPage = LauncherPage.Corey;
-        foreach (var question in (string[])["hi", "hwo do i turn on bots", "tell me a joke", "how do i start the live event", "whats the capital of france"])
+        foreach (var question in (string[])["hi", "hwo do i turn on bots", "tell me a joke", "how do i start the live event", "whats the capital of france", "how do i spawn henchmen", "quiz me"])
         {
             _ = window.AskCorey.AskAsync(question);
             Settle(content, 1180, 1100);
