@@ -4,8 +4,9 @@
              xmlns:local="clr-namespace:Core.Launcher">
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
-            <Button DockPanel.Dock="Right" Content="Quiz me" VerticalAlignment="Center" Click="OnQuiz" ToolTip="Questions about Fortnite's old seasons" />
+            <!-- Beside the title: the window's own buttons are at the right. -->
             <TextBlock Text="Ask Corey" Style="{StaticResource PageTitle}" />
+            <Button Content="Quiz me" Margin="18,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Click="OnQuiz" ToolTip="Questions about Fortnite's old seasons" />
         </DockPanel>
         <!-- Corey stands on this row's edge: the box starts just under his feet. -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,2,0,0" local:Spot.Name="corey.box" local:Spot.Room="0,1">
