@@ -209,8 +209,12 @@ public sealed partial class LiveCorey : ICorey, IActor
                 Do("worried", 5940);
                 Say("Want help with that?", "Yes please", AskForHelp);
                 break;
+            case CoreyNews.GameStarted when !MayMove:
+                Leave();
+                break;
             case CoreyNews.GameStarted:
                 Do("wave", 1200);
+                _wavesOff = true;
                 break;
             case CoreyNews.StreakGrew:
                 Do("cheer", 2640);
@@ -390,6 +394,12 @@ public sealed partial class LiveCorey : ICorey, IActor
                 {
                     return now;
                 }
+            }
+
+            if (_wavesOff && now >= _until)
+            {
+                Leave();
+                return double.PositiveInfinity;
             }
 
             ShowLoading();
@@ -584,6 +594,8 @@ public sealed partial class LiveCorey : ICorey, IActor
     private void CheckPlace()
     {
         Look();
+        // The page is another now: there may be room for the bus.
+        (_loadShown, _loadMoved) = (false, false);
         if (_ledge is null)
         {
             Appear();
@@ -1113,7 +1125,7 @@ public sealed partial class LiveCorey : ICorey, IActor
                         if (_held == 0 && Shown && _ledge is null && _moving != Moving.Carried)
                         {
                             // There may be room for the bus here.
-                            _loadShown = false;
+                            (_loadShown, _loadMoved) = (false, false);
                             var dancing = Partying;
                             Appear();
                             if (dancing && !Animate)

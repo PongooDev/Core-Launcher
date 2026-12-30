@@ -81,4 +81,11 @@ public sealed class HomeHelloTests
         look.Change(settings => settings.LastPlayed["Fortnite 14.60"] = day);
         Assert.Equal(day, new LookStore(path).Current.LastPlayed["Fortnite 14.60"]);
     }
+
+    [Fact]
+    public void ALoadingGameIsNotAMatchYet()
+    {
+        Assert.Equal(GameWindows.LoadingText, HomeHello.Say(Usual with { Playing = true, Loading = true }));
+        Assert.Equal("Have a good match.", HomeHello.Say(Usual with { Playing = true }));
+    }
 }

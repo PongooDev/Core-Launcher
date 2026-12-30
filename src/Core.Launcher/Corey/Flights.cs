@@ -35,7 +35,7 @@ public static class Flights
 
     /// <summary>
     /// Where the bus stops above an edge, how it comes, along the edge if that is free, and how it leaves without turning
-    /// round. As near to him as it can. Null: no way past what is on the page.
+    /// round; where nothing ahead is free it backs out the way it came. As near to him as it can. Null: no way past what is on the page.
     /// </summary>
     public static (Way In, Way Out, bool Left)? Bus(Ledge ledge, double x, double unit, Size stage, IReadOnlyList<Rect> taken)
     {
@@ -46,6 +46,7 @@ public static class Flights
             stops.AddRange(new[] { x - aside, x + aside }.Where(stop => stop >= ledge.Left && stop <= ledge.Right));
         }
 
+        (Way In, Way Out, bool Left)? backs = null;
         foreach (var stop in stops)
         {
             foreach (var left in new[] { true, false })
@@ -56,15 +57,19 @@ public static class Flights
                 double behind = left ? stage.Width + half : -half, before = left ? -half : stage.Width + half;
                 Point[] froms = [new(behind, y), new(behind, y - 120), new(behind, y - 260), new(at.X - ahead * 300, -10), new(at.X - ahead * 120, -10)];
                 Point[] tos = [new(before, y - 60), new(before, y - 330), new(at.X + ahead * 380, -10), new(at.X + ahead * 160, -10), new(at.X, -10)];
-                if (froms.Select(from => new Way(from, at)).FirstOrDefault(way => IsFree(way, half, tall, taken)) is { } into && into != default
-                    && tos.Select(to => new Way(at, to)).FirstOrDefault(way => IsFree(way, half, tall, taken)) is { } away && away != default)
+                if (froms.Select(from => new Way(from, at)).FirstOrDefault(way => IsFree(way, half, tall, taken)) is { } into && into != default)
                 {
-                    return (into, away, left);
+                    if (tos.Select(to => new Way(at, to)).FirstOrDefault(way => IsFree(way, half, tall, taken)) is { } away && away != default)
+                    {
+                        return (into, away, left);
+                    }
+
+                    backs ??= (into, new Way(into.To, into.From), left);
                 }
             }
         }
 
-        return null;
+        return backs;
     }
 
     /// <summary>From above the window down to a place; null when something is in every way.</summary>

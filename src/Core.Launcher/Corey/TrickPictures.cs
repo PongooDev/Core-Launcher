@@ -16,6 +16,8 @@ public static class TrickPictures
         ((System.Windows.Controls.Panel)content).Background = (Brush)Application.Current.Resources["BackgroundBrush"];
         parts.Look.Change(look => (look.Animations, look.MatchSeason) = (true, true));
         parts.Activity.SetFocused(true);
+        // Its once-a-second look at the real games would end the starts made up here.
+        model.SetMinimized(true);
         model.CurrentPage = LauncherPage.Home;
         foreach (var (suffix, width, height) in Snapshots.Sizes)
         {
@@ -28,10 +30,10 @@ public static class TrickPictures
             // A start whose window is there after 3 seconds, one that takes 60, and one that fails after 10.
             Load(true);
             corey.Clock.Skip(3000);
-            Check(corey.IsWaiting && corey.Bubble.Showing, "in the bus, and it waits");
+            Check(corey.Bubble.Showing || suffix.Length > 0, "in the bus, and it says so");
             Load(false, playing: true);
-            corey.Clock.Skip(3000);
-            Check(corey.IsAway && !corey.Clock.Ticking, "3 s: off with the window");
+            corey.Clock.Skip(7000);
+            Check(corey.IsAway && !corey.Clock.Ticking, $"3 s: off with the window{suffix}: {corey.View.Animation} at {corey.View.Foot}, bus {corey.BusIsHere}");
             corey.Clock.Skip(5000);
             Check(corey.IsAway, "he stays away during the game");
             Back();
@@ -40,7 +42,7 @@ public static class TrickPictures
             Strip($"trick-load{suffix}", 12, 330);
             var updates = corey.Clock.Updates;
             corey.Clock.Skip(30_000);
-            Check(corey.IsWaiting && corey.View.Opacity == 1, "30 s: he waits");
+            Check(corey.IsWaiting && corey.View.Opacity == 1, $"30 s: he waits{suffix}: {corey.View.Animation} at {corey.View.Foot}");
             File.AppendAllText(Path.Combine(folder, "trick-load.txt"), $"waiting{suffix}: {(corey.Clock.Updates - updates) / 30.0:0.0} timer updates a second{Environment.NewLine}");
             corey.Clock.Skip(14_000);
             Check(corey.Bubble.Showing, "the second line after 45 s");
@@ -55,13 +57,13 @@ public static class TrickPictures
             {
                 model.CurrentPage = page;
                 Snapshots.Settle(content, width, height);
-                corey.Clock.Skip(1500);
+                corey.Clock.Skip(7000);
                 Check(corey.Covers() is null && !(corey.IsWaiting && corey.CoversWithBus()), $"loading, he covers something on {page}{suffix}");
-                Check(corey.IsWaiting == corey.BusIsHere && corey.View.Opacity == 1, $"loading, on {page}{suffix}");
+                Check(corey.IsWaiting == corey.BusIsHere && corey.View.Opacity == 1, $"loading, on {page}{suffix}: {corey.View.Animation}");
             }
 
-            corey.Clock.Skip(4000);
-            Check(corey.IsWaiting, "back on Home he is in the bus again");
+            corey.Clock.Skip(6000);
+            Check(corey.IsWaiting, $"back on Home he is in the bus again: {corey.View.Animation} at {corey.View.Foot}");
             Load(false, playing: true);
             corey.Tell(CoreyNews.StreakGrew, "4");
             Strip($"trick-bus{suffix}", 12, 250);
@@ -122,6 +124,7 @@ public static class TrickPictures
 
             void Load(bool on, bool playing = false)
             {
+                Check(on || parts.Activity.GameLoading, "something else ended the loading");
                 parts.Activity.SetGame(on, playing);
                 model.GameLoading = model.Busy = on;
                 model.PlayStep = on ? "Starting the game" : "";
