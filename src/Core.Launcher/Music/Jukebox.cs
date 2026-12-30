@@ -171,7 +171,7 @@ public sealed class Jukebox : IMusic
 
     private void OnGameStarted()
     {
-        // The click on Play, and those that follow while the game is still loading, are not coming back to the launcher.
+        // A click that still follows when the game's window is up is not coming back to the launcher.
         (_held, _left) = (true, !_activity.Focused);
         Follow(GameFade);
     }

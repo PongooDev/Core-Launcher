@@ -36,12 +36,12 @@ public static partial class PresenceText
     public const string InLobby = "In the lobby";
     public const string InMatch = "In a match";
 
-    public static PresenceStage Stage(PlayerActivity activity, bool backendCanSay, bool wasOnline) => activity switch
+    public static PresenceStage Stage(PlayerActivity activity, bool backendCanSay, bool wasOnline, bool hasWindow = true) => activity switch
     {
         PlayerActivity.Match => PresenceStage.Match,
         PlayerActivity.Lobby => PresenceStage.Lobby,
         // Offline after the lobby is a game that lost its connection or is closing, not one that starts.
-        _ => backendCanSay && !wasOnline ? PresenceStage.Starting : PresenceStage.Playing,
+        _ => !hasWindow || (backendCanSay && !wasOnline) ? PresenceStage.Starting : PresenceStage.Playing,
     };
 
     public static DiscordActivity Activity(PresenceFacts facts) => Activity(facts, DiscordArt.Uploaded);

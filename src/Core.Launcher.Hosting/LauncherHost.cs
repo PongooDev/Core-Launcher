@@ -790,6 +790,13 @@ public sealed class LauncherHost : IAsyncDisposable
     /// <summary>What Play is waiting for right now, for the window ("Checking for updates"); null while nobody pressed it.</summary>
     public string? PlayStep { get; private set; }
 
+    /// <summary>A client's window came up.</summary>
+    public void NoteWindow(ClientSession client)
+    {
+        client.Game.HasWindow = true;
+        OnChanged();
+    }
+
     private void SetPlayStep(string? step)
     {
         if (PlayStep != step)

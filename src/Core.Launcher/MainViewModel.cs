@@ -57,6 +57,7 @@ public sealed partial class MainViewModel : ObservableObject
     private string? _announcedUpdate;
     private Action? _statusAction;
     private bool _refreshQueued;
+    private readonly GameWindows _windows = new();
     private bool _syncing;
 
     public MainViewModel(LauncherHost host)
@@ -80,6 +81,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasActivity = Activity.Count > 0;
         host.Log.LineWritten += (_, line) => Application.Current?.Dispatcher.BeginInvoke(() => AddActivity(line));
         host.Changed += QueueRefresh;
+        _windows.Appeared += Refresh;
         host.ClientFailed += problem => _clock?.Dispatcher.BeginInvoke(() => Fail(problem));
         _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
         _clock.Start();
@@ -93,8 +95,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Opens the top bar's account panel; set by the window.</summary>
     public Action? ShowAccount { get; set; }
-
-    partial void OnAnyClientRunningChanged(bool value) => Parts?.Activity.SetGameRunning(value);
 
     /// <summary>
     /// The once-a-second clock only redraws (uptimes, notes), so it stops while the window is minimized and the launcher
@@ -352,6 +352,11 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool AnyClientRunning { get; set; }
 
+    /// <summary>A game was started and has no window yet: <see cref="AppActivity.GameLoading"/> for the pages.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayLabel))]
+    public partial bool GameLoading { get; set; }
+
     [ObservableProperty]
     public partial bool CanChangeBuild { get; set; }
 
@@ -365,7 +370,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string PlayStep { get; set; } = "";
 
-    public string PlayLabel => Busy ? "Starting…" : ClientRunning ? "Close game" : "Play";
+    public string PlayLabel => Busy ? (GameLoading ? "Loading…" : "Starting…") : !ClientRunning ? "Play" : GameLoading ? "Cancel" : "Close game";
 
     [ObservableProperty]
     public partial string Status { get; set; } = "";
@@ -657,6 +662,17 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var clients = _host.Clients;
         AnyClientRunning = clients.Count > 0;
+        _windows.Follow(PlayStep.Length > 0, [.. clients.Select(client => client.Game.Id)]);
+        foreach (var client in clients)
+        {
+            if (_windows.IsShown(client.Game.Id) && !client.Game.HasWindow)
+            {
+                _host.NoteWindow(client);
+            }
+        }
+
+        GameLoading = _windows.Loading;
+        Parts?.Activity.SetGame(_windows.Loading, _windows.Playing);
         while (Clients.Count > clients.Count)
         {
             Clients.RemoveAt(Clients.Count - 1);
@@ -985,11 +1001,15 @@ public sealed partial class MainViewModel : ObservableObject
         string text;
         string brush;
 
-        if (_host.Clients is { Count: > 0 } clients)
+        if (GameLoading)
+        {
+            (text, brush) = (GameWindows.LoadingText, "BusyBrush");
+        }
+        else if (_host.Clients is { Count: > 0 } clients)
         {
             (text, brush) = (clients.Count == 1
-                ? $"In game as {clients[0].Login} · {Elapsed(clients[0].Game.StartedAt)}"
-                : $"{clients.Count} clients in game: {string.Join(", ", clients.Select(client => client.Login))}", "GoodBrush");
+                ? $"Playing as {clients[0].Login} · {Elapsed(clients[0].Game.StartedAt)}"
+                : $"{clients.Count} clients playing: {string.Join(", ", clients.Select(client => client.Login))}", "GoodBrush");
         }
         else if (build is null)
         {
@@ -2085,10 +2105,14 @@ public sealed partial class ClientRowViewModel(LauncherHost host, Action<string>
     [ObservableProperty]
     public partial string Details { get; set; } = "";
 
+    [ObservableProperty]
+    public partial Brush StateBrush { get; set; } = Brushes.Gray;
+
     public void Update(ClientSession session)
     {
         Login = session.Login;
-        Details = $"up {MainViewModel.Elapsed(session.Game.StartedAt)}";
+        (Details, StateBrush) = session.Game.HasWindow ? ($"up {MainViewModel.Elapsed(session.Game.StartedAt)}", MainViewModel.Brush("GoodBrush"))
+            : (GameWindows.LoadingText, MainViewModel.Brush("BusyBrush"));
     }
 
     [RelayCommand]

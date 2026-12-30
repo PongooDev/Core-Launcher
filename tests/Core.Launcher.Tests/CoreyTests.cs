@@ -242,7 +242,7 @@ public sealed class CoreyTests
     {
         using var json = File.OpenRead(Path.Combine(Root(), "src", "Core.Launcher", "Assets", "Corey", "corey.json"));
         var sheet = CoreySheet.Parse(json);
-        string[] used = ["idle", "look", "wave", "eat", "think", "sit", "sit_swing", "treadmill", "build", "sleep", "walk", "walk_left", "jump", "fall", "land", "carried", "cheer", "worried", "ride", "glide", "tumble", "bump", "petted", "carried_tight", "drop_small", "drop_middle", "drop_high", "stretch", "scratch", "one_leg", "knock",
+        string[] used = ["idle", "look", "wave", "eat", "think", "sit", "sit_swing", "treadmill", "build", "sleep", "walk", "walk_left", "jump", "fall", "land", "carried", "cheer", "worried", "ride", "glide", "tumble", "bump", "bus_wait", "ride_wait", "petted", "carried_tight", "drop_small", "drop_middle", "drop_high", "stretch", "scratch", "one_leg", "knock",
             "ground_down", "ground", "ground_look", "ground_lean", "ground_yawn", "ground_doze", "ground_up", "sit_look", "sit_yawn", "sit_doze", "llama_sit", "pond", "pond_boot", "pond_llama", "bus", "headphones", "fish", "fish_boot", "fish_llama", "ramp", "chest", "bush_in", "bush", "bush_out", "peek", "campfire",
             "gaze_left", "gaze_right", "gaze_up", "gaze_upleft", "gaze_upright", "gaze_down", .. CoreyMind.Dances];
         Assert.All(used, name => Assert.True(sheet.Anims.ContainsKey(name), name));

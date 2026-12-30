@@ -194,7 +194,7 @@ public sealed class RichPresence : IAsyncDisposable
             game = _game;
             facts = game is null
                 ? new PresenceFacts(PresenceStage.Launcher, settings.FindSelectedBuild() is { } selected ? KnownBuilds.VersionOf(selected.Changelist) : null)
-                : new PresenceFacts(PresenceText.Stage(game.Activity, game.BackendCanSay, game.WasOnline), game.Version, new DateTimeOffset(game.Session.Game.StartedAt, TimeSpan.Zero),
+                : new PresenceFacts(PresenceText.Stage(game.Activity, game.BackendCanSay, game.WasOnline, game.Session.Game.HasWindow), game.Version, new DateTimeOffset(game.Session.Game.StartedAt, TimeSpan.Zero),
                     game.Activity == PlayerActivity.Match ? game.Mode : null);
         }
 
