@@ -13,7 +13,8 @@ public sealed class LauncherParts
         Look = new LookStore(model.Host.Paths.Look, model.Host.Log.Write);
         Activity = new AppActivity(Look);
         Backdrop = new Backdrop(Look, Activity);
-        Music = new SilentMusic(Look);
+        // Only the app itself makes a sound: tests and pictures make the window too.
+        Music = System.Windows.Application.Current is App ? Jukebox.Create(Look, Activity, model.Host) : new SilentMusic(Look);
         Streak = new StillStreak(Look);
         Corey = new StillCorey();
         Admin = new NoAdminActions();
