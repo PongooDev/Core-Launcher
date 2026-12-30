@@ -3,13 +3,18 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Core.Launcher">
     <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="Ask Corey" Style="{StaticResource PageTitle}" Margin="0,0,0,16" />
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,16">
+            <TextBlock Text="Ask Corey" Style="{StaticResource PageTitle}" />
+            <!-- Beside the title: the right end belongs to the window's own buttons. -->
+            <Button Content="Quiz me" Margin="20,0,0,0" VerticalAlignment="Center" Click="OnQuiz" ToolTip="Questions about Fortnite's old seasons" WindowChrome.IsHitTestVisibleInChrome="True" />
+        </StackPanel>
         <!-- Corey stands on this row's edge: the box starts just under his feet. -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,2,0,0" local:Spot.Name="corey.box" local:Spot.Room="0,1">
             <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Ask" MinWidth="84" Margin="8,2,0,0" Click="OnAsk" />
             <TextBox x:Name="Question" Margin="0,2,0,0" FontSize="14" MaxLength="300" KeyDown="OnKey" AutomationProperties.Name="Your question" />
         </DockPanel>
-        <ItemsControl x:Name="Picks" DockPanel.Dock="Bottom">
+        <!-- The right end stays free: he stands there, cape and all. -->
+        <ItemsControl x:Name="Picks" DockPanel.Dock="Bottom" Margin="0,0,140,0">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>

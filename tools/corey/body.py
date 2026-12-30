@@ -33,6 +33,12 @@ ARMR = {
     'robot': [(0, 0), (1, 0), (2, 0), (3, 0), (3, -1), (3, -2), (3, -3), (2, 1), (3, 1), (2, -3)],
     'robot2': [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, -1), (3, -1), (2, 3)],
 }
+# Legs when he sits on the ground, over his lower edge: from (x, y) at his left edge and the ground. k = the black line around them.
+GROUND_LEGS = {
+    'cross': (-3, -4, ('..kkkk........kkkk..', '.kGGGGkkkkkkkkGGGGk.', 'kGGDGGGGGkkGGGGGDGGk', '.kDDDDkGGGGGGkDDDDk.')),
+    'long': (1, -5, ('.............kkkk', '.............kGGk', 'kkkkkkkkkkkkkkGGk', 'GGGGGGGGGGGGGkGDk', 'DDDDDDDDDDDDDkDDk')),
+    'long2': (1, -5, ('.................', '..............kkk', 'kkkkkkkkkkkkkkGGk', 'GGGGGGGGGGGGGkGDG', 'DDDDDDDDDDDDDkDDD')),
+}
 STAND = ((3, 0, 1), (9, 0, 1))          # legs: x, how far the foot is off the ground, which way the toe points
 
 
@@ -41,7 +47,7 @@ def pose(eyes='open', look=(0, 0), arm='down', armr=None, legs=STAND, dx=0, dy=0
     """One drawing of Corey. Returns (pixels, anchors).
 
     dx, dy move the C (dy down); standing legs stretch so the feet stay where they are. squash takes rows out of his
-    belly. lean moves everything above the mouth sideways. sit: None, 'edge' (legs hang) or 'floor'. raised: the whole of him that much higher.
+    belly. lean moves everything above the mouth sideways. sit: None, 'edge' (legs hang), 'floor' (feet towards us) or one of GROUND_LEGS. raised: the whole of him that much higher.
     """
     if sit:
         dy += 3
@@ -79,6 +85,12 @@ def pose(eyes='open', look=(0, 0), arm='down', armr=None, legs=STAND, dx=0, dy=0
                 for x in range(2):
                     px[(ox + lx + x + sx, base + i)] = G2
             px[(ox + lx + (2 if toe > 0 else -1) + swing, base + 5)] = G2
+    elif sit in GROUND_LEGS:
+        gx, gy, rows = GROUND_LEGS[sit]
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch != '.':
+                    extra[(ox + gx + i, GROUND + gy + j)] = {'k': K, 'G': G, 'D': G2}[ch]
     elif sit == 'floor':
         for lx in (4, 10):
             for x in range(4):
@@ -95,7 +107,7 @@ def pose(eyes='open', look=(0, 0), arm='down', armr=None, legs=STAND, dx=0, dy=0
                     px[(ox + lx + x - (dx if lift == 0 else 0) * (y > base), y)] = G2
             by = max(bottom, base + 1) - 1
             px[(ox + lx + (2 if toe > 0 else -1) - (dx if lift == 0 and by > base else 0), by)] = G2
-    if sit == 'floor':
+    if extra:
         px.update({p: c for p, c in extra.items() if c != K})
 
     s = oy + 8 + squash
@@ -135,7 +147,7 @@ def pose(eyes='open', look=(0, 0), arm='down', armr=None, legs=STAND, dx=0, dy=0
     for p in grow(body | o1):
         if p not in gap:
             px[p] = B
-    if sit == 'floor':
+    if extra:
         px.update({p: c for p, c in extra.items() if c == K and p in body})
     hx, hy = (ARM[arm] or [(0, 0)])[-1]
     anchors = {'head': (32 + dx + lean, 33 + dy + squash), 'face': (33 + dx + lean, 36 + dy + squash),

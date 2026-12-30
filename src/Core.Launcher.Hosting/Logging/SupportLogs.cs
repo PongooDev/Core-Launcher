@@ -8,10 +8,10 @@ namespace Core.Launcher.Hosting.Logging;
 /// <summary>"Send logs": the launcher's newest logs, cleaned, as a zip in the player's Downloads folder.</summary>
 public static partial class SupportLogs
 {
-    public static LogBundleResult Write(LauncherPaths paths, LauncherSettings settings, IEnumerable<string> logins, string about, string? folder = null, CancellationToken cancellation = default)
+    public static LogBundleResult Write(LauncherPaths paths, LauncherSettings settings, IEnumerable<string> logins, string about, string? folder = null, CancellationToken cancellation = default, ReportAbout first = ReportAbout.Launcher)
     {
         var builds = settings.Builds.Select(build => Path.GetDirectoryName(build.ExecutablePath)).OfType<string>().Where(directory => directory.Length > 0);
-        return LogBundle.Write(LogBundle.Pick(paths.Logs, paths.CoreLogs, builds), Redactor(settings, logins), about, folder ?? Downloads(), DateTime.Now, cancellation);
+        return LogBundle.Write(LogBundle.Pick(paths.Logs, paths.CoreLogs, builds, first), Redactor(settings, logins), about, folder ?? Downloads(), DateTime.Now, cancellation);
     }
 
     /// <summary>A redactor that knows what the launcher knows: this PC, the player, their password and their friends' backends.</summary>

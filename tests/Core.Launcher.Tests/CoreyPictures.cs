@@ -6,7 +6,12 @@ public sealed class CoreyPictures
     [Fact]
     public void DrawTheFirstStartAndTheWardrobe() => PagePictures.Draw((window, model, target) =>
     {
-        WelcomePictures.Write(window, model, target);
-        WelcomePictures.WriteWardrobe(window, model, target);
+        if (Environment.GetEnvironmentVariable("CORE_PICTURES_ONLY") is not "tricks")
+        {
+            WelcomePictures.Write(window, model, target);
+            WelcomePictures.WriteWardrobe(window, model, target);
+        }
+
+        TrickPictures.Write(window, model, target);
     });
 }

@@ -18,7 +18,7 @@ public sealed class SpriteView : FrameworkElement
     private readonly WriteableBitmap _bitmap;
     private readonly int[] _pixels;
     private readonly DrawingVisual _glowPart = new();
-    private readonly DrawingVisual _body = new();
+    private readonly PixelVisual _body = new();
     private readonly TranslateTransform _place = new();
     private (string Anim, int Frame) _shown;
     private double _started;
@@ -33,7 +33,6 @@ public sealed class SpriteView : FrameworkElement
         Size = size;
         _pixels = new int[_sheet.Cell * _sheet.Cell];
         _bitmap = new WriteableBitmap(_sheet.Cell, _sheet.Cell, 96, 96, PixelFormats.Pbgra32, null);
-        RenderOptions.SetBitmapScalingMode(_body, BitmapScalingMode.NearestNeighbor);
         RenderTransform = _place;
         if (glow)
         {
@@ -50,6 +49,9 @@ public sealed class SpriteView : FrameworkElement
 
     /// <summary>How wide he is to the right of his feet, the farther side, and how high, in his own pixels.</summary>
     public const int Reach = 13, Tall = 23;
+
+    /// <summary>How far his cape hangs out to the left of his feet.</summary>
+    public const int Behind = 20;
 
     /// <summary>Units for one drawn pixel at a screen scale: a whole number of the screen's, or his pixels would differ in width.</summary>
     public static double UnitFor(double size, double scale) => Math.Max(1, Math.Round(size * scale)) / scale;

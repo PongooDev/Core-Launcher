@@ -455,7 +455,7 @@ public sealed class ServerPoolTests
         pool.Tick();
 
         Assert.Equal([ServerState.Registering, ServerState.Waiting], pool.Slots.Select(slot => slot.State));
-        Assert.Equal("registering its matchmaking session, 0 s", pool.Slots[0].Note);
+        Assert.Equal("almost ready, 0 s", pool.Slots[0].Note);
         Assert.Equal("waiting for Server 1 to be ready: servers start one at a time", pool.Slots[1].Note);
         var asked = _starter.Asked[^1];
         Assert.Equal(1, asked.Instance);
@@ -635,7 +635,7 @@ public sealed class ServerPoolTests
     {
         static ServerSlotView Slot(int instance, ServerState state) => new(instance, state, null, null, 0, [], "");
         Assert.Equal("Servers 1 and 3 are booting", MainViewModel.Booting([Slot(1, ServerState.Starting), Slot(2, ServerState.Registering), Slot(3, ServerState.Starting)]));
-        Assert.Equal("Server 2 is registering its matchmaking session", MainViewModel.Booting([Slot(1, ServerState.Ready), Slot(2, ServerState.Registering)]));
+        Assert.Equal("Server 2 is almost ready", MainViewModel.Booting([Slot(1, ServerState.Ready), Slot(2, ServerState.Registering)]));
         Assert.Null(MainViewModel.Booting([Slot(1, ServerState.Ready), Slot(2, ServerState.Waiting)]));
         Assert.Equal("Servers 1, 2 and 3", ServerPool.Names([1, 2, 3]));
     }

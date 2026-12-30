@@ -37,6 +37,8 @@
                         <local:IconLabel Kind="Check" Text="Open the launcher" />
                     </Button>
                 </Grid>
+                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Report a bug" Command="{Binding ReportCommand}" VerticalAlignment="Center" Margin="0,0,14,0"
+                        Visibility="{Binding Failed, Converter={StaticResource Visible}}" />
                 <TextBlock Text="{Binding Message}" Style="{StaticResource Problem}" VerticalAlignment="Center" Margin="0,0,16,0" />
             </DockPanel>
 
@@ -55,7 +57,7 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="22,0">
                                 <TextBlock Text="3" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
-                                <TextBlock Text="Whose backend" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
+                                <TextBlock Text="Where you play" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
                             </StackPanel>
                         </UniformGrid>
                     <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
@@ -88,8 +90,8 @@
     
                                 <Rectangle Grid.Column="3" Fill="{DynamicResource BorderBrush}" Margin="0,0,0,20" />
                                 <StackPanel Grid.Column="4" Margin="22,0,22,20">
-                                    <RadioButton Style="{StaticResource Choice}" Content="My own" Tag="This PC runs Core-Backend" IsChecked="{Binding UseOwnBackend}" GroupName="SetupBackend" />
-                                    <RadioButton Style="{StaticResource Choice}" Content="A friend's" Tag="You join theirs" IsChecked="{Binding UseFriendBackend}" GroupName="SetupBackend" Margin="0,8,0,0" />
+                                    <RadioButton Style="{StaticResource Choice}" Content="On this PC" Tag="Alone, or friends join you" IsChecked="{Binding UseOwnBackend}" GroupName="SetupBackend" />
+                                    <RadioButton Style="{StaticResource Choice}" Content="At a friend's" Tag="You join their server" IsChecked="{Binding UseFriendBackend}" GroupName="SetupBackend" Margin="0,8,0,0" />
                                     <StackPanel Margin="0,14,0,0" Visibility="{Binding UseFriendBackend, Converter={StaticResource Visible}}">
                                         <TextBlock Text="Address" Style="{StaticResource FieldLabel}" />
                                         <DockPanel>

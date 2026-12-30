@@ -38,6 +38,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             SavedRemotes.Add(remote);
         }
 
+        ShowAdvanced = Settings.Backend.Source == BackendSource.External || (SelectedBuild is { } picked && KnownBuilds.IsKnown(picked.Settings.Changelist) && KnownBuilds.HasCoreOff(picked.Settings));
         RemoteAdmin = new RemoteAdminViewModel(host.RemoteAdminHttp, () => host.Backend.LocalEndpoint);
         _ = RefreshCertificateTrustAsync();
         _ = RefreshFirewallAsync();
@@ -351,7 +352,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string Message { get; set; } = "";
 
-    /// <summary>0 Builds, 1 Core DLLs, 2 Backend, 3 Servers, 4 About.</summary>
+    /// <summary>The "Advanced" part of every tab. Open from the start when something in it was changed.</summary>
+    [ObservableProperty]
+    public partial bool ShowAdvanced { get; set; }
+
+    /// <summary>0 Builds, 1 Core DLLs, 2 Backend, 3 Servers, 4 Look and sound, 5 About.</summary>
     [ObservableProperty]
     public partial int SelectedTab { get; set; }
 
@@ -493,6 +498,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         Settings.Backend.Source = source;
+        ShowAdvanced |= source == BackendSource.External; // its port is in there
         OnPropertyChanged(nameof(BackendManaged));
         OnPropertyChanged(nameof(BackendFromFolder));
         OnPropertyChanged(nameof(BackendExternal));
@@ -737,7 +743,7 @@ public sealed partial class BuildEditor : ObservableObject
         }
     }
 
-    public string ExecutableStatus => PeImage.CheckX64(Settings.ExecutablePath, dll: false) ?? "x64 executable found";
+    public string ExecutableStatus => PeImage.CheckX64(Settings.ExecutablePath, dll: false) is null ? "Fortnite is in it" : "No working Fortnite in this folder";
 
     /// <summary>How far Core supports the build, from the changelist it was added with.</summary>
     public string Support => KnownBuilds.SupportOf(Settings.Changelist) switch

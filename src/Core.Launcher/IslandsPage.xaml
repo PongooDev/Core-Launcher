@@ -55,6 +55,13 @@
                 <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" />
             </StackPanel>
 
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,40" Visibility="{Binding HasProblem, Converter={StaticResource Visible}}">
+                <local:IslandPicture Id="empty" Built="False" Width="300" />
+                <TextBlock Text="Your islands aren't here yet" Style="{StaticResource SectionTitle}" FontSize="22" HorizontalAlignment="Center" Margin="0,18,0,6" />
+                <TextBlock Text="{Binding Problem}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" />
+                <Button Content="Try again" Command="{Binding RefreshCommand}" IsEnabled="{Binding Idle}" HorizontalAlignment="Center" Margin="0,16,0,0" />
+            </StackPanel>
+
             <ScrollViewer VerticalScrollBarVisibility="Auto" local:Spot.Name="islands.list" local:Spot.Room="0.72,1">
                 <ItemsControl ItemsSource="{Binding Islands}" Focusable="False">
                     <ItemsControl.ItemsPanel>

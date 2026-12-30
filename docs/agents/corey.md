@@ -15,3 +15,11 @@ Only a new season gets a look, not every build of it. Corey must stay Corey: the
 visible. `build.py` stops if a piece fills the mouth gap or covers too much green. Never copy a game character's drawing.
 
 Never mirror him in the launcher: mirrored he is no C. Left has its own drawings (`walk_left`, `point_left`).
+
+## What he does
+- Drawings: `anims.py` (walking, sitting, dancing), `trips.py` (bus, glider, throw, petting, eyes), `drops.py` (held, let go, sitting on the ground, small
+  idles), `pastimes.py` (headphones, fishing, ramp, chest, bush, peeking, campfire). `overview.py` draws each as a strip.
+- When: rules without a screen, with tests in `TricksTests` and `CoreyTests`: `CoreyMind` (idles), `Sitting` and `Drops` (`CoreyRest.cs`), `Pastimes`,
+  `Flights`. `LiveCorey` and its parts (`LiveCorey.*.cs`) carry them out on the one clock.
+- Something that needs more room than he does says how much (`Pastime`); it is done only where that covers nothing. A new one also goes into
+  `LiveCorey.IsPastime`, or news and bubbles don't end it.

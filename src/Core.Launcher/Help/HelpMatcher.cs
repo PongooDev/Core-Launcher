@@ -13,8 +13,12 @@ public sealed class HelpMatcher
     public const double Sure = 0.56;
     public const double Maybe = 0.34;
 
+    /// <summary>Up to this many letters a word is one slip away from too many others.</summary>
+    private const int ShortWord = 5;
+
     private readonly HashSet<string> _skip;
-    private readonly List<(string[] From, string[] To)> _swap;
+    /// <summary>By their first word, the longest first.</summary>
+    private readonly Dictionary<string, List<(string[] From, string[] To)>> _swap;
     private readonly Dictionary<string, string> _same = [];
     private readonly HashSet<string> _known = [];
     private readonly Dictionary<string, double> _weight = [];
@@ -25,7 +29,8 @@ public sealed class HelpMatcher
     public HelpMatcher(HelpData data, IEnumerable<(string Id, string Phrase)> phrases)
     {
         _skip = [.. data.Skip.Split(' ')];
-        _swap = [.. data.Swap.Select(pair => (Split(pair.Key), Split(pair.Value))).OrderByDescending(pair => pair.Item1.Length)];
+        _swap = data.Swap.Select(pair => (Split(pair.Key), Split(pair.Value))).GroupBy(pair => pair.Item1[0])
+            .ToDictionary(pairs => pairs.Key, pairs => pairs.OrderByDescending(pair => pair.Item1.Length).ToList());
         foreach (var group in data.Same)
         {
             foreach (var word in group)
@@ -41,7 +46,7 @@ public sealed class HelpMatcher
             _same.TryAdd(Stem(word), first);
         }
 
-        foreach (var word in _skip.Concat(_swap.SelectMany(pair => pair.From.Concat(pair.To))))
+        foreach (var word in _skip.Concat(_swap.Values.SelectMany(pairs => pairs).SelectMany(pair => pair.From.Concat(pair.To))))
         {
             _known.Add(word);
         }
@@ -62,9 +67,9 @@ public sealed class HelpMatcher
         }
 
         var answers = _phrases.GroupBy(phrase => phrase.Id).ToList();
-        foreach (var word in _phrases.SelectMany(phrase => phrase.Words).Distinct())
+        foreach (var word in answers.SelectMany(answer => answer.SelectMany(phrase => phrase.Words).Distinct()).CountBy(word => word))
         {
-            _weight[word] = Math.Log(1 + (double)answers.Count / answers.Count(answer => answer.Any(phrase => phrase.Words.Contains(word))));
+            _weight[word.Key] = Math.Log(1 + (double)answers.Count / word.Value);
         }
 
         _unknownWeight = _weight.Values.Average() * 0.7;
@@ -73,13 +78,15 @@ public sealed class HelpMatcher
     /// <summary>The answers' ids by how well they fit, best first, 0 to 1.</summary>
     public IReadOnlyList<(string Id, double Score)> Find(string question)
     {
-        var asked = Words(question);
+        var guessed = new HashSet<string>();
+        var asked = Words(question, guessed);
         if (asked.Count == 0)
         {
             return [];
         }
 
         var total = asked.Sum(Weight);
+        var unknown = asked.Count(word => !_weight.ContainsKey(word));
         return [.. _phrases.Select(phrase => (phrase.Id, Score: Score(phrase.Words)))
             .Where(hit => hit.Score > 0)
             .GroupBy(hit => hit.Id)
@@ -88,8 +95,16 @@ public sealed class HelpMatcher
 
         double Score(HashSet<string> phrase)
         {
-            var shared = phrase.Where(asked.Contains).Sum(Weight);
-            return shared / (0.5 * phrase.Sum(Weight) + 0.5 * total);
+            var shared = phrase.Where(asked.Contains).ToList();
+            // "How do I cook rice" is about something else: a short word taken for a typo needs another word beside it,
+            // and what he understands has to be more than what he doesn't.
+            var strange = unknown + guessed.Count(word => !phrase.Contains(word));
+            if (shared.All(guessed.Contains) || strange >= shared.Count || shared.Count * 2 < asked.Count)
+            {
+                return 0;
+            }
+
+            return shared.Sum(Weight) / (0.5 * phrase.Sum(Weight) + 0.5 * total);
         }
     }
 
@@ -103,19 +118,33 @@ public sealed class HelpMatcher
     private double Weight(string word) => _weight.GetValueOrDefault(word, _unknownWeight);
 
     /// <summary>The words that say something, evened out.</summary>
-    internal HashSet<string> Words(string text)
+    /// <param name="guessed">Gets the ones that are only a guess: short words that were no known ones.</param>
+    internal HashSet<string> Words(string text, HashSet<string>? guessed = null)
     {
-        var words = Swap([.. Split(text).Select(Spell)]);
+        var typed = Split(text);
+        var spelled = typed.Select(Spell).ToList();
+        var guesses = spelled.Where((word, at) => word != typed[at] && typed[at].Length <= ShortWord).Select(Even).ToList();
+        var words = Swap(spelled);
         var kept = words.Where(word => !_skip.Contains(word) && !word.All(char.IsDigit)).ToList();
         // "how are you" and the like are only small words: then those count.
-        return [.. (kept.Count > 0 ? kept : words).Select(word => _same.GetValueOrDefault(word) ?? _same.GetValueOrDefault(Stem(word)) ?? Stem(word))];
+        HashSet<string> all = [.. (kept.Count > 0 ? kept : words).Select(Even)];
+        guessed?.UnionWith(guesses.Where(all.Contains));
+        return all;
     }
+
+    /// <summary>One word for all its synonyms and endings.</summary>
+    private string Even(string word) => _same.GetValueOrDefault(word) ?? _same.GetValueOrDefault(Stem(word)) ?? Stem(word);
 
     private List<string> Swap(List<string> words)
     {
         for (var at = 0; at < words.Count; ++at)
         {
-            foreach (var (from, to) in _swap)
+            if (!_swap.TryGetValue(words[at], out var swaps))
+            {
+                continue;
+            }
+
+            foreach (var (from, to) in swaps)
             {
                 if (at + from.Length <= words.Count && !from.Where((word, index) => words[at + index] != word).Any())
                 {

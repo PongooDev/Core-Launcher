@@ -26,9 +26,9 @@ public static partial class LogBundle
 
     /// <summary>
     /// The logs to send: the launcher's and the backend's with the ones of the run before, and the newest of the server and
-    /// client. A running game's log is still next to its exe; the launcher moves it to <paramref name="coreLogs"/> when it exits.
+    /// client, those of the part <paramref name="first"/> at the top. A running game's log is still next to its exe; the launcher moves it to <paramref name="coreLogs"/> when it exits.
     /// </summary>
-    public static IReadOnlyList<BundledLog> Pick(string logs, string coreLogs, IEnumerable<string> buildDirectories)
+    public static IReadOnlyList<BundledLog> Pick(string logs, string coreLogs, IEnumerable<string> buildDirectories, ReportAbout first = ReportAbout.Launcher)
     {
         var picked = new List<BundledLog>();
         foreach (var name in new[] { "Launcher.log", "Launcher.previous.log", "Backend.log", "Backend.previous.log" })
@@ -54,7 +54,12 @@ public static partial class LogBundle
             }
         }
 
-        return picked;
+        return first switch
+        {
+            ReportAbout.Game => [.. picked.OrderBy(log => log.Name.Contains("_log_", StringComparison.OrdinalIgnoreCase) ? 0 : 1)],
+            ReportAbout.Backend => [.. picked.OrderBy(log => log.Name.StartsWith("Backend.", StringComparison.OrdinalIgnoreCase) ? 0 : 1)],
+            _ => picked,
+        };
 
         void Take(FileInfo file)
         {

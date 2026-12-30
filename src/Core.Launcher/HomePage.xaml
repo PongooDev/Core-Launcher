@@ -100,6 +100,8 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+                    <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Report this" Command="{Binding ReportFailureCommand}" HorizontalAlignment="Left" Margin="12,3,0,0"
+                            Visibility="{Binding HasFailure, Converter={StaticResource Visible}}" ToolTip="Tell us, with your logs" />
                     <Button Content="{Binding StatusActionText}" Command="{Binding RunStatusActionCommand}" HorizontalAlignment="Left" Margin="20,10,0,0"
                             Visibility="{Binding CanPlayAnyway, Converter={StaticResource Visible}}" />
                     <ProgressBar IsIndeterminate="{Binding Busy}" Margin="0,12,0,0" Visibility="{Binding Busy, Converter={StaticResource Visible}}" />
@@ -147,7 +149,7 @@
         <!-- Left, on the picture itself: what you play. -->
         <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="0,0,268,14">
             <TextBlock Text="{Binding BuildTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="46" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding BuildDetail}" Style="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="2,0,0,0" ToolTip="{Binding BuildDetail}" />
+            <TextBlock Text="{Binding BuildDetail}" Style="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="2,0,0,0" ToolTip="{Binding BuildTip}" />
 
             <Border Style="{StaticResource Panel}" Padding="16,12" Margin="0,16,0,0" Visibility="{Binding DecryptVisible, Converter={StaticResource Visible}}">
                 <StackPanel>

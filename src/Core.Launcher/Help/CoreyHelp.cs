@@ -31,13 +31,16 @@ public sealed partial class CoreyHelp : IHelp
     private const int MaxSuggestions = 4;
 
     private readonly HelpData _data;
-    private readonly HelpMatcher _matcher;
+    /// <summary>Made for the first question, not while the launcher starts.</summary>
+    private readonly Lazy<HelpMatcher> _matcher;
     private readonly ILauncherState _state;
     private readonly IAdminActions _admin;
     private readonly IHelpDoors _doors;
     private readonly Dictionary<string, HelpEntry> _entries;
     private readonly Dictionary<string, int> _said = [];
     private readonly Random _random;
+    private readonly HashSet<string> _asked = [];
+    private readonly HelpQuiz _quiz;
     private HelpEntry? _topic;
 
     public CoreyHelp(ILauncherState state, IAdminActions admin, IHelpDoors doors, HelpData? data = null, Random? random = null)
@@ -46,12 +49,17 @@ public sealed partial class CoreyHelp : IHelp
         _data = data ?? HelpData.Load();
         _random = random ?? new Random();
         _entries = _data.Answers.ToDictionary(entry => entry.Id);
-        _matcher = new HelpMatcher(_data, _data.Answers.SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase)))
-            .Concat(_data.Events.SelectMany(live => live.Words.SelectMany(word => new[] { word, $"start {word}", $"start {word} event" }).Select(phrase => (EventId(live), phrase)))));
+        _matcher = new Lazy<HelpMatcher>(() => Matcher(_data));
+        _quiz = new HelpQuiz(_data.Quiz, _random, Pick);
     }
 
+    internal static HelpMatcher Matcher(HelpData data) =>
+        new(data, data.Answers.SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase)))
+            .Concat(data.Events.SelectMany(live => live.Words.SelectMany(word => new[] { word, $"start {word}", $"start {word} event" }).Select(phrase => (EventId(live), phrase))))
+            .Concat(data.Commands.SelectMany(command => command.Words.Prepend("cheat " + command.Name).Select(phrase => (CommandId(command), phrase)))));
+
     public IReadOnlyList<string> Suggestions =>
-        [.. _data.Answers.Where(entry => entry.Chip > 0 && (entry.ChipIf is null || Holds(entry.ChipIf)) && BuildRange.Holds(entry.Builds, _state.BuildVersion))
+        [.. _data.Answers.Where(entry => entry.Chip > 0 && !_asked.Contains(entry.Id) && (entry.ChipIf is null || Holds(entry.ChipIf)) && BuildRange.Holds(entry.Builds, _state.BuildVersion))
             .OrderByDescending(entry => entry.ChipIf is null ? entry.Chip : entry.Chip + 10).Take(MaxSuggestions).Select(entry => entry.Ask)];
 
     public event Action<string>? Opened;
@@ -60,7 +68,12 @@ public sealed partial class CoreyHelp : IHelp
 
     public async Task<HelpAnswer> AskAsync(string question, CancellationToken cancel)
     {
-        var hits = _matcher.Find(question);
+        if (_quiz.Typed(question) is { } played)
+        {
+            return played;
+        }
+
+        var hits = _matcher.Value.Find(question);
         // Every word of a question of his own is a sure hit, also when it is made of small words.
         if (_data.Answers.FirstOrDefault(entry => string.Equals(entry.Ask, question.Trim(), StringComparison.OrdinalIgnoreCase)) is { } picked)
         {
@@ -91,9 +104,21 @@ public sealed partial class CoreyHelp : IHelp
             return await EventAsync(live, question, cancel);
         }
 
+        if (_data.Commands.FirstOrDefault(command => CommandId(command) == id) is { } command)
+        {
+            return Command(command, question);
+        }
+
         var entry = _entries[id];
+        _asked.Add(id);
         switch (entry.Special)
         {
+            case "quiz":
+                return _quiz.Next();
+            case "quizscore":
+                return _quiz.Standing();
+            case "quizstop":
+                return _quiz.Stop();
             case "event":
                 return await EventsAsync(question, cancel);
             case "trouble":
@@ -265,6 +290,22 @@ public sealed partial class CoreyHelp : IHelp
         };
     }
 
+    private HelpAnswer Command(HelpCommand command, string question)
+    {
+        _topic = _entries["cheats"];
+        if (!BuildRange.Holds(command.Builds, _state.BuildVersion))
+        {
+            return new HelpAnswer(Fill(_data.WrongBuild).Replace("{range}", BuildRange.Text(command.Builds!)), []);
+        }
+
+        var answers = _data.CommandAnswers;
+        string?[] parts = [answers.How.Replace("{type}", command.Type).Replace("{say}", command.Say),
+            command.Mode switch { "br" => answers.Br, "stw" => answers.Stw, _ => null }, _state.OwnBackend ? null : answers.Friend];
+        return new HelpAnswer(string.Join(' ', parts.Where(part => part is not null)), Buttons(["ask:cheats"], question), Check: true);
+    }
+
+    private static string CommandId(HelpCommand command) => "cheat." + command.Name;
+
     private static string EventId(HelpEvent live) => "event." + live.Id;
 
     /// <summary>Another wording than the last time, when there is one.</summary>
@@ -294,6 +335,9 @@ public sealed partial class CoreyHelp : IHelp
         "fix" => _state.NeedsFix && !_state.Status.StartsWith("Ready", StringComparison.Ordinal),
         "error" => _state.Error.Length > 0,
         "update" => _state.UpdateAvailable,
+        "failed" => _state.ServerFailed,
+        "played" => _state.JustPlayed,
+        "updated" => _state.JustUpdated,
         "nostreak" => _state.StreakDays == 0,
         _ when word.StartsWith("build>=", StringComparison.Ordinal) => _state.BuildVersion is { } build && build >= Version.Parse(word[7..]),
         _ when word.StartsWith("build<", StringComparison.Ordinal) => _state.BuildVersion is { } build && build < Version.Parse(word[6..]),

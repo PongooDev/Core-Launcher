@@ -19,6 +19,9 @@ public sealed class Jukebox : IMusic
     private static readonly TimeSpan PartyFade = TimeSpan.FromSeconds(1.2);
     private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(40);
 
+    /// <summary>The first full beat of track1 to track3, measured: it is at the same place in all three.</summary>
+    private static readonly TimeSpan Beat = TimeSpan.FromSeconds(4);
+
     private const int KeyDown = 0x100, MouseFirst = 0x201, MouseLast = 0x20E, FrameMouseFirst = 0xA1, FrameMouseLast = 0xA9;
 
     private readonly LookStore _look;
@@ -77,6 +80,10 @@ public sealed class Jukebox : IMusic
         get => _look.Current.Music;
         set => _look.Change(settings => settings.Music = value);
     }
+
+    public bool Playing => _playing;
+
+    public double? ToBeat => _playing && !_partying && _track is { Sound.Length: not null } track && !Path.IsPathRooted(track.Name) ? (Beat - track.Sound.Position).TotalMilliseconds : null;
 
     public double Volume
     {

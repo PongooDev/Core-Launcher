@@ -44,7 +44,7 @@ public sealed class LauncherTextTests
     [Fact]
     public void DiagnosticsGiveOneReadingPerLine()
     {
-        var report = MainViewModel.Diagnostics("v1.6.0", "Windows · .NET 10", @"C:\data", "11.20 (CL-10297577)", "Running · port 5595", "2 / 2 ready", @"C:\data\Logs");
+        var report = MainViewModel.Diagnostics("v1.6.0", "Windows · .NET 10", @"C:\data", "11.20 (CL-10297577)", "build-1234", "Running · port 5595", "2 / 2 ready", @"C:\data\Logs");
 
         Assert.Equal(string.Join(Environment.NewLine, new[]
         {
@@ -52,6 +52,7 @@ public sealed class LauncherTextTests
             "OS: Windows · .NET 10",
             @"Data folder: C:\data",
             "Build: 11.20 (CL-10297577)",
+            "Core: build-1234",
             "Backend: Running · port 5595",
             "Servers: 2 / 2 ready",
             @"Logs: C:\data\Logs",

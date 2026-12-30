@@ -276,6 +276,13 @@ public sealed class ProfileTransferTests
         await model.MoveAsync(ProfileTransferKind.Import);
         Assert.Contains("Your own backend isn't running", model.Error);
         Assert.Null(_backends.Kind);
+        Assert.False(model.OwnMissing);
+        await model.ShowOwnAsync();
+        Assert.True(model.OwnMissing);
+        Assert.Contains("Your own backend isn't running", model.OwnText);
+        _hasOwn = true;
+        await model.ShowOwnAsync();
+        Assert.False(model.OwnMissing);
     }
 
     [Fact]

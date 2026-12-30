@@ -1,19 +1,21 @@
 namespace Core.Launcher;
 
-/// <summary>What he does next: an animation for some time, or a walk along his edge first (<see cref="Walk"/>).</summary>
-public readonly record struct Doing(string Animation, double Ms, bool Walk = false, bool Hop = false);
+/// <summary>What he does next: an animation for some time, or a walk along his edge first (<see cref="Walk"/>), or to a certain place on it (<see cref="At"/>).</summary>
+public readonly record struct Doing(string Animation, double Ms, bool Walk = false, bool Hop = false, double? At = null);
 
 /// <summary>What he knows when he decides.</summary>
 /// <param name="Room">How far he can walk where he is.</param>
+/// <param name="Music">The launcher's music is to be heard.</param>
+/// <param name="Fire">Where there is room for a campfire.</param>
 /// <param name="Wide">There is room for the treadmill.</param>
-public readonly record struct Around(double Room, bool CanSit, bool Wide, bool OtherPlace, bool Night, bool Updating, string LookIdle);
+public readonly record struct Around(double Room, bool Wide, bool OtherPlace, bool Night, bool Updating, string LookIdle, bool Music = false, double? Fire = null);
 
 /// <summary>Picks what Corey does by himself. No screen in here, so it can be tested.</summary>
 public sealed class CoreyMind(Random random)
 {
     private string _last = "";
 
-    public static bool IsNight(DateTime time) => time.Hour < 6;
+    public static bool IsNight(DateTime time) => time.Hour is >= 23 or < 6;
 
     public Doing Next(Around around)
     {
@@ -22,8 +24,17 @@ public sealed class CoreyMind(Random random)
             return new("build", 6990);
         }
 
-        if (around.Night && random.Next(5) != 0)
+        // Awake at night he first sits by a fire; after it he sleeps.
+        var tired = _last == "campfire";
+        if (around.Night && (tired || random.Next(5) != 0))
         {
+            if (!tired && _last != "sleep" && around.Fire is { } fire)
+            {
+                _last = "campfire";
+                return new("campfire", 0, At: fire);
+            }
+
+            _last = "sleep";
             return new("sleep", 3600 * random.Next(6, 12));
         }
 
@@ -34,17 +45,15 @@ public sealed class CoreyMind(Random random)
             (1, new("wave", 1200)),
             (2, new("eat", 2490 * 2)),
             (1, new("think", 3600)),
+            (1, new("stretch", 0)),
+            (1, new("scratch", 0)),
+            (1, new("one_leg", 0)),
+            (1, new("knock", 0)),
             (1, new(Dances[random.Next(Dances.Length)], 960 * 4)),
         };
         if (around.Room > 40)
         {
             choices.Add((6, new("idle", Between(900, 2500), Walk: true)));
-        }
-
-        if (around.CanSit)
-        {
-            choices.Add((4, new("sit", Between(5000, 9000))));
-            choices.Add((3, new("sit_swing", 1920 * random.Next(3, 6))));
         }
 
         if (around.Wide)
@@ -55,6 +64,11 @@ public sealed class CoreyMind(Random random)
         if (around.OtherPlace)
         {
             choices.Add((2, new("idle", Between(900, 2500), Hop: true)));
+        }
+
+        if (around.Music)
+        {
+            choices.Add((4, new("headphones", 1920 * random.Next(4, 8))));
         }
 
         if (around.LookIdle != "idle")

@@ -1,4 +1,5 @@
 using Core.Launcher.Hosting.Builds;
+using Core.Launcher.Hosting.Servers;
 
 namespace Core.Launcher;
 
@@ -44,6 +45,15 @@ public interface ILauncherState
 
     bool UpdateAvailable { get; }
 
+    /// <summary>A server is being started again after it stopped by itself, or hosting isn't possible right now.</summary>
+    bool ServerFailed { get; }
+
+    /// <summary>A game was closed in the last few minutes.</summary>
+    bool JustPlayed { get; }
+
+    /// <summary>This start is the first one of a new version.</summary>
+    bool JustUpdated { get; }
+
     int StreakDays { get; }
 
     /// <summary>The builds Core supports, in words.</summary>
@@ -53,49 +63,70 @@ public interface ILauncherState
     IReadOnlyList<string> NewestLogLines { get; }
 }
 
-public sealed class LauncherState(MainViewModel model, LauncherParts parts) : ILauncherState
+public sealed class LauncherState : ILauncherState
 {
-    public string PlayerName => model.PlayerName;
+    private static readonly TimeSpan JustNow = TimeSpan.FromMinutes(15);
 
-    public string? Build => model.SelectedBuild?.Name;
+    private readonly MainViewModel _model;
+    private readonly LauncherParts _parts;
+    private DateTimeOffset? _gameEnded;
 
-    public int Changelist => model.SelectedBuild?.Changelist ?? 0;
+    public LauncherState(MainViewModel model, LauncherParts parts)
+    {
+        (_model, _parts) = (model, parts);
+        // Asked now: showing the news marks it as seen.
+        JustUpdated = News.Unseen(parts.Look, model.Host.Updater.Current) is not null;
+        parts.Activity.GameEnded += () => _gameEnded = DateTimeOffset.UtcNow;
+    }
+
+    public string PlayerName => _model.PlayerName;
+
+    public string? Build => _model.SelectedBuild?.Name;
+
+    public int Changelist => _model.SelectedBuild?.Changelist ?? 0;
 
     public Version? BuildVersion => Version.TryParse(KnownBuilds.VersionOf(Changelist), out var version) ? version : null;
 
-    public bool OwnBackend => !model.UsingRemote;
+    public bool OwnBackend => !_model.UsingRemote;
 
-    public bool BackendRunning => model.BackendRunning;
+    public bool BackendRunning => _model.BackendRunning;
 
-    public string BackendSummary => model.BackendSummary;
+    public string BackendSummary => _model.BackendSummary;
 
-    public bool CanOpenAdminPanel => model.CanOpenAdminPanel;
+    public bool CanOpenAdminPanel => _model.CanOpenAdminPanel;
 
-    public bool Hosting => model.Hosting;
+    public bool Hosting => _model.Hosting;
 
-    public string ServersSummary => model.ServersSummary;
+    public string ServersSummary => _model.ServersSummary;
 
-    public bool GameRunning => model.AnyClientRunning;
+    public bool GameRunning => _model.AnyClientRunning;
 
-    public string Status => model.Status;
+    public string Status => _model.Status;
 
-    public bool NeedsFix => model.HasStatusAction;
+    public bool NeedsFix => _model.HasStatusAction;
 
-    public string FixLabel => model.StatusActionText;
+    public string FixLabel => _model.StatusActionText;
 
     public Task FixAsync()
     {
-        model.RunStatusActionCommand.Execute(null);
+        _model.RunStatusActionCommand.Execute(null);
         return Task.CompletedTask;
     }
 
-    public string Error => model.Message;
+    public string Error => _model.Message;
 
-    public bool UpdateAvailable => model.HasUpdate;
+    public bool UpdateAvailable => _model.HasUpdate;
 
-    public int StreakDays => parts.Streak.Days;
+    public bool ServerFailed => _model.HostingRefusal is not null
+        || _model.Host.Servers.Slots.Any(slot => slot.State != ServerState.Ready && (slot.Held || slot.Restarts > 0));
+
+    public bool JustPlayed => _gameEnded is { } ended && DateTimeOffset.UtcNow - ended < JustNow;
+
+    public bool JustUpdated { get; }
+
+    public int StreakDays => _parts.Streak.Days;
 
     public string Support => KnownBuilds.SupportSummary;
 
-    public IReadOnlyList<string> NewestLogLines => [.. model.Logs.SelectMany(log => log.Channel.Snapshot().TakeLast(60))];
+    public IReadOnlyList<string> NewestLogLines => [.. _model.Logs.SelectMany(log => log.Channel.Snapshot().TakeLast(60))];
 }
