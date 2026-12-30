@@ -156,6 +156,7 @@ Other builds are turned away unless you turn on **Allow unsupported builds** (Se
 - [What it does](#what-it-does)
 - [Updates](#updates)
 - [Settings](#settings)
+- [Corey, themes and music](#corey-themes-and-music)
 - [Your own paks](#your-own-paks)
 - [Logs](#logs)
 - [For developers](#for-developers)
@@ -171,11 +172,11 @@ Other builds are turned away unless you turn on **Allow unsupported builds** (Se
 ### Setup
 1. Download `CoreLauncher.exe` from the [latest release](https://github.com/PongooDev/Core-Launcher/releases/latest) and run it. Windows may warn that it is from an unknown publisher (the exe isn't code-signed): choose **More info → Run anyway**.
 2. Enter a player name and pick your Fortnite build folder (the one with `Engine` and `FortniteGame`).
-3. Under **Whose backend**, keep **Run my own backend**, or pick **Connect to a friend's backend** and enter its address (see [Play with friends](#play-with-friends)): the launcher checks that it answers, and then installs and runs no backend of its own.
+3. Under **Where you play**, keep **Run my own backend**, or pick **Connect to a friend's backend** and enter its address (see [Play with friends](#play-with-friends)): the launcher checks that it answers, and then installs and runs no backend of its own.
 4. Press **Install**. The launcher downloads Node.js and Core-Backend (only for your own backend) and the Core DLLs, then **Continue**.
-4. Press **Play**.
+5. Press **Play**.
 
-Once a client is running, **Launch another client** on Home starts one more with a username you choose (same build and DLLs, its own login and log); **Running clients** lists them with View log and Close.
+Once a game is running, the **+** beside the backend on Home starts one more with a username you choose (same build and DLLs, its own login and log). The running games are listed above it.
 
 The sidebar's **Admin panel** opens Core-Backend's admin panel in your browser (while the backend is running).
 
@@ -337,7 +338,7 @@ Each time it starts, and when you press **Check for updates** (Settings → Abou
 
 When something on the PC is in the way (no internet, a full drive, an antivirus, a build folder Windows doesn't let Core write to, a build copy that is damaged, incomplete or only in OneDrive), Home, Setup or the server's card says what and what to do. A Core-Backend whose own files got damaged is downloaded again with **Try again**; accounts and progress stay.
 
-A launcher update shows a banner; **Update** replaces `CoreLauncher.exe` and restarts it. A new Core-Backend is used from the backend's next start, and new DLLs from each game process's next start.
+A launcher update shows a button in the menu on the left; it replaces `CoreLauncher.exe` and restarts it. A new Core-Backend is used from the backend's next start, and new DLLs from each game process's next start.
 
 ## Settings
 
@@ -448,6 +449,13 @@ The previous run's `Launcher.log` and `Backend.log` are kept as `*.previous.log`
 **Report a bug** (in the menu, on the Logs page, and next to a start or install that failed) asks where it went wrong and what happened, then opens the right GitHub form with that and your versions filled in, and shows you the zip with your logs to drag into it. Without a GitHub account it copies the same text for the Discord. Nothing is sent until you press Create on GitHub.
 
 **Send logs** (Settings → About) only makes that zip: the newest logs, in your Downloads folder, shown in Explorer. It uploads nothing. Addresses, Windows user and PC names, e-mails, passwords, tokens, keys and account ids are taken out first (`LogRedactor`), and of the client's and the redirect's logs only the known kinds of lines go in (`LogBundle`). Another player's name can stay in a line that doesn't mark it as one, so look through the zip if that matters to you.
+
+## Corey, themes and music
+
+- **Corey** is Core's mascot. He lives in the launcher: he walks over the pages, reacts to what happens, wears the season's outfit, and collects more outfits for days played in a row. **Ask Corey** in the menu answers questions about the launcher, Core and the admin panel; his answers are written into the launcher, and nothing you type goes to an outside service (admin actions you confirm go to your own backend).
+- **Settings → Look and sound** has the background pictures, eight themes and one of your own with a code to share, the music with its volume, your own mp3 files, and Corey's switches. **Animations** off makes everything stand still.
+- The music fades out when a game starts.
+- These choices are in `look.json` beside `settings.json`.
 
 ## Invite a friend, your stats, what's new
 
