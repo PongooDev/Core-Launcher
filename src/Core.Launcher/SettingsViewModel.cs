@@ -437,7 +437,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public string DiscordRichPresenceHint => _host.RichPresence.Available
-        ? "Shows Core on your Discord profile while Discord runs on this PC: who you're logged in as, and whether you're in the launcher, in the lobby or in a match, with the time since your game started. Discord's own Activity Privacy settings can hide it too."
+        ? "Your Discord profile shows the build, whether you're in the lobby or in a match, and how many play on your servers. Never your account name or an address."
         : "Shows Core on your Discord profile while Discord runs on this PC. This launcher version doesn't have Core's Discord application yet, so nothing is shown until an update adds it.";
 
     public bool UseRelease

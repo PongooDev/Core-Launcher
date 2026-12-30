@@ -35,7 +35,7 @@ public sealed partial class MainViewModel : ObservableObject
 {
     public const string GitHubUrl = "https://github.com/PongooDev/Core-Launcher";
     public const string IssuesUrl = "https://github.com/PongooDev/Core-Launcher/issues/new/choose";
-    public const string DiscordUrl = "https://discord.gg/coreuni";
+    public const string DiscordUrl = CoreLinks.Discord;
 
     private const int ActivityLines = 6;
     private const int MaxToasts = 4;
