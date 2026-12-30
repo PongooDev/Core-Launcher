@@ -142,13 +142,14 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
                 if (Named(now, question) is { } mode)
                 {
                     var on = mode["enabled"]!.GetValue<bool>();
-                    yield return new($"mode.{mode["id"]}={(on ? "off" : "on")}", $"Turn {(on ? "off" : "on")} {mode["name"]}", Say(now, $"mode.{mode["id"]}", on ? "on" : "off"));
+                    yield return new($"mode.{mode["id"]}={(on ? "off" : "on")}", $"Turn {(on ? "off" : "on")} {Name(now, $"mode.{mode["id"]}")}", Say(now, $"mode.{mode["id"]}", on ? "on" : "off"));
                 }
 
                 break;
             default:
                 var next = On(current) ? "off" : "on";
-                yield return new($"{setting}={next}", $"Turn {next} {Name(now, setting)}", state);
+                // Off only lifts "all on": the modes' own switches count again.
+                yield return new($"{setting}={next}", setting == "modes" && next == "off" ? "Let each mode follow its switch" : $"Turn {next} {Name(now, setting)}", state);
                 break;
         }
 
@@ -185,7 +186,9 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
             return new AdminResult(false, $"The backend didn't take that. {Say(after, setting, kept)}", null);
         }
 
-        return new AdminResult(true, $"Done. {Say(after, setting, kept)} {NextMatch}", undo is null ? null : Undo(async () => await SaveAsync(setting, undo, null, null, CancellationToken.None)));
+        return undo is null ? new AdminResult(true, $"Undone. {Say(after, setting, kept)}", null)
+            // Undoing an own MMR goes back to the skill that was set.
+            : new AdminResult(true, $"Done. {Say(after, setting, kept)} {NextMatch}", Undo(async () => await SaveAsync(setting == "mmr" ? "skill" : setting, undo, null, null, CancellationToken.None)));
     }
 
     private static string Read(JsonNode now, string setting) => setting switch
@@ -228,7 +231,8 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
         "skill" => $"Bot skill is {(Skills.FirstOrDefault(skill => skill.Id == value).Name ?? $"your own MMR, {now["bots"]!["mmr"]}")}.",
         "mmr" => $"Bot skill is your own MMR, {value}.",
         "warmup" => value.Length == 0 ? "The warmup is as long as the game wants." : $"The warmup is {value} seconds.",
-        "gather" => $"A match waits {value} seconds for more players.",
+        "gather" => value == "0" ? "A match doesn't wait for more players." : $"A match waits {value} seconds for more players.",
+        "modes" => On(value) ? "Every game mode is on." : "Each game mode follows its own switch.",
         "mode" => "",
         _ => $"{Name(now, setting)} is {value}.",
     };
@@ -237,9 +241,9 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
     {
         "fill" => "Fill players' teams with bots",
         "late" => "Late joining",
-        "modes" => "All game modes on",
+        "modes" => "every game mode",
         "dates" => "Original dates",
-        _ => Mode(now, setting[5..])["name"]!.ToString(),
+        _ => Mode(now, setting[5..])["name"]!.ToString().Split(" / ")[0],
     };
 
     private static JsonNode Mode(JsonNode now, string id) => now["playlists"]!.AsArray().First(mode => mode!["id"]!.ToString() == id)!;
@@ -252,16 +256,20 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
 
     private static IEnumerable<AdminAction> EventOffers(JsonNode overview, string id)
     {
-        var mode = Card(overview, id)["mode"]?.ToString() ?? "off";
-        var now = mode switch { "off" => "It's off.", "dates" => "It runs on Epic's dates.", _ => "It has a time set." };
+        var card = Card(overview, id);
+        var mode = card["mode"]?.ToString() ?? "off";
+        var now = mode switch { "off" => "It's off.", "before" => "It hasn't happened yet.", "dates" => "It runs on Epic's dates.", _ => "It has a time set." };
         yield return new($"event.{id}=start", $"Start it in {EventLeadMinutes} minutes", now);
-        if (mode != "off")
+        if (mode != Off(card))
         {
-            yield return new($"event.{id}=off", "Turn it off", now);
+            yield return new($"event.{id}=off", Off(card) == "before" ? "Back to before the event" : "Turn it off", now);
         }
     }
 
     private static JsonNode Card(JsonNode overview, string id) => overview["schedules"]!.AsArray().First(card => card!["id"]!.ToString() == id)!;
+
+    /// <summary>The card's mode without the event: the Ice Storm has "before" in place of "off".</summary>
+    private static string Off(JsonNode card) => card["modes"] is JsonArray modes && modes.All(mode => mode?.ToString() != "off") ? "before" : "off";
 
     private async Task<AdminResult> SetEventAsync(string id, string value, CancellationToken cancel)
     {
@@ -286,21 +294,24 @@ public sealed partial class BackendAdminActions(HttpClient http, Func<BackendEnd
         var undo = id == "rocket" ? new JsonObject { ["rocketLaunch"] = old } : new JsonObject { ["datedFlags"] = new JsonObject { [id] = old } };
         var at = DateTime.UtcNow.AddMinutes(EventLeadMinutes);
         var start = value == "start";
+        var off = Off(Card(before, id));
         // The Ice King's own "soon" is the same five minutes, with the build-up its storm wants.
-        var change = new JsonObject { ["event"] = id, ["mode"] = !start ? "off" : id == "iceKing" ? "soon" : "custom" };
+        var change = new JsonObject { ["event"] = id, ["mode"] = !start ? off : id == "iceKing" ? "soon" : "custom" };
         if (start && id != "iceKing")
         {
             change["startAt"] = at.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
         }
 
         await SendAsync(HttpMethod.Post, ScheduleEvent, change, cancel);
-        var mode = Card(await SendAsync(HttpMethod.Get, Events, null, cancel), id)["mode"]?.ToString() ?? "";
-        if (start ? mode != "custom" : mode != "off")
+        var card = Card(await SendAsync(HttpMethod.Get, Events, null, cancel), id);
+        var mode = card["mode"]?.ToString() ?? "";
+        var starts = DateTimeOffset.TryParse(card["startAt"]?.ToString(), out var time) ? time.UtcDateTime : (DateTime?)null;
+        if (start ? mode != "custom" || starts is not { } set || Math.Abs((set - at).TotalMinutes) > 1 : mode != off)
         {
             return new AdminResult(false, "The backend didn't take that. Have a look at the panel's Events page.", null);
         }
 
-        return new AdminResult(true, start ? $"Done. It starts at {at.ToLocalTime():t}. Get in there." : "Done. It's off.", Undo(async () =>
+        return new AdminResult(true, start ? $"Done. It starts at {at.ToLocalTime():t}. Get in there." : off == "before" ? "Done. The event hasn't happened yet." : "Done. It's off.", Undo(async () =>
         {
             await SendAsync(HttpMethod.Post, SaveEvents, undo, CancellationToken.None);
             var back = Card(await SendAsync(HttpMethod.Get, Events, null, CancellationToken.None), id)["mode"]?.ToString();
