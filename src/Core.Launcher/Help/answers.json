@@ -88,7 +88,7 @@
       "id": "crash", "ask": "My game crashes", "also": ["fortnite crashes", "game closes by itself", "crash on loading screen", "game freezes", "crash when i join a match", "keeps crashing"],
       "say": "Three things fix most of it: allow the launcher's folder in your antivirus, close other big programs, and try one more time (old builds are moody). If it always crashes at the same spot, that's a real bug: send us the logs.",
       "more": "Then we need to see the logs. Pack them and post them on the Discord or in a bug report, with the build and what you were doing.",
-      "do": ["logs", "trouble"]
+      "do": ["logs", "trouble", "discord"]
     },
     {
       "id": "loading", "ask": "I'm stuck on the loading screen", "also": ["stuck loading", "infinite loading", "endless loading screen", "kicked back to the lobby", "loading screen never ends", "goes back to lobby when joining"],

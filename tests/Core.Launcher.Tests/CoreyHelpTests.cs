@@ -177,6 +177,7 @@ public sealed class CoreyHelpTests
         Assert.Contains("A server crashed", answer.Text);
         Assert.DoesNotContain("Bob", answer.Text);
         Assert.DoesNotContain("203.0", answer.Text);
+        Assert.Contains(answer.Actions, action => action.Label == "Open the Discord");
     }
 
     [Fact]

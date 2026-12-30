@@ -148,7 +148,7 @@ public sealed partial class CoreyHelp : IHelp
     {
         if (_state.NeedsFix && !_state.Status.StartsWith("Ready", StringComparison.Ordinal))
         {
-            return new HelpAnswer(Fill("Home says: {status}."), Buttons(["fix", "logs"], question), Check: true);
+            return new HelpAnswer(Fill("Home says: {status}."), Buttons(["fix", "logs", "discord"], question), Check: true);
         }
 
         var lines = _state.NewestLogLines;
@@ -157,11 +157,11 @@ public sealed partial class CoreyHelp : IHelp
         if (_state.Error.Length > 0)
         {
             var known = _data.Troubles.FirstOrDefault(trouble => Regex.IsMatch(_state.Error, trouble.Find, RegexOptions.IgnoreCase));
-            return known is not null ? new HelpAnswer(known.Say, Buttons(known.Do, question), Check: true)
+            return known is not null ? new HelpAnswer(known.Say, Buttons([.. known.Do ?? [], "discord"], question), Check: true)
                 : new HelpAnswer(Fill($"The launcher says: {_state.Error}"), Buttons(["logs", "discord"], question), Check: true);
         }
 
-        return found is not null ? new HelpAnswer(found.Say, Buttons(found.Do, question), Check: true)
+        return found is not null ? new HelpAnswer(found.Say, Buttons([.. found.Do ?? [], "discord"], question), Check: true)
             : new HelpAnswer(Fill(Pick("fine", _data.Fine)), Buttons(["go:Logs", "logs", "discord"], question));
     }
 
