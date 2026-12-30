@@ -1,6 +1,10 @@
 # What's new, shown once after an update. A version on its own line, then up to three short lines about what players notice.
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
+2.0.11
+Two new background pictures: a purple storm and a city at night.
+Fortnite 15.50 is in the list of builds, in development.
+
 2.0.10
 When the launcher updates itself, it now says so before it closes and reopens.
 
