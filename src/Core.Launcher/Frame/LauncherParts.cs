@@ -13,12 +13,21 @@ public sealed class LauncherParts
         Look = new LookStore(model.Host.Paths.Look, model.Host.Log.Write);
         Activity = new AppActivity(Look);
         Backdrop = new Backdrop(Look, Activity);
-        Music = new SilentMusic(Look);
-        Streak = new StillStreak(Look);
-        Corey = new StillCorey();
+        // Only the app itself makes a sound: tests and pictures make the window too.
+        Music = System.Windows.Application.Current is App ? Jukebox.Create(Look, Activity, model.Host) : new SilentMusic(Look);
+        Streak = new Streak(Look);
+        Corey = new LiveCorey();
         Admin = new NoAdminActions();
         Help = new NoHelp();
         State = new LauncherState(model, this);
+        // Discord may have been started or restarted while the launcher was in the background.
+        Activity.Changed += () =>
+        {
+            if (Activity.Focused)
+            {
+                model.Host.RichPresence.Reconnect();
+            }
+        };
     }
 
     public LookStore Look { get; }

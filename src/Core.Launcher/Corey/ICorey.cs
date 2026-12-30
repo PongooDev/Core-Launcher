@@ -37,27 +37,3 @@ public interface ICorey
     /// <summary>The first start's intro again (Settings, About).</summary>
     void PlayIntro();
 }
-
-/// <summary>Stand-in: he isn't there yet.</summary>
-public sealed class StillCorey : ICorey
-{
-    public void Attach(Canvas stage, LauncherParts parts, MainViewModel model)
-    {
-    }
-
-    public void Tell(CoreyNews news, string detail = "")
-    {
-    }
-
-    public void Say(string text, string? button = null, Action? action = null)
-    {
-    }
-
-    public void StartTour()
-    {
-    }
-
-    public void PlayIntro()
-    {
-    }
-}

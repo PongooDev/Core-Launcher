@@ -238,17 +238,29 @@ public sealed partial class BackendHost : IAsyncDisposable
     public async Task<bool> WaitReadyAsync(TimeSpan timeout, CancellationToken cancellation = default)
     {
         var deadline = DateTime.UtcNow + timeout;
-        while (State != BackendState.Ready)
+        // Not disposed: a change may still be on its way to the handler as this returns.
+        var changed = new SemaphoreSlim(0);
+        void OnChanged() => changed.Release();
+        Changed += OnChanged;
+        try
         {
-            if (DateTime.UtcNow >= deadline || State == BackendState.Failed || !Running)
+            while (State != BackendState.Ready)
             {
-                return false;
+                if (DateTime.UtcNow >= deadline || State == BackendState.Failed || !Running)
+                {
+                    return false;
+                }
+
+                // Goes on at the change itself; the time is for a run that ends without one.
+                await changed.WaitAsync(200, cancellation);
             }
 
-            await Task.Delay(200, cancellation);
+            return true;
         }
-
-        return true;
+        finally
+        {
+            Changed -= OnChanged;
+        }
     }
 
     private async Task SuperviseAsync(BackendTarget target, CancellationToken stop)

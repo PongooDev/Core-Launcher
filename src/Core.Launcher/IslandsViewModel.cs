@@ -345,7 +345,6 @@ public sealed partial class IslandRowViewModel : ObservableObject
             {
                 parts.Add($"on {version}");
             }
-
         }
         else
         {

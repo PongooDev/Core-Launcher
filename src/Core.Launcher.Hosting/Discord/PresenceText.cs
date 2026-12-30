@@ -1,54 +1,107 @@
+using System.Text.RegularExpressions;
 using Core.Launcher.Hosting.Backend;
 
 namespace Core.Launcher.Hosting.Discord;
 
-/// <summary>The words of the Discord activity (CoreV2 #467): "Logged in as MrPodge6" over "In Lobby".</summary>
-public static class PresenceText
+public enum PresenceStage
+{
+    Launcher,
+
+    /// <summary>The game runs but hasn't logged in to the backend yet.</summary>
+    Starting,
+
+    /// <summary>The game runs and the backend can't say where the player is.</summary>
+    Playing,
+    Lobby,
+    Match,
+}
+
+/// <summary>What the status is made from: only what the launcher or its backend knows, and nothing that names a person or a PC.</summary>
+/// <param name="Version">The build's version ("14.60"): the one being played, else the selected one.</param>
+/// <param name="GameStarted">When the game started; null with none running.</param>
+/// <param name="Mode">The mode of the match, when it is certain.</param>
+/// <param name="Servers">Servers here that are ready for players; 0 when not hosting.</param>
+/// <param name="Players">Players in them; null while the backend hasn't said.</param>
+public sealed record PresenceFacts(PresenceStage Stage, string? Version = null, DateTimeOffset? GameStarted = null, string? Mode = null, int Servers = 0, int? Players = null);
+
+/// <summary>
+/// The words of the Discord activity (CoreV2 #467). It never says who is logged in or where: no account names, ids or
+/// addresses, so every part is a fixed text, a number, or a version that <see cref="Build"/> checked.
+/// </summary>
+public static partial class PresenceText
 {
     public const string InLauncher = "In the launcher";
-    public const string InLobby = "In Lobby";
+    public const string Starting = "Starting the game";
+    public const string InGame = "In the game";
+    public const string InLobby = "In the lobby";
     public const string InMatch = "In a match";
 
-    /// <summary>
-    /// "Logged in as &lt;name&gt;": the backend's display name for the account when known, else the player name. A login
-    /// that is an email address (Core-Backend #120) is never shown: only the display name the backend gives for it. Null
-    /// when signed out (no player name).
-    /// </summary>
-    public static string? Details(string playerName, string? displayName)
+    public static PresenceStage Stage(PlayerActivity activity, bool backendCanSay, bool wasOnline) => activity switch
     {
-        var name = !string.IsNullOrWhiteSpace(displayName) ? displayName.Trim()
-            : playerName.Trim() is { Length: > 0 } login && !login.Contains('@') ? login
-            : null;
-        return name is null ? null : $"Logged in as {name}";
+        PlayerActivity.Match => PresenceStage.Match,
+        PlayerActivity.Lobby => PresenceStage.Lobby,
+        // Offline after the lobby is a game that lost its connection or is closing, not one that starts.
+        _ => backendCanSay && !wasOnline ? PresenceStage.Starting : PresenceStage.Playing,
+    };
+
+    public static DiscordActivity Activity(PresenceFacts facts) => Activity(facts, DiscordArt.Uploaded);
+
+    internal static DiscordActivity Activity(PresenceFacts facts, IReadOnlySet<string> uploaded)
+    {
+        var build = Build(facts.Version, facts.Mode == MatchMode.SaveTheWorld);
+        var hosting = Hosting(facts.Servers, facts.Players);
+        var (details, state) = facts.Stage == PresenceStage.Launcher
+            ? (hosting ?? build) is { } second ? (InLauncher, second) : (null, InLauncher)
+            : (build ?? "Fortnite", facts.Stage switch
+            {
+                PresenceStage.Starting => Starting,
+                PresenceStage.Lobby => InLobby,
+                PresenceStage.Match => facts.Mode is { } mode ? $"{InMatch}, {mode}" : InMatch,
+                _ => InGame,
+            });
+
+        var small = DiscordArt.Small(facts.Stage, hosting is not null, uploaded);
+        return new DiscordActivity(details, state, facts.Stage == PresenceStage.Launcher ? null : facts.GameStarted,
+            DiscordArt.Logo, facts.Stage != PresenceStage.Launcher && hosting is not null ? hosting : "Core",
+            small, small is null ? null : facts.Stage == PresenceStage.Launcher ? InLauncher : state);
+    }
+
+    /// <summary>"Hosting 3 servers, 12 players"; null when none is ready.</summary>
+    public static string? Hosting(int servers, int? players) => servers <= 0 ? null
+        : $"Hosting {(servers == 1 ? "1 server" : $"{servers} servers")}{players switch { null => "", 1 => ", 1 player", { } count => $", {count} players" }}";
+
+    /// <summary>"Fortnite 14.60, Chapter 2 Season 4". Null for a version that isn't plain numbers: a build's files can say anything.</summary>
+    public static string? Build(string? version, bool saveTheWorld = false)
+    {
+        var plain = version?.Trim() ?? "";
+        return !PlainVersion().IsMatch(plain) ? null
+            : Season(plain) is { } season && !saveTheWorld ? $"Fortnite {plain}, {season}" : $"Fortnite {plain}";
     }
 
     /// <summary>
-    /// "In the launcher" with no game running; with one, "In a match" or "In Lobby" as the backend says, otherwise
-    /// "Playing Fortnite 6.30" (still starting, or a backend that can't say).
+    /// The Battle Royale season of a version: its major number from 3.0 on. Season 1 began with 1.8 and Season 2 with 1.11;
+    /// before that there was none.
     /// </summary>
-    public static string State(bool playing, string? version, PlayerActivity activity) =>
-        !playing ? InLauncher
-        : activity switch
+    public static string? Season(string version)
+    {
+        if (!Version.TryParse(version, out var parsed))
         {
-            PlayerActivity.Match => InMatch,
-            PlayerActivity.Lobby => InLobby,
-            _ => Playing(version),
+            return null;
+        }
+
+        return (parsed.Major, parsed.Minor) switch
+        {
+            (1, < 8) => null,
+            (1, < 11) => "Season 1",
+            (1 or 2, _) => "Season 2",
+            (>= 3 and <= 9, _) => $"Season {parsed.Major}",
+            (10, _) => "Season X",
+            (>= 11 and <= 18, _) => $"Chapter 2 Season {parsed.Major - 10}",
+            (>= 19 and <= 22, _) => $"Chapter 3 Season {parsed.Major - 18}",
+            _ => null,
         };
-
-    public static string Playing(string? version) => string.IsNullOrWhiteSpace(version) ? "Playing Fortnite" : $"Playing Fortnite {version.Trim()}";
-
-    /// <summary>
-    /// The whole activity. <paramref name="gameStarted"/> is when the game started (null with none running): Discord counts
-    /// the time since. The image's text names the build while one runs.
-    /// </summary>
-    public static DiscordActivity Activity(string playerName, string? displayName, DateTimeOffset? gameStarted, string? version, PlayerActivity activity)
-    {
-        var playing = gameStarted is not null;
-        return new DiscordActivity(
-            Details(playerName, displayName),
-            State(playing, version, activity),
-            gameStarted,
-            DiscordPresence.LargeImageKey,
-            playing && !string.IsNullOrWhiteSpace(version) ? $"Fortnite {version.Trim()}" : "Core");
     }
+
+    [GeneratedRegex(@"^\d{1,2}\.\d{1,2}(\.\d{1,2})?$", RegexOptions.CultureInvariant)]
+    private static partial Regex PlainVersion();
 }

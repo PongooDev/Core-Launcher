@@ -1,0 +1,9 @@
+The pictures and music in this folder are from Fortnite and belong to Epic Games, Inc. They are not covered by this
+repository's GPL licence and are used here under Epic's Fan Content Policy
+(https://legal.epicgames.com/epicgames/fan-art-policy), free of charge. Epic Games can ask for them to be removed;
+the launcher works without them (the theme's gradient, no music).
+
+background*.jpg   the pictures behind the pages. A new one joins in by its name alone.
+overlay.png       the net of dots and lines over them.
+*.mp3             the music. funnyguydance.mp3 is Corey's party song; every other file is a track and joins in by itself.
+                  All are levelled to -20 LUFS, so no track is louder than another. Level a new one the same way.

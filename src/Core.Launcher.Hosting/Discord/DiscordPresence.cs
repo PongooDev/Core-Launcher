@@ -1,24 +1,29 @@
+using System.Diagnostics;
+
 namespace Core.Launcher.Hosting.Discord;
 
 /// <summary>
 /// Keeps the player's Discord activity at what the launcher last asked for (<see cref="Show"/>). It connects to Discord
 /// only when it has something new to show: when Discord isn't running, or its pipe closed, it stays quiet until the next
-/// change and tries again then. Nothing runs between changes. Inert while <see cref="ApplicationId"/> is empty.
+/// change or <see cref="Reconnect"/> and tries again then. It keeps within Discord's limit on updates (<see cref="MaxUpdates"/>
+/// in <see cref="UpdateWindow"/>): over it, the latest activity goes out once there is room. Inert while <see cref="ApplicationId"/> is empty.
 /// </summary>
 public sealed class DiscordPresence : IAsyncDisposable
 {
     /// <summary>
     /// Core's application on the Discord Developer Portal (https://discord.com/developers/applications): the presence
-    /// shows under its name ("Playing Core") with its art asset <see cref="LargeImageKey"/>. Created by MrPodge6 for Core
+    /// shows under its name ("Playing Core") with its art assets (<see cref="DiscordArt"/>). Created by MrPodge6 for Core
     /// (CoreV2 #467) and approved by the owner. Empty, the presence is off and nothing touches Discord or the backend.
     /// </summary>
     public const string ApplicationId = "1571859629510631545";
 
-    /// <summary>The name of the application's art asset (oauth2/applications/{id}/assets) shown as the large image; Discord shows none for a name it lacks.</summary>
-    public const string LargeImageKey = "core_logo";
+    /// <summary>The buttons under every activity; Discord takes two at most.</summary>
+    public static readonly IReadOnlyList<DiscordButton> Buttons = [new("Join the Discord", CoreLinks.Discord), new("Get Core", CoreLinks.Releases)];
 
-    /// <summary>The button under every activity.</summary>
-    public static readonly DiscordButton Button = new("Join Core", "https://discord.gg/coreuni");
+    /// <summary>Discord takes 5 activity updates in 20 seconds.</summary>
+    public const int MaxUpdates = 5;
+
+    public static readonly TimeSpan UpdateWindow = TimeSpan.FromSeconds(20);
 
     private static readonly TimeSpan ClearTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(5);
@@ -27,14 +32,17 @@ public sealed class DiscordPresence : IAsyncDisposable
     private readonly Func<CancellationToken, Task<IDiscordConnection?>> _open;
     private readonly int _processId;
     private readonly Action<string> _log;
+    private readonly TimeSpan _window;
+    private readonly Queue<long> _updates = new();
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stop = new();
+    private TaskCompletionSource _turnedOff = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private DiscordActivity? _wanted;
     private Task _pump = Task.CompletedTask;
     private IDiscordConnection? _connection;
     private DiscordActivity? _shown;
 
-    // The activity last sent with the button and its command's nonce, and the one Discord refused with it.
+    // The activity last sent with the buttons and its command's nonce, and the one Discord refused with them.
     private (DiscordActivity Activity, string Nonce)? _withButton;
     private DiscordActivity? _refusedWithButton;
     private bool _pumping;
@@ -46,8 +54,10 @@ public sealed class DiscordPresence : IAsyncDisposable
     }
 
     /// <param name="open">Opens a connection; null opens Discord's pipe (<see cref="DiscordPipe.OpenAsync(string, Action{string}, CancellationToken)"/>).</param>
-    public DiscordPresence(string applicationId, int processId, Action<string> log, Func<CancellationToken, Task<IDiscordConnection?>>? open)
+    /// <param name="window">Instead of <see cref="UpdateWindow"/> (tests).</param>
+    public DiscordPresence(string applicationId, int processId, Action<string> log, Func<CancellationToken, Task<IDiscordConnection?>>? open, TimeSpan? window = null)
     {
+        _window = window ?? UpdateWindow;
         _applicationId = applicationId.Trim();
         _processId = processId;
         _log = log;
@@ -87,8 +97,33 @@ public sealed class DiscordPresence : IAsyncDisposable
                 return;
             }
 
+            if (activity is null)
+            {
+                _turnedOff.TrySetResult();
+            }
+            else if (_wanted is null)
+            {
+                _turnedOff = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+
             _wanted = activity;
             StartPump();
+        }
+    }
+
+    /// <summary>
+    /// Tries once more to show what was last asked for when Discord didn't have it: it wasn't running then, or was restarted
+    /// since. Free when it is connected, and next to free when Discord isn't running. Called when something else happens
+    /// anyway (the player comes back to the launcher), never on a timer.
+    /// </summary>
+    public void Reconnect()
+    {
+        lock (_gate)
+        {
+            if (Enabled && _wanted is not null && _connection is not { Connected: true } && !_stop.IsCancellationRequested)
+            {
+                StartPump();
+            }
         }
     }
 
@@ -103,8 +138,8 @@ public sealed class DiscordPresence : IAsyncDisposable
     }
 
     /// <summary>
-    /// Discord refused a command. If it was the activity last sent, with its button, it is sent once more without: the
-    /// button may be what Discord doesn't take, and the player keeps their status. The next activity has it again.
+    /// Discord refused a command. If it was the activity last sent, with its buttons, it is sent once more without: the
+    /// buttons may be what Discord doesn't take, and the player keeps their status. The next activity has them again.
     /// </summary>
     private void OnRefused(string? nonce)
     {
@@ -128,8 +163,10 @@ public sealed class DiscordPresence : IAsyncDisposable
         while (true)
         {
             DiscordActivity? next;
+            Task turnedOff;
             lock (_gate)
             {
+                turnedOff = _turnedOff.Task;
                 next = _wanted;
                 if (_connection is { Connected: true } ? Equals(next, _shown) : next is null)
                 {
@@ -140,6 +177,14 @@ public sealed class DiscordPresence : IAsyncDisposable
 
             try
             {
+                if (next is not null && Wait() is var wait && wait > TimeSpan.Zero)
+                {
+                    // Turning it off doesn't wait. Afterwards the latest activity goes out, not this one.
+                    await Task.WhenAny(Task.Delay(wait, _stop.Token), turnedOff);
+                    _stop.Token.ThrowIfCancellationRequested();
+                    continue;
+                }
+
                 await ApplyAsync(next, _stop.Token);
             }
             catch (Exception exception)
@@ -167,6 +212,17 @@ public sealed class DiscordPresence : IAsyncDisposable
                 }
             }
         }
+    }
+
+    /// <summary>How long until Discord takes another update; only the pump calls it.</summary>
+    private TimeSpan Wait()
+    {
+        while (_updates.TryPeek(out var sent) && Stopwatch.GetElapsedTime(sent) >= _window)
+        {
+            _updates.Dequeue();
+        }
+
+        return _updates.Count < MaxUpdates ? TimeSpan.Zero : _window - Stopwatch.GetElapsedTime(_updates.Peek());
     }
 
     private async Task ApplyAsync(DiscordActivity? activity, CancellationToken cancellation)
@@ -222,7 +278,8 @@ public sealed class DiscordPresence : IAsyncDisposable
             _shown = activity;
         }
 
-        if (await TrySendAsync(_connection, activity, cancellation, nonce, button ? Button : null))
+        _updates.Enqueue(Stopwatch.GetTimestamp());
+        if (await TrySendAsync(_connection, activity, cancellation, nonce, button ? Buttons : null))
         {
             return;
         }
@@ -230,14 +287,14 @@ public sealed class DiscordPresence : IAsyncDisposable
         await DropAsync(_connection, null);
     }
 
-    private async Task<bool> TrySendAsync(IDiscordConnection connection, DiscordActivity? activity, CancellationToken cancellation, string? nonce = null, DiscordButton? button = null)
+    private async Task<bool> TrySendAsync(IDiscordConnection connection, DiscordActivity? activity, CancellationToken cancellation, string? nonce = null, IReadOnlyList<DiscordButton>? buttons = null)
     {
         // A Discord that stopped reading its pipe would hold the write: it is dropped like a closed one.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(SendTimeout);
         try
         {
-            await connection.SendAsync(DiscordOpcode.Frame, DiscordIpc.SetActivity(_processId, activity, nonce ?? Guid.NewGuid().ToString(), button), timeout.Token);
+            await connection.SendAsync(DiscordOpcode.Frame, DiscordIpc.SetActivity(_processId, activity, nonce ?? Guid.NewGuid().ToString(), buttons), timeout.Token);
             return true;
         }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException)

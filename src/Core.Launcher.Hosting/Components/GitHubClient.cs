@@ -32,6 +32,28 @@ public sealed class GitHubClient
 
     public HttpClient Http => _http;
 
+    /// <summary>
+    /// How long GitHub gets to say which version is newest, when shorter than usual: at the launcher's start, which has a
+    /// version to go on with. Null for the usual time.
+    /// </summary>
+    public TimeSpan? Patience { get; set; }
+
+    /// <summary>Whether GitHub didn't answer in time since this was last set to false.</summary>
+    public bool Unanswered { get; set; }
+
+    private async Task<HttpResponseMessage> NewestAsync(HttpRequestMessage request, CancellationToken cancellation)
+    {
+        try
+        {
+            return await Downloads.AnswerAsync(_http, request, cancellation, Patience is { } patience && patience < _answerTimeout ? patience : _answerTimeout);
+        }
+        catch (NoAnswerException)
+        {
+            Unanswered = true;
+            throw;
+        }
+    }
+
     public static HttpClient CreateHttpClient()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
@@ -43,7 +65,7 @@ public sealed class GitHubClient
     public async Task<Release?> LatestReleaseAsync(string repository, CancellationToken cancellation)
     {
         using var request = Api($"repos/{repository}/releases/latest", "application/vnd.github+json");
-        using var response = await Downloads.AnswerAsync(_http, request, cancellation, _answerTimeout);
+        using var response = await NewestAsync(request, cancellation);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return null;
@@ -56,16 +78,20 @@ public sealed class GitHubClient
     /// <summary>The default branch's name and its head commit.</summary>
     public async Task<(string Branch, string Commit)> DefaultBranchHeadAsync(string repository, CancellationToken cancellation)
     {
-        using var repositoryRequest = Api($"repos/{repository}", "application/vnd.github+json");
-        using var repositoryResponse = await Downloads.AnswerAsync(_http, repositoryRequest, cancellation, _answerTimeout);
-        repositoryResponse.EnsureSuccessStatusCode();
-        using var document = JsonDocument.Parse(await repositoryResponse.Content.ReadAsStringAsync(cancellation));
-        var branch = document.RootElement.GetProperty("default_branch").GetString()!;
+        // Side by side: HEAD is the default branch's head, whatever the branch is called.
+        async Task<string> Ask(string path, string accept)
+        {
+            using var request = Api(path, accept);
+            using var response = await NewestAsync(request, cancellation);
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStringAsync(cancellation);
+        }
 
-        using var commitRequest = Api($"repos/{repository}/commits/{Uri.EscapeDataString(branch)}", "application/vnd.github.sha");
-        using var commitResponse = await Downloads.AnswerAsync(_http, commitRequest, cancellation, _answerTimeout);
-        commitResponse.EnsureSuccessStatusCode();
-        return (branch, (await commitResponse.Content.ReadAsStringAsync(cancellation)).Trim());
+        var about = Ask($"repos/{repository}", "application/vnd.github+json");
+        var commit = Ask($"repos/{repository}/commits/HEAD", "application/vnd.github.sha");
+        await Task.WhenAll(about, commit);
+        using var document = JsonDocument.Parse(await about);
+        return (document.RootElement.GetProperty("default_branch").GetString()!, (await commit).Trim());
     }
 
     /// <summary>
@@ -162,8 +188,9 @@ public sealed class GitHubClient
     }
 
     /// <summary>Downloads a release asset, refusing it unless its size and (when GitHub gives one) SHA-256 match.</summary>
-    public Task DownloadAssetAsync(ReleaseAsset asset, string destination, IProgress<string>? progress, CancellationToken cancellation) =>
-        Downloads.FileAsync(_http, asset.DownloadUrl, destination, asset.Size, asset.Sha256, progress, cancellation);
+    /// <param name="attempts">How many times to try; with a SHA-256 to check, each goes on where the one before broke off.</param>
+    public Task DownloadAssetAsync(ReleaseAsset asset, string destination, IProgress<string>? progress, CancellationToken cancellation, int attempts = 1) =>
+        Downloads.FileAsync(_http, asset.DownloadUrl, destination, asset.Size, asset.Sha256, progress, cancellation, attempts: attempts);
 
     // The game data is JSON, which gzip makes ten times smaller. Asked for here only: a compressed answer has no known length,
     // which the other downloads show and check.

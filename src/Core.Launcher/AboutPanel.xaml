@@ -1,0 +1,60 @@
+<UserControl x:Class="Core.Launcher.AboutPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Core.Launcher">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="680" HorizontalAlignment="Left" Margin="2,8,0,0">
+            <StackPanel Orientation="Horizontal">
+                <Image Source="{StaticResource LogoImage}" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Core Launcher" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}" />
+                </StackPanel>
+            </StackPanel>
+            <WrapPanel Margin="0,22,0,10">
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.DiscordUrl}">
+                    <StackPanel Orientation="Horizontal">
+                        <local:PixelIcon Kind="Discord" Margin="0,0,8,0" />
+                        <TextBlock Text="Join the Discord" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.GitHubUrl}">
+                    <StackPanel Orientation="Horizontal">
+                        <local:PixelIcon Kind="GitHub" Margin="0,0,8,0" />
+                        <TextBlock Text="GitHub" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.CheckForUpdatesCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                    <StackPanel Orientation="Horizontal">
+                        <local:PixelIcon Kind="Restart" Margin="0,0,8,0" />
+                        <TextBlock Text="Check for updates" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{x:Static local:MainViewModel.IssuesUrl}">
+                    <StackPanel Orientation="Horizontal">
+                        <local:PixelIcon Kind="Bug" Margin="0,0,8,0" />
+                        <TextBlock Text="Report a bug" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.CopyDiagnosticsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Version, build and server state, to paste into a bug report">
+                    <StackPanel Orientation="Horizontal">
+                        <local:PixelIcon Kind="Copy" Margin="0,0,8,0" />
+                        <TextBlock Text="Copy diagnostics" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,8,8" Command="{Binding OpenDataFolderCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <local:PixelIcon Kind="Folder" Margin="0,0,8,0" />
+                        <TextBlock Text="Open data folder" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+            <TextBlock Text="Core is an independent community project. It is not affiliated with, endorsed by, or supported by Epic Games." TextWrapping="Wrap" />
+            <!-- Epic's Fan Content Policy, 1.10: word for word, here and in the README. -->
+            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. All rights reserved by Epic. This material is not official and is not endorsed by Epic." />
+            <TextBlock Margin="0,12,0,18" TextWrapping="Wrap" Text="The launcher's code is under the GNU General Public License v3.0. The Fortnite music and pictures in it are Epic's and are not." />
+            <TextBlock Text="{Binding DataFolder, StringFormat=Data folder: {0}}" Style="{StaticResource Subtle}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Runtime}" Style="{StaticResource Subtle}" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

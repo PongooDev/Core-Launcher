@@ -16,12 +16,14 @@ public enum DiscordOpcode
 }
 
 /// <summary>What Core shows on the player's Discord profile, under the application's name ("Core").</summary>
-/// <param name="Details">The first line ("Logged in as MrPodge6"); null shows none.</param>
-/// <param name="State">The second line ("In Lobby").</param>
+/// <param name="Details">The first line ("Fortnite 14.60, Chapter 2 Season 4"); null shows none.</param>
+/// <param name="State">The second line ("In the lobby").</param>
 /// <param name="Started">Discord counts up from it ("00:12 elapsed"); null shows no timer.</param>
-/// <param name="LargeImage">An art asset's key on the application (<see cref="DiscordPresence.LargeImageKey"/>).</param>
+/// <param name="LargeImage">An art asset's key on the application (<see cref="DiscordArt"/>).</param>
 /// <param name="LargeText">Shown on hovering the image.</param>
-public sealed record DiscordActivity(string? Details, string State, DateTimeOffset? Started, string? LargeImage, string? LargeText);
+/// <param name="SmallImage">The small round picture on the large one; null shows none.</param>
+public sealed record DiscordActivity(string? Details, string State, DateTimeOffset? Started, string? LargeImage, string? LargeText,
+    string? SmallImage = null, string? SmallText = null);
 
 /// <summary>A link button under the activity. Discord shows it to everyone but the player themselves.</summary>
 /// <param name="Label">1 to 32 characters.</param>
@@ -109,18 +111,18 @@ public static class DiscordIpc
     /// SET_ACTIVITY for the process <paramref name="processId"/> (Discord drops the activity once that process exits).
     /// A null <paramref name="activity"/> clears it: the command then has no activity, as discord-rpc's ClearPresence sends it.
     /// </summary>
-    public static string SetActivity(int processId, DiscordActivity? activity, string nonce, DiscordButton? button = null)
+    public static string SetActivity(int processId, DiscordActivity? activity, string nonce, IReadOnlyList<DiscordButton>? buttons = null)
     {
         var arguments = new JsonObject { ["pid"] = processId };
         if (activity is not null)
         {
-            arguments["activity"] = ActivityJson(activity, button);
+            arguments["activity"] = ActivityJson(activity, buttons);
         }
 
         return new JsonObject { ["cmd"] = "SET_ACTIVITY", ["args"] = arguments, ["nonce"] = nonce }.ToJsonString();
     }
 
-    private static JsonObject ActivityJson(DiscordActivity activity, DiscordButton? button)
+    private static JsonObject ActivityJson(DiscordActivity activity, IReadOnlyList<DiscordButton>? buttons)
     {
         var json = new JsonObject();
         if (Text(activity.Details) is { } details)
@@ -146,15 +148,24 @@ public static class DiscordIpc
             assets["large_text"] = largeText;
         }
 
+        if (!string.IsNullOrEmpty(activity.SmallImage))
+        {
+            assets["small_image"] = activity.SmallImage;
+            if (Text(activity.SmallText) is { } smallText)
+            {
+                assets["small_text"] = smallText;
+            }
+        }
+
         if (assets.Count > 0)
         {
             json["assets"] = assets;
         }
 
         // Discord refuses buttons beside join or spectate secrets (error 5005); this activity has neither, nor a party.
-        if (button is not null)
+        if (buttons is { Count: > 0 })
         {
-            json["buttons"] = new JsonArray(new JsonObject { ["label"] = button.Label, ["url"] = button.Url });
+            json["buttons"] = new JsonArray([.. buttons.Select(button => new JsonObject { ["label"] = button.Label, ["url"] = button.Url })]);
         }
 
         json["instance"] = false;

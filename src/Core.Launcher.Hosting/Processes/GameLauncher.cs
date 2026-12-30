@@ -55,7 +55,7 @@ public sealed class GameLauncher
         }
 
         CollectOrphanedLogs(Path.GetDirectoryName(executable)!);
-        var dlls = start.Dlls.Select(role => (Role: role, Path: _dlls.Resolve(role))).ToList();
+        var dlls = _dlls.Resolve(start.Dlls);
         _log.Write($"{start.Label}: starting {executable} {System.Text.RegularExpressions.Regex.Replace(start.Arguments, @"-AUTH_PASSWORD=(?:""[^""]*""|\S+)", "-AUTH_PASSWORD=***")}");
         foreach (var dll in dlls)
         {

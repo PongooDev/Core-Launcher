@@ -8,6 +8,9 @@ namespace Core.Launcher;
 /// </summary>
 public interface IMusic
 {
+    /// <summary>How long Corey's song plays, its fades included.</summary>
+    static readonly TimeSpan PartyTime = TimeSpan.FromSeconds(15);
+
     bool On { get; set; }
 
     /// <summary>0 to 1. Heard at once; saved when the slider is let go (<see cref="SaveVolume"/>).</summary>
@@ -15,25 +18,29 @@ public interface IMusic
 
     void SaveVolume();
 
-    /// <summary>Fades to Corey's song for about 15 s, then back. Silent when the music is off.</summary>
+    /// <summary>Fades to Corey's song for <see cref="PartyTime"/>, then back. Silent when the music is off or waiting for a click; a second call during a party does nothing.</summary>
     void Party();
 
     event Action? Changed;
 }
 
-/// <summary>Stand-in until the player is there: keeps the settings, plays nothing.</summary>
-public sealed class SilentMusic(LookStore look) : IMusic
+/// <summary>Keeps the settings and plays nothing: for tests and pictures.</summary>
+public sealed class SilentMusic : IMusic
 {
-    private double _volume = look.Current.MusicVolume;
+    private readonly LookStore _look;
+    private double _volume;
+
+    public SilentMusic(LookStore look)
+    {
+        _look = look;
+        _volume = look.Current.MusicVolume;
+        look.Changed += () => Changed?.Invoke();
+    }
 
     public bool On
     {
-        get => look.Current.Music;
-        set
-        {
-            look.Change(settings => settings.Music = value);
-            Changed?.Invoke();
-        }
+        get => _look.Current.Music;
+        set => _look.Change(settings => settings.Music = value);
     }
 
     public double Volume
@@ -46,7 +53,7 @@ public sealed class SilentMusic(LookStore look) : IMusic
         }
     }
 
-    public void SaveVolume() => look.Change(settings => settings.MusicVolume = _volume);
+    public void SaveVolume() => _look.Change(settings => settings.MusicVolume = _volume);
 
     public void Party()
     {
