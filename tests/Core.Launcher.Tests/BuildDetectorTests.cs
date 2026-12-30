@@ -6,7 +6,7 @@ namespace Core.Launcher.Tests;
 
 public sealed class BuildDetectorTests
 {
-    // 15.40 is the version after the newest known build; its changelist here, 15999999, is made up.
+    // 15.40 is a version Core skips and does not know; its changelist here, 15999999, is made up.
 
     /// <summary>A build folder as shared builds come: Engine and FortniteGame with the client exe, and no Build.version.</summary>
     private static string SharedBuild(TempFolder folder, string relative, byte[]? executable = null)
@@ -200,7 +200,7 @@ public sealed class BuildDetectorTests
         Assert.False(KnownBuilds.CanPlay(unsupported));
         Assert.False(KnownBuilds.CanHost(unsupported));
         Assert.Equal(
-            "Core doesn't support Fortnite 15.40 CL-15999999 yet. It supports Fortnite 1.1 to 15.21, and support for Fortnite 15.30 is in progress. Turn on Allow unsupported builds in Settings → Builds to try it.",
+            "Core doesn't support Fortnite 15.40 CL-15999999 yet. It supports Fortnite 1.1 to 15.30, and support for Fortnite 15.50 is in progress. Turn on Allow unsupported builds in Settings → Builds to try it.",
             KnownBuilds.NotSupported(unsupported, allowUnsupported: false));
 
         var cert = KnownBuilds.Create(@"C:\Cert", new BuildVersion(4, 16, 0, KnownBuilds.Cert, "++Fortnite+Release-Cert"), allowUnsupported: false);

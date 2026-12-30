@@ -802,7 +802,7 @@
     },
     {
       "id": "season15", "ask": "What's in Chapter 2 Season 5?", "also": ["season15", "what does season15 have", "about season15", "mandalorian season", "bounty season"],
-      "say": "Chapter 2 Season 5 is 15.00 to 15.30. The Mandalorian walks around with his ship. Snow and Snowdown quests on 15.10. {support}. It began on 2 December 2020.",
+      "say": "Chapter 2 Season 5 is 15.00 to 15.50. The Mandalorian walks around with his ship. Snow and Snowdown quests on 15.10. {support}. It began on 2 December 2020.",
       "do": ["ask:event.newYear2021"],
       "source": "eventschedules.js mandalorian, snowdown; date: Core-Backend src/events/datedflags.js"
     },
