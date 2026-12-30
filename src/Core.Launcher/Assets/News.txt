@@ -2,8 +2,8 @@
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
 2.0.2
-The Combine's server is only offered up to 14.50. On newer versions it kept stopping.
-The bug report says more clearly to add your logs.
+The Combine's server no longer shows after 14.50, where it kept stopping.
+Bug reports now remind you to add your logs.
 
 2.0.1
 The outline no longer stays on what you clicked.
