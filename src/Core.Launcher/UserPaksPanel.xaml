@@ -1,47 +1,49 @@
 <UserControl x:Class="Core.Launcher.UserPaksPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Core.Launcher">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="Visible" />
-        <Style x:Key="Note" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Subtle}">
-            <Setter Property="Margin" Value="0,6,0,0" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Controls/PageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </UserControl.Resources>
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+            <TextBlock Text="Your paks" Style="{StaticResource SectionTitle}" Margin="0" />
+            <Border Background="Transparent" Padding="9" Cursor="Help" ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="60000" ToolTip="{Binding Intro}">
+                <local:PixelIcon Kind="Info" Size="12" Foreground="{DynamicResource SubtleBrush}" />
+            </Border>
+        </StackPanel>
+        <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap" Text="Custom skins and other .pak files for this version. Only add files you trust; other players see them only if they have them too." />
 
-    <Border Style="{StaticResource Panel}" Margin="0,0,0,14" Padding="20,16,20,20">
-        <StackPanel>
-            <TextBlock Text="YOUR PAKS" Style="{StaticResource Heading}" />
-            <TextBlock Style="{StaticResource Note}" Text="{Binding Intro}" />
-            <TextBlock Style="{StaticResource Note}" Text="Only add files you trust; other players don't see your paks unless they have them too." />
-
-            <ItemsControl ItemsSource="{Binding Paks}" Margin="0,8,0,0" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <DockPanel Margin="0,6,0,0">
-                            <Button DockPanel.Dock="Right" Content="Remove" Command="{Binding RemoveCommand}" Margin="12,0,0,0"
-                                    ToolTip="Delete the launcher's copy. The file you added it from stays." />
+        <ItemsControl ItemsSource="{Binding Paks}" Margin="0,10,0,0" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,7">
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Left" Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" VerticalAlignment="Center" AutomationProperties.Name="{Binding File}" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Command="{Binding RemoveCommand}" Margin="8,0,0,0" Padding="8" ToolTip="Remove the launcher's copy. The file you added it from stays." AutomationProperties.Name="Remove">
+                                <local:PixelIcon Kind="Trash" />
+                            </Button>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                            <CheckBox DockPanel.Dock="Left" Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" VerticalAlignment="Center"
-                                      AutomationProperties.Name="{Binding File}" />
                             <TextBlock Text="{Binding File}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding File}" />
                         </DockPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
-            <TextBlock Text="{Binding Message}" Foreground="{StaticResource BusyBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0"
-                       Visibility="{Binding HasMessage, Converter={StaticResource Visible}}" />
+        <TextBlock Text="{Binding Message}" Foreground="{StaticResource BusyBrush}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding HasMessage, Converter={StaticResource Visible}}" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                <Button Command="{Binding AddCommand}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,8,0" />
-                        <TextBlock Text="Add paks" />
-                    </StackPanel>
-                </Button>
-                <Button Content="Open the folder" Command="{Binding OpenFolderCommand}" Margin="8,0,0,0" />
-            </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <Button Command="{Binding AddCommand}">
+                <local:IconLabel Kind="Plus" Text="Add paks" />
+            </Button>
+            <Button Style="{StaticResource GhostButton}" Padding="13,7" Command="{Binding OpenFolderCommand}" Margin="6,0,0,0">
+                <local:IconLabel Kind="Folder" Text="Open the folder" />
+            </Button>
         </StackPanel>
-    </Border>
+    </StackPanel>
 </UserControl>

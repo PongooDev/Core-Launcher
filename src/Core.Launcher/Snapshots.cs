@@ -4,8 +4,10 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Builds;
 using Core.Launcher.Hosting.Logging;
+using Core.Launcher.Hosting.Servers;
 using Core.Launcher.Hosting.Settings;
 
 namespace Core.Launcher;
@@ -26,8 +28,6 @@ public static class Snapshots
         (LauncherPage.Corey, "corey"),
         (LauncherPage.Settings, "settings"),
     ];
-
-    private const double PromptWidth = 460;
 
     private static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 1060, 595)];
 
@@ -108,12 +108,8 @@ public static class Snapshots
             }
         }
 
-        var prompt = (Panel)new UnsavedChangesPrompt().Content;
-        prompt.Background = Application.Current.Resources["BackgroundBrush"] as Brush;
-        prompt.Measure(new Size(PromptWidth, double.PositiveInfinity));
-        var promptHeight = Math.Ceiling(prompt.DesiredSize.Height);
-        Settle(prompt, PromptWidth, promptHeight);
-        Save(prompt, Path.Combine(folder, "settings-unsaved.png"), PromptWidth, promptHeight);
+        WriteSheets(model, content, folder);
+        WriteDialogs(model, folder);
 
         // After the truthful renders, so the normal set never shows sample servers; nothing here starts. 
         if (hostingPreview)
@@ -138,6 +134,96 @@ public static class Snapshots
             Settle(content, 1180, 1120);
             Save(content, Path.Combine(folder, "profile-moving.png"), 1180, 1120);
         }
+    }
+
+    /// <summary>Islands with sample islands, a long look at each Settings page, and Settings with a friend's backend.</summary>
+    private static void WriteSheets(MainViewModel model, FrameworkElement content, string folder)
+    {
+        model.CurrentPage = LauncherPage.Islands;
+        Settle(content, 1060, 595);
+        model.Islands.ShowPreview();
+        foreach (var (suffix, width, height) in Sizes)
+        {
+            Settle(content, width, height);
+            Save(content, Path.Combine(folder, $"islands-list{suffix}.png"), width, height);
+        }
+
+        model.CurrentPage = LauncherPage.Settings;
+        if (model.Settings is not { } settings)
+        {
+            return;
+        }
+
+        settings.BackendRemote = true;
+        settings.RemoteAddress = "203.0.113.7";
+        settings.RemoteCheckMessage = "Connected. You can play on it.";
+        for (var tab = 0; tab <= 5; ++tab)
+        {
+            settings.SelectedTab = tab;
+            Settle(content, 1060, 595);
+            Pump(250);
+            Save(content, Path.Combine(folder, $"settings-small-tab{tab}.png"), 1060, 595);
+            Settle(content, 1060, 1500);
+            Save(content, Path.Combine(folder, $"settings-long-tab{tab}.png"), 1060, 1500);
+        }
+
+        settings.BackendOwn = true;
+        settings.RemoteAddress = "";
+        settings.SelectedTab = 2;
+        Settle(content, 1060, 1500);
+        Save(content, Path.Combine(folder, "settings-long-own.png"), 1060, 1500);
+    }
+
+    /// <summary>Every dialog and the setup window, from their templates: no window is shown.</summary>
+    private static void WriteDialogs(MainViewModel model, string folder)
+    {
+        var firewall = new FirewallPlan(
+        [
+            new FirewallRule("Core game servers", FirewallProtocol.Udp, [new PortRange(7777, 7800), new PortRange(15000, 15100)], "the game servers"),
+            new FirewallRule("Core backend", FirewallProtocol.Tcp, [new PortRange(5595, 5595)], "your backend, so friends can log in"),
+        ], FirewallProfiles.Private, "The rules cover Private and Domain networks, the kind this PC is on, and not Public ones.");
+        var https = new LocalTrustStatus(LocalTrustState.NotTrusted, "Windows doesn't trust your backend's certificate yet.");
+        (string Name, DialogWindow Dialog)[] dialogs =
+        [
+            ("dialog-firewall", new FirewallPrompt(model.Host, new HostingFirewallStatus(firewall, null, false))),
+            ("dialog-https", new LocalHttpsPrompt(model.Host, https)),
+            ("dialog-login", new LoginPrompt("Player2", _ => null, "http://127.0.0.1/register")),
+            ("dialog-replace", new ReplaceProfilePrompt("Replace this profile?", "Everything Player on your own backend has now (level 12) is replaced by Player's profile from your friend's backend (level 80).\n\nThe old profile is backed up first.")),
+            ("dialog-unsaved", new UnsavedChangesPrompt()),
+            ("dialog-close", new MessageDialog("Close the launcher?", "This stops the game, the servers and the backend.", "Close", "Cancel", "Warning", bad: false)),
+            ("dialog-failed", new MessageDialog("The update failed", "v1.2.3: the download stopped.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself.", "OK", null, "Error", bad: true)),
+        ];
+        foreach (var (name, dialog) in dialogs)
+        {
+            dialog.ApplyTemplate();
+            var face = (FrameworkElement)VisualTreeHelper.GetChild(dialog, 0);
+            face.Measure(new Size(dialog.Width, double.PositiveInfinity));
+            var height = Math.Ceiling(face.DesiredSize.Height);
+            Settle(face, dialog.Width, height);
+            Save(face, Path.Combine(folder, $"{name}.png"), dialog.Width, height);
+        }
+
+        var setup = new SetupViewModel(model.Host);
+        var root = (FrameworkElement)new SetupWindow(setup).Content;
+        root.DataContext = setup;
+        Settle(root, 1060, 595);
+        Save(root, Path.Combine(folder, "setup.png"), 1060, 595);
+        setup.UseFriendBackend = true;
+        setup.FriendAddress = "203.0.113.7";
+        Settle(root, 1060, 595);
+        Save(root, Path.Combine(folder, "setup-friend.png"), 1060, 595);
+        setup.UseFriendBackend = false;
+        foreach (var part in new[] { "Node.js", "Core-Backend", "Core DLLs" })
+        {
+            setup.Steps.Add(new SetupStepViewModel(part));
+        }
+
+        setup.Steps[0].Report("Ready", failed: false);
+        setup.Steps[0].Finish();
+        setup.Steps[1].Report("Downloading", failed: false);
+        setup.Installing = true;
+        Settle(root, 1060, 595);
+        Save(root, Path.Combine(folder, "setup-installing.png"), 1060, 595);
     }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
@@ -165,6 +251,15 @@ public static class Snapshots
         content.UpdateLayout();
         Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         content.UpdateLayout();
+    }
+
+    /// <summary>Gives the switches the time to slide to where they are.</summary>
+    private static void Pump(int milliseconds)
+    {
+        var frame = new DispatcherFrame();
+        var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(milliseconds), DispatcherPriority.Background, (_, _) => frame.Continue = false, Dispatcher.CurrentDispatcher);
+        Dispatcher.PushFrame(frame);
+        timer.Stop();
     }
 
     private static void Save(FrameworkElement content, string path, double width, double height)

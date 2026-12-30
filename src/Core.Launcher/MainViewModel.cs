@@ -1799,8 +1799,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         if (_host.GamesRunning &&
-            MessageBox.Show(Application.Current.MainWindow, "Updating restarts the launcher, which stops the game and the servers. Update now?", "Core Launcher",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            !MessageDialog.Ask(Application.Current.MainWindow, "Update now?", "The launcher restarts, which stops the game and the servers.", "Update", "Not now", "Download"))
         {
             return;
         }
@@ -1828,8 +1827,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             Busy = false;
             Refresh();
-            MessageBox.Show(Application.Current.MainWindow, $"The update to {release.Tag} failed: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.",
-                "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageDialog.Tell(Application.Current.MainWindow, "The update failed", $"{release.Tag}: {Explain.Why(exception)}.\n\nThis version goes on working. You can also download CoreLauncher.exe from GitHub yourself and put it in {Path.GetDirectoryName(executable)}.", bad: true);
         }
     }
 

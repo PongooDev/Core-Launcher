@@ -2,26 +2,34 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Core.Launcher">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../Controls/PageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
     <!-- Settings, Look and sound. Everything here counts at once, without Save. -->
-    <StackPanel MaxWidth="820" HorizontalAlignment="Left" MinWidth="560">
-        <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
-            <StackPanel>
-                <CheckBox x:Name="Pictures" Style="{StaticResource Switch}" Content="Background pictures" Click="OnSwitch" />
-                <ContentControl x:Name="ThemePlace" Focusable="False" />
-            </StackPanel>
-        </Border>
-        <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
-            <DockPanel>
-                <CheckBox x:Name="Music" Style="{StaticResource Switch}" Content="Music" Click="OnSwitch" Width="180" />
-                <Slider x:Name="Volume" Maximum="1" Width="220" HorizontalAlignment="Left" ValueChanged="OnVolume" LostMouseCapture="OnVolumeSet" LostKeyboardFocus="OnVolumeSet" AutomationProperties.Name="Music volume" />
-            </DockPanel>
-        </Border>
-        <Border Style="{StaticResource Panel}">
-            <StackPanel>
-                <CheckBox x:Name="Corey" Style="{StaticResource Switch}" Content="Corey" Click="OnSwitch" />
-                <CheckBox x:Name="Animations" Style="{StaticResource Switch}" Content="Animations" Click="OnSwitch" Margin="0,12,0,0" />
-                <ContentControl x:Name="WardrobePlace" Focusable="False" />
-            </StackPanel>
-        </Border>
+    <StackPanel Margin="22,16,22,20" MaxWidth="880">
+        <TextBlock Text="Look" Style="{StaticResource SectionTitle}" />
+        <local:SettingRow Header="Background pictures" Hint="Off shows the theme's storm alone">
+            <CheckBox x:Name="Pictures" Style="{StaticResource Switch}" Click="OnSwitch" />
+        </local:SettingRow>
+        <local:SettingRow Header="Animations">
+            <CheckBox x:Name="Animations" Style="{StaticResource Switch}" Click="OnSwitch" />
+        </local:SettingRow>
+        <ContentControl x:Name="ThemePlace" Focusable="False" />
+        <TextBlock Text="Music" Style="{StaticResource SectionTitle}" Margin="0,30,0,10" />
+        <local:SettingRow Header="Play music" Hint="Fades out when a game starts">
+            <CheckBox x:Name="Music" Style="{StaticResource Switch}" Click="OnSwitch" />
+        </local:SettingRow>
+        <local:SettingRow Header="Volume">
+            <Slider x:Name="Volume" Maximum="1" Width="240" ValueChanged="OnVolume" LostMouseCapture="OnVolumeSet" LostKeyboardFocus="OnVolumeSet" AutomationProperties.Name="Music volume" />
+        </local:SettingRow>
+        <TextBlock Text="Corey" Style="{StaticResource SectionTitle}" Margin="0,30,0,10" />
+        <local:SettingRow Header="Show Corey" Hint="Ask Corey stays in the menu either way">
+            <CheckBox x:Name="Corey" Style="{StaticResource Switch}" Click="OnSwitch" />
+        </local:SettingRow>
+        <ContentControl x:Name="WardrobePlace" Focusable="False" />
     </StackPanel>
 </UserControl>

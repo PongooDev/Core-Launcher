@@ -10,14 +10,13 @@ public enum UnsavedChoice
 }
 
 /// <summary>Settings is left with unsaved changes: Enter saves, Escape and closing the prompt stay on the page.</summary>
-public partial class UnsavedChangesPrompt : Window
+public partial class UnsavedChangesPrompt : DialogWindow
 {
     private UnsavedChoice _choice = UnsavedChoice.Stay;
 
     internal UnsavedChangesPrompt()
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
     }
 
     public static UnsavedChoice Ask(Window owner)

@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Threading;
+using Core.Launcher.Hosting.Settings;
 using Microsoft.Win32;
 
 namespace Core.Launcher;
@@ -9,7 +11,14 @@ public partial class SetupWindow : Window
     {
         InitializeComponent();
         SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
+        var theme = GradientTheme.Of(new LookSettings());
+        Themes.Apply(theme);
+        Storm.Source = StormPainter.Paint(theme);
+        // Maximized, a window with its own title bar reaches over the screen's edges by the resize frame.
+        StateChanged += (_, _) => Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : default;
         DataContext = model;
+        // The parts being installed come up under the fold when a friend's fields are open.
+        model.Steps.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Scroll.ScrollToEnd);
         model.PickFolder = PickFolder;
         model.Finished += () => DialogResult = true;
         Loaded += (_, _) =>
@@ -20,6 +29,10 @@ public partial class SetupWindow : Window
             }
         };
     }
+
+    private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnClose(object sender, RoutedEventArgs e) => Close();
 
     private void OnPasswordChanged(object sender, RoutedEventArgs e)
     {

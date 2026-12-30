@@ -3,127 +3,130 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Core.Launcher">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="Visible" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Controls/PageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </UserControl.Resources>
     <DockPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,300,0" WindowChrome.IsHitTestVisibleInChrome="True">
-                <Button Command="{Binding CopyLogCommand}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                        <TextBlock Text="Copy" />
-                    </StackPanel>
+                <Button Command="{Binding CopyLogCommand}" ToolTip="Copy the lines shown">
+                    <local:IconLabel Kind="Copy" Text="Copy" />
                 </Button>
                 <Button Margin="8,0,0,0" Command="{Binding OpenLogsFolderCommand}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
-                        <TextBlock Text="Open logs folder" />
-                    </StackPanel>
+                    <local:IconLabel Kind="Folder" Text="Open logs folder" />
                 </Button>
             </StackPanel>
             <TextBlock Text="Logs" Style="{StaticResource PageTitle}" />
         </DockPanel>
 
-        <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Logs}" SelectedItem="{Binding SelectedLog}" Background="Transparent" BorderThickness="0"
-                 Margin="0,0,0,12" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-            <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel />
-                </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="{x:Type ListBoxItem}">
-                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-                    <Setter Property="Cursor" Value="Hand" />
-                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="{x:Type ListBoxItem}">
-                                <Border x:Name="Chrome" Background="Transparent" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                        CornerRadius="14" Padding="13,5" Margin="0,0,6,6">
-                                    <ContentPresenter />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                                    </Trigger>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-                                        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock Text="{Binding Name}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <!-- One console: the logs and the filter on its head, the text, and a server's command line at its foot. -->
+        <Border Style="{StaticResource Sheet}" local:Spot.Name="logs.console" local:Spot.Room="0.12,0.32">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="8,8,14,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Grid Width="190" Height="32">
+                            <TextBox x:Name="FilterBox" Text="{Binding LogFilter, UpdateSourceTrigger=PropertyChanged}" Padding="31,5,30,6" AutomationProperties.Name="Filter lines" ToolTip="Show only lines with this text" />
+                            <local:PixelIcon Kind="Search" Size="12" Foreground="{DynamicResource SubtleBrush}" HorizontalAlignment="Left" Margin="12,0,0,0" />
+                            <TextBlock Text="Filter lines" Margin="34,0,0,1" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Subtle}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LogFilter}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Button Command="{Binding ClearLogFilterCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" Padding="6" ToolTip="Clear the filter" AutomationProperties.Name="Clear the filter">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LogFilter}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <local:PixelIcon Kind="Close" Size="12" />
+                            </Button>
+                        </Grid>
+                        <CheckBox Style="{StaticResource Switch}" Content="Wrap" IsChecked="{Binding LogWrap}" Margin="14,0,0,0" VerticalAlignment="Center" ToolTip="Wrap long lines instead of scrolling sideways" />
+                    </StackPanel>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-        <Grid Width="300">
-            <TextBox Text="{Binding LogFilter, UpdateSourceTrigger=PropertyChanged}" Padding="33,7,34,7" FontSize="13"
-                     ToolTip="Show only lines that contain this text" />
-            <Button Command="{Binding ClearLogFilterCommand}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                    Margin="0,0,6,0" Padding="6,4" ToolTip="Clear the filter">
-                <Button.Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding LogFilter}" Value="">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-                <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="10" />
-            </Button>
-            <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="12" Foreground="{DynamicResource SubtleBrush}"
-                       Margin="11,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" />
-            <TextBlock Text="Filter lines&#x2026;" Margin="35,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock" BasedOn="{StaticResource Subtle}">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding LogFilter}" Value="">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-        </Grid>
-            <CheckBox Style="{StaticResource Switch}" Content="Wrap lines" IsChecked="{Binding LogWrap}" FontSize="12"
-                      Margin="16,0,0,0" VerticalAlignment="Center" ToolTip="Wrap long lines instead of scrolling sideways" />
-        </StackPanel>
+                    <ListBox ItemsSource="{Binding Logs}" SelectedItem="{Binding SelectedLog}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,14,0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" MaxHeight="104" AutomationProperties.Name="Logs">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="{x:Type ListBoxItem}">
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                            <Grid Height="32" Margin="0,0,2,2" Background="Transparent">
+                                                <Border x:Name="Chrome" Background="{DynamicResource VeilBrush}" BorderBrush="{DynamicResource BoltBrush}" CornerRadius="6" Visibility="Hidden" />
+                                                <TextBlock Text="{Binding Name}" Foreground="{TemplateBinding Foreground}" Margin="12,0,12,1" VerticalAlignment="Center" />
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Chrome" Property="Visibility" Value="Visible" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </DockPanel>
 
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding CanTypeCommand, Converter={StaticResource Visible}}">
-            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Send" Command="{Binding SendServerCommandCommand}" />
-            <Grid>
-                <TextBox x:Name="CommandBox" Text="{Binding ServerCommand, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" FontSize="13" PreviewKeyDown="OnCommandKeyDown"
-                         AutomationProperties.Name="Server command"
-                         ToolTip="Runs on this server as its host, whoever may cheat. End it with /Name/ for one player or /all/ for everyone; without one it runs on the first player. &quot;players&quot; lists them and &quot;corecheats&quot; lists the commands." />
-                <TextBlock Text="Command for this server, e.g. giveweapon Scar /all/" Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource Subtle}">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ServerCommand}" Value="">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Grid>
-        </DockPanel>
+                <!-- Typed straight into the console, like the game's own. -->
+                <DockPanel DockPanel.Dock="Bottom" Height="42" Margin="16,0,6,0" Visibility="{Binding CanTypeCommand, Converter={StaticResource Visible}}">
+                    <TextBlock Text="&gt;" FontFamily="{StaticResource MonoFont}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="10,7" VerticalAlignment="Center" Command="{Binding SendServerCommandCommand}">
+                        <local:IconLabel Kind="Send" Text="Send" />
+                    </Button>
+                    <Grid>
+                        <TextBox x:Name="CommandBox" Text="{Binding ServerCommand, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" FontFamily="{StaticResource MonoFont}" PreviewKeyDown="OnCommandKeyDown"
+                                 Background="Transparent" BorderThickness="0" AutomationProperties.Name="Server command"
+                                 ToolTip="Runs on this server as its host, whoever may cheat. End it with /Name/ for one player or /all/ for everyone; without one it runs on the first player. &quot;players&quot; lists them and &quot;corecheats&quot; lists the commands." />
+                        <TextBlock Text="giveweapon Scar /all/" FontFamily="{StaticResource MonoFont}" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Subtle}">
+                                    <Setter Property="FontSize" Value="13" />
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ServerCommand}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
 
-        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="2">
-            <local:LogView Channel="{Binding SelectedLog.Channel}" Filter="{Binding LogFilter}" Wrap="{Binding LogWrap}" />
+                <Border Background="{DynamicResource InsetBrush}" CornerRadius="0,0,8,8" Padding="2">
+                    <local:LogView Channel="{Binding SelectedLog.Channel}" Filter="{Binding LogFilter}" Wrap="{Binding LogWrap}" />
+                </Border>
+            </DockPanel>
         </Border>
     </DockPanel>
 </UserControl>

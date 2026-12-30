@@ -10,7 +10,7 @@ namespace Core.Launcher;
 /// Offers the Windows Firewall rules hosting for other PCs needs (Core-Backend #538): which ports, for what, and on which
 /// kinds of network, before anything changes. "Open these ports" runs the one elevated step; "Skip" changes nothing.
 /// </summary>
-public partial class FirewallPrompt : Window
+public partial class FirewallPrompt : DialogWindow
 {
     private readonly LauncherHost _host;
     private readonly FirewallPlan _plan;
@@ -18,21 +18,19 @@ public partial class FirewallPrompt : Window
     // Cancelled when the window closes, so backing out never leads to a Windows prompt afterwards.
     private readonly CancellationTokenSource _closed = new();
 
-    private FirewallPrompt(LauncherHost host, HostingFirewallStatus status)
+    internal FirewallPrompt(LauncherHost host, HostingFirewallStatus status)
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
         _host = host;
         _plan = status.Plan;
         Message.Text = host.Settings.Backend.UseRemote
-            ? $"Your servers host for {host.BackendDescription}, so its players connect to this PC. Windows Firewall blocks them until these ports are open: without them a player on another PC gets stuck on the loading screen and is sent back to the lobby."
-            : "Remote access is on in your backend's admin panel, so friends connect to this PC. Windows Firewall blocks them until these ports are open: without them a friend gets stuck on the loading screen and is sent back to the lobby.";
-        Rules.ItemsSource = status.Plan.Rules.Select(rule => $"•  {rule.Describe()}").ToList();
+            ? $"Your servers host for {host.BackendDescription}, so its players connect to this PC. Until these ports are open, Windows Firewall blocks them: they hang on the loading screen and end up back in the lobby."
+            : "Remote access is on in your backend's admin panel, so friends connect to this PC. Until these ports are open, Windows Firewall blocks them: they hang on the loading screen and end up back in the lobby.";
+        Rules.ItemsSource = status.Plan.Rules.Select(rule => rule.Describe()).ToList();
         Profiles.Text = status.Plan.ProfilesReason;
         if (status.State is { BlockedPrograms.Count: > 0 } state)
         {
             Blocked.Text = $"Windows Firewall also blocks {string.Join(" and ", state.BlockedPrograms)} (a declined \"Allow access\" prompt leaves such a rule), and a block wins over these rules: remove it under Windows Security → Firewall → Allow an app through firewall.";
-            Blocked.Visibility = Visibility.Visible;
         }
     }
 
