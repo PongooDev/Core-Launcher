@@ -44,6 +44,14 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="10,0,10,12">
+                    <!-- In the menu: the top bar has no room for it beside the buttons of Logs and Islands. -->
+                    <Button x:Name="UpdateButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,0,0,10" Command="{Binding UpdateLauncherCommand}"
+                            Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" ToolTip="{Binding UpdateText}" AutomationProperties.Name="Update">
+                        <DockPanel>
+                            <local:PixelIcon Kind="Download" Margin="0,0,9,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding UpdateText}" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="50" />
+                        </DockPanel>
+                    </Button>
                     <Button Style="{StaticResource NavLink}" Tag="Admin" Content="Admin panel" Command="{Binding OpenAdminPanelCommand}" local:Spot.Tour="admin"
                             IsEnabled="{Binding CanOpenAdminPanel}" ToolTip="{Binding AdminPanelHint}" ToolTipService.ShowOnDisabled="True" />
                     <Button Style="{StaticResource NavLink}" Tag="Discord" Content="Discord" Command="{Binding OpenLinkCommand}"
@@ -81,13 +89,6 @@
 
             <!-- The top bar's right end, over every page. -->
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0">
-                <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="12,0" MaxWidth="300" Margin="0,0,8,0" Command="{Binding UpdateLauncherCommand}"
-                        Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" ToolTip="{Binding UpdateText}" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <StackPanel Orientation="Horizontal">
-                        <local:PixelIcon Kind="Download" Margin="0,0,9,0" />
-                        <TextBlock Text="{Binding UpdateText}" TextTrimming="CharacterEllipsis" MaxWidth="240" />
-                    </StackPanel>
-                </Button>
                 <local:MusicButton x:Name="Music" WindowChrome.IsHitTestVisibleInChrome="True" local:Spot.Tour="music" />
                 <local:AccountButton x:Name="Account" WindowChrome.IsHitTestVisibleInChrome="True" Margin="4,0,14,0" />
                 <Button Style="{StaticResource CaptionButton}" Click="OnMinimize" ToolTip="Minimize" AutomationProperties.Name="Minimize">
