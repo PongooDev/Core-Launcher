@@ -287,7 +287,7 @@
       "say": "Settings, Look and sound. Colours, pictures, animations, it's all there.", "do": ["settings:4"],
       "source": "Look and Corey settings (LookPanel.xaml, WardrobePanel.xaml)"
     },
-    { "id": "hidecorey", "ask": "Can I turn you off?", "also": ["remove corey", "hide corey", "disable mascot", "go away", "leave me alone", "annoying mascot"], "say": "Ouch. Settings, Look and sound, Corey. I'll still be in the menu if you need me.", "do": ["settings:4"], "source": "Look and Corey settings (LookPanel.xaml, WardrobePanel.xaml)" },
+    { "id": "hidecorey", "ask": "Can I turn you off?", "also": ["remove corey", "hide corey", "disable mascot", "go away", "leave me alone", "annoying mascot"], "say": "Ouch. Settings, Look and sound, Corey. You can take me off everything, or just off your builds. My answers stay in the menu, under Help.", "do": ["settings:4"], "source": "Look and Corey settings (LookPanel.xaml, WardrobePanel.xaml)" },
     { "id": "rpc", "ask": "Can I hide what I play on Discord?", "also": ["discord status", "rich presence", "discord rpc", "stop showing on discord", "discord activity"], "say": "Settings, Builds, Show what I'm doing on Discord. It shows your build and what you're up to, never your address.", "do": ["settings:0"], "source": "SettingsPage.xaml, Discord" },
     { "id": "discord", "ask": "Where's the Discord?", "also": ["discord link", "join discord", "core discord server", "talk to someone", "human support", "real person", "contact support"], "say": "Right here. People, news, and answers I don't have.", "do": ["discord"], "source": "SettingsPage.xaml, Discord" },
     {

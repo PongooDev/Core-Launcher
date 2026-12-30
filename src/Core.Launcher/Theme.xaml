@@ -128,7 +128,7 @@
                     <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lit" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" /></Storyboard></BeginStoryboard>
                 </Trigger.ExitActions>
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
+            <Trigger Property="local:KeyFocus.Shown" Value="True">
                 <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
@@ -203,7 +203,7 @@
                             <Setter Property="Background" Value="{DynamicResource PlayHoverBrush}" />
                             <Setter TargetName="Glow" Property="Opacity" Value="0.6" />
                         </MultiTrigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Trigger Property="local:KeyFocus.Shown" Value="True">
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
@@ -266,7 +266,7 @@
                                 <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lit" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" /></Storyboard></BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Trigger Property="local:KeyFocus.Shown" Value="True">
                             <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
@@ -384,7 +384,7 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Trigger Property="local:KeyFocus.Shown" Value="True">
                             <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource BoltBrush}" />
                             <Setter TargetName="Track" Property="BorderThickness" Value="2" />
                         </Trigger>
@@ -802,7 +802,7 @@
                             <Setter TargetName="Chrome" Property="Visibility" Value="Visible" />
                             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Trigger Property="local:KeyFocus.Shown" Value="True">
                             <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -854,7 +854,7 @@
                                         </StackPanel>
                                     </Border>
                                     <ControlTemplate.Triggers>
-                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Trigger Property="local:KeyFocus.Shown" Value="True">
                                             <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource LinkBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsChecked" Value="True">

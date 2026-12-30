@@ -16,7 +16,7 @@
                         <Grid>
                             <Border Background="{DynamicResource PanelBrush}" CornerRadius="8" />
                             <Border x:Name="Lit" Background="{DynamicResource VeilHoverBrush}" CornerRadius="8" Visibility="Hidden" />
-                            <local:StillCorey Look="{Binding Look}" Width="152" Height="74" ClipToBounds="True" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,10" />
+                            <local:StillCorey Look="{Binding Look}" Visibility="{Binding DataContext.ShowsCorey, RelativeSource={RelativeSource AncestorType=local:JumpBackIn}, Converter={StaticResource Visible}}" Width="152" Height="74" ClipToBounds="True" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,10" />
                             <StackPanel Margin="14,11,12,0">
                                 <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding Info}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
@@ -31,7 +31,7 @@
                                 <Setter TargetName="Edge" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                             </DataTrigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Trigger Property="local:KeyFocus.Shown" Value="True">
                                 <Setter TargetName="Edge" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource BoltBrush}" />
                             </Trigger>

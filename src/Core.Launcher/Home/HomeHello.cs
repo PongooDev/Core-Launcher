@@ -102,6 +102,10 @@ public sealed partial class HomeHello : ObservableObject
 
     public bool HasCards => Cards.Count > 0;
 
+    /// <summary>Corey stands on the cards.</summary>
+    [ObservableProperty]
+    public partial bool ShowsCorey { get; set; }
+
     /// <summary>How many cards the page has room for.</summary>
     public int Room
     {
@@ -133,6 +137,7 @@ public sealed partial class HomeHello : ObservableObject
     {
         _due = false;
         var look = _parts.Look.Current;
+        ShowsCorey = look is { Corey: true, CoreyOnBuilds: true };
         var played = look.LastPlayed;
         var newHere = played.Count == 0 && _model.Builds.Count <= 1 && _parts.Streak.Best == 0 && !_parts.State.JustUpdated;
         Greeting = Greet(_model.PlayerName, newHere);

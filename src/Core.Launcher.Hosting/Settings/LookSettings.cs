@@ -33,7 +33,11 @@ public sealed class LookSettings
     /// <summary>The track the launcher opened with, for the same reason.</summary>
     public string LastTrack { get; set; } = "";
 
+    /// <summary>Off: he is nowhere in the launcher, <see cref="CoreyOnBuilds"/> or not.</summary>
     public bool Corey { get; set; } = true;
+
+    /// <summary>Stands on Home's cards of the builds, in their season's look.</summary>
+    public bool CoreyOnBuilds { get; set; } = true;
 
     /// <summary>Off: nothing moves by itself. Windows' own "animation effects" switch does the same.</summary>
     public bool Animations { get; set; } = true;

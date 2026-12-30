@@ -39,7 +39,7 @@
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Profile}" />
                     <RadioButton Style="{StaticResource NavItem}" Tag="Logs" Content="Logs" GroupName="Menu"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs}" />
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Corey" Content="Ask Corey" GroupName="Menu" local:Spot.Tour="corey"
+                    <RadioButton x:Name="CoreyItem" Style="{StaticResource NavItem}" Tag="Corey" Content="Ask Corey" GroupName="Menu" local:Spot.Tour="corey"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Corey}" />
                 </StackPanel>
 

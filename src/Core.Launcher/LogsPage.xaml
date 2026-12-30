@@ -88,7 +88,7 @@
                                                     <Setter TargetName="Chrome" Property="Visibility" Value="Visible" />
                                                     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                                                 </Trigger>
-                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Trigger Property="local:KeyFocus.Shown" Value="True">
                                                     <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>

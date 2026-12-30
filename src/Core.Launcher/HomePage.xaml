@@ -55,7 +55,7 @@
                             <Trigger Property="SelectedItem" Value="{x:Null}">
                                 <Setter TargetName="None" Property="Visibility" Value="Visible" />
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Trigger Property="local:KeyFocus.Shown" Value="True">
                                 <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">

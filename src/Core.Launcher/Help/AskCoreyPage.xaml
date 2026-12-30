@@ -4,7 +4,7 @@
              xmlns:local="clr-namespace:Core.Launcher">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,16">
-            <TextBlock Text="Ask Corey" Style="{StaticResource PageTitle}" />
+            <TextBlock x:Name="Heading" Text="Ask Corey" Style="{StaticResource PageTitle}" />
             <!-- Beside the title: the right end belongs to the window's own buttons. -->
             <Button Content="Quiz me" Margin="20,0,0,0" VerticalAlignment="Center" Click="OnQuiz" ToolTip="Questions about Fortnite's old seasons" WindowChrome.IsHitTestVisibleInChrome="True" />
         </StackPanel>

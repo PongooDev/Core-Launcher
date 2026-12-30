@@ -31,6 +31,8 @@ public partial class MainWindow : Window
         AskCorey.Attach(Parts);
         Parts.Corey.Attach(CoreyStage, Parts, model);
         Parts.Welcome.Attach(this, Root, CoreyStage);
+        Parts.Look.Changed += NameHelp;
+        NameHelp();
         Activated += (_, _) => Parts.Activity.SetFocused(true);
         Deactivated += (_, _) => Parts.Activity.SetFocused(false);
         ApplyWindowSize(model.Host.Settings);
@@ -61,6 +63,14 @@ public partial class MainWindow : Window
 
     /// <summary>Background, music, Corey and the rest around the pages.</summary>
     public LauncherParts Parts { get; }
+
+    /// <summary>With Corey switched off, his page is plain Help.</summary>
+    private void NameHelp()
+    {
+        var his = Parts.Look.Current.Corey;
+        (CoreyItem.Tag, CoreyItem.Content) = his ? ("Corey", "Ask Corey") : ("Ask", "Help");
+        AskCorey.Heading.Text = his ? "Ask Corey" : "Help";
+    }
 
     /// <summary>A maximized window with its own title bar reaches over the screen's edges by the resize frame, so the content moves in.</summary>
     private void FitMaximized()

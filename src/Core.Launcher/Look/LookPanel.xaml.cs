@@ -49,6 +49,8 @@ public partial class LookPanel : UserControl
         _showing = true;
         var look = _parts.Look.Current;
         (Pictures.IsChecked, Corey.IsChecked, Animations.IsChecked, Music.IsChecked, OwnMusic.IsChecked) = (look.Pictures, look.Corey, look.Animations, _parts.Music.On, look.OwnMusic);
+        CoreyOnBuilds.IsChecked = look.CoreyOnBuilds;
+        WardrobePlace.Visibility = look.Corey ? Visibility.Visible : Visibility.Collapsed;
         Volume.Value = _parts.Music.Volume;
         _showing = false;
     }
@@ -80,6 +82,10 @@ public partial class LookPanel : UserControl
             else if (sender == Corey)
             {
                 look.Corey = on;
+            }
+            else if (sender == CoreyOnBuilds)
+            {
+                look.CoreyOnBuilds = on;
             }
             else
             {

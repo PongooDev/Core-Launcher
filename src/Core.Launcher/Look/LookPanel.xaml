@@ -33,8 +33,11 @@
             </StackPanel>
         </local:SettingRow>
         <TextBlock Text="Corey" Style="{StaticResource SectionTitle}" Margin="0,30,0,10" />
-        <local:SettingRow Header="Show Corey" Hint="Ask Corey stays in the menu either way">
+        <local:SettingRow Header="Show Corey" Hint="Off takes him out of the whole launcher. His answers stay, in the menu under Help">
             <CheckBox x:Name="Corey" Style="{StaticResource Switch}" Click="OnSwitch" />
+        </local:SettingRow>
+        <local:SettingRow Header="Corey on your builds" Hint="On Home's cards, dressed for the season">
+            <CheckBox x:Name="CoreyOnBuilds" Style="{StaticResource Switch}" Click="OnSwitch" IsEnabled="{Binding IsChecked, ElementName=Corey}" />
         </local:SettingRow>
         <ContentControl x:Name="WardrobePlace" Focusable="False" />
     </StackPanel>

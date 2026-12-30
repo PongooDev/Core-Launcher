@@ -116,7 +116,7 @@
                             <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource BoltBrush}" />
                             <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Trigger Property="local:KeyFocus.Shown" Value="True">
                             <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource BoltBrush}" />
                             <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
                         </Trigger>

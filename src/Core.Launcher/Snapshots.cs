@@ -516,6 +516,15 @@ public static class Snapshots
             Settle(content, 1180, 820);
             Save(content, Path.Combine(folder, $"home-builds{count}.png"), 1180, 820);
         }
+
+        // Without Corey on the cards, and without him anywhere.
+        window.Parts.Look.Change(look => look.CoreyOnBuilds = false);
+        Settle(content, 1180, 820);
+        Save(content, Path.Combine(folder, "home-plain-cards.png"), 1180, 820);
+        window.Parts.Look.Change(look => look.Corey = false);
+        Settle(content, 1180, 820);
+        Save(content, Path.Combine(folder, "home-without-corey.png"), 1180, 820);
+        window.Parts.Look.Change(look => (look.Corey, look.CoreyOnBuilds) = (true, true));
     }
 
     /// <summary>A card of every season, for how each outfit fits on it.</summary>

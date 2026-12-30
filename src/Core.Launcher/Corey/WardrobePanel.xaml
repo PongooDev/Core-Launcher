@@ -19,7 +19,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource BorderBrush}" /></Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource MutedBrush}" /></Trigger>
+                            <Trigger Property="local:KeyFocus.Shown" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource MutedBrush}" /></Trigger>
                             <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource TextBrush}" /></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Picture" Property="Opacity" Value="0.3" /></Trigger>
                         </ControlTemplate.Triggers>
