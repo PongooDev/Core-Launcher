@@ -141,7 +141,9 @@ public static class CoreyPlaces
     {
         TextBlock text => text.Text.Length > 0 || text.Inlines.Count > 0,
         ScrollBar bar => bar.IsEnabled && bar.Maximum > bar.Minimum,
-        ButtonBase or TextBoxBase or PasswordBox or Slider or ComboBox or ListBoxItem or PixelIcon or Image => true,
+        ButtonBase or TextBoxBase or PasswordBox or Slider or ComboBox or ListBoxItem or PixelIcon => true,
+        // Not the background.
+        Image picture => picture.ActualWidth < 300,
         _ => false,
     };
 

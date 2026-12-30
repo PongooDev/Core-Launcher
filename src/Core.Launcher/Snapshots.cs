@@ -147,12 +147,12 @@ public static class Snapshots
         model.CurrentPage = LauncherPage.Home;
         Settle(content, 1180, 820);
         model.Parts.Look.Change(look => look.Animations = true);
-        Strip("corey-day", 48, 400, null);
+        Strip("corey-day", 48, 400);
         corey.GoNear(new Point(900, 0));
-        Strip("corey-jump", 24, 70, null);
+        Strip("corey-jump", 24, 70);
         corey.Clock.Skip(3000);
         corey.Say("Need help?", null, () => { });
-        Strip("corey-bubble", 1, 10, null);
+        Strip("corey-bubble", 1, 10);
         Settle(content, 1180, 820);
         Save(content, Path.Combine(folder, "corey-bubble-page.png"), 1180, 820);
         corey.Bubble.Hide();
@@ -161,9 +161,11 @@ public static class Snapshots
         Save(content, Path.Combine(folder, "corey-failed-page.png"), 1180, 820);
         corey.Bubble.Hide();
         corey.ClickForPicture();
-        Strip("corey-party", 48, 120, null);
+        Strip("corey-party", 48, 120);
         Save(content, Path.Combine(folder, "corey-party-page.png"), 1180, 820);
         corey.Clock.Skip(12000);
+        corey.LetGoForPicture(new Point(600, 300));
+        Strip("corey-drop", 32, 60);
         foreach (var (page, name) in Pages)
         {
             model.CurrentPage = page;
@@ -171,12 +173,21 @@ public static class Snapshots
             {
                 Settle(content, width, height);
                 corey.Clock.Skip(1500);
+                for (var moment = 0; moment < 40; ++moment)
+                {
+                    corey.Clock.Skip(1700);
+                    if (corey.View.IsHitTestVisible && corey.Covers() is { } covered)
+                    {
+                        throw new InvalidOperationException($"Corey covers {covered} on {name}{suffix} at {corey.View.Foot}");
+                    }
+                }
+
                 Settle(content, width, height);
                 Save(content, Path.Combine(folder, $"corey-on-{name}{suffix}.png"), width, height);
             }
         }
 
-        void Strip(string name, int count, double step, Action<int>? each)
+        void Strip(string name, int count, double step)
         {
             const int Wide = 220, High = 190, Columns = 8;
             var sheet = new DrawingVisual();
@@ -184,7 +195,6 @@ public static class Snapshots
             {
                 for (var index = 0; index < count; ++index)
                 {
-                    each?.Invoke(index);
                     content.UpdateLayout();
                     var bitmap = new RenderTargetBitmap(1180, 820, 96, 96, PixelFormats.Pbgra32);
                     bitmap.Render(content);
