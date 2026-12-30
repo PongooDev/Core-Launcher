@@ -18,7 +18,7 @@
                 <Button Margin="8,0,0,0" Command="{Binding OpenLogsFolderCommand}" ToolTip="Open the folder with every log">
                     <local:IconLabel Kind="Folder" Text="Open folder" />
                 </Button>
-                <Button Margin="8,0,0,0" Command="{Binding ReportBugCommand}" ToolTip="Packs the logs for you, without addresses, names or passwords">
+                <Button Margin="8,0,0,0" Command="{Binding ReportBugCommand}" ToolTip="Packs the logs for you. Passwords, addresses and your PC's name are taken out.">
                     <local:IconLabel Kind="Bug" Text="Report a bug" />
                 </Button>
             </StackPanel>

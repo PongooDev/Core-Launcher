@@ -37,7 +37,7 @@
                         <TextBlock Text="Report a bug" />
                     </StackPanel>
                 </Button>
-                <Button Margin="0,0,8,8" Command="{Binding DataContext.SendLogsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Makes a zip of your newest logs, without addresses, names or passwords, for whoever asked for them">
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.SendLogsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Makes a zip of your newest logs, for whoever asked for them. Passwords, addresses and your PC's name are taken out.">
                     <StackPanel Orientation="Horizontal">
                         <local:PixelIcon Kind="Zip" Margin="0,0,8,0" />
                         <TextBlock Text="Send logs" />

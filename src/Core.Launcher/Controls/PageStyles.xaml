@@ -81,7 +81,7 @@
         </Setter>
     </Style>
 
-    <!-- One of two or three ways to go: a block to pick, with Corey's square dot. Tag is the second line. -->
+    <!-- One of two or three ways to go: a block to pick, with a round mark: only one can be on. Tag is the second line. -->
     <Style x:Key="Choice" TargetType="{x:Type RadioButton}">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -94,8 +94,8 @@
                         <Border x:Name="Lit" Background="{DynamicResource VeilHoverBrush}" CornerRadius="7" Visibility="Hidden" />
                         <DockPanel Margin="13,11,13,12">
                             <Grid Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,11,0">
-                                <Rectangle x:Name="Ring" Stroke="{DynamicResource SubtleBrush}" StrokeThickness="2" />
-                                <Rectangle x:Name="Dot" Width="6" Height="6" Fill="{DynamicResource BoltBrush}" Visibility="Hidden" />
+                                <Ellipse x:Name="Ring" Stroke="{DynamicResource SubtleBrush}" StrokeThickness="1.5" />
+                                <Ellipse x:Name="Dot" Width="6" Height="6" Fill="{DynamicResource BoltBrush}" Visibility="Hidden" />
                             </Grid>
                             <StackPanel>
                                 <ContentPresenter />

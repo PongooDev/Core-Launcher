@@ -540,6 +540,11 @@ public static class Snapshots
         content.UpdateLayout();
         Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         content.UpdateLayout();
+        if (content.Parent is MainWindow { Parts.Corey: LiveCorey corey })
+        {
+            corey.LookAgain();
+            content.UpdateLayout();
+        }
     }
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll")]

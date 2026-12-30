@@ -786,6 +786,16 @@ public sealed partial class LiveCorey : ICorey, IActor
         return string.Join("  ", _ledges.Select(ledge => $"{ledge.Name} y{ledge.Y:0} {ledge.Left:0}-{ledge.Right:0} sit {string.Join(",", CoreyPlaces.Seats(ledge, _taken, View.Unit).Select(seat => $"{seat.Left:0}-{seat.Right:0}"))}"));
     }
 
+    /// <summary>For still pictures: what his clock does half a second after the page changed.</summary>
+    internal void LookAgain()
+    {
+        if (Shown && !Animate && _held == 0 && _moving == Moving.No)
+        {
+            _stale = true;
+            CheckPlace();
+        }
+    }
+
     /// <summary>What he stands in front of right now that matters; for the check behind the pictures.</summary>
     internal Rect? Covers()
     {
