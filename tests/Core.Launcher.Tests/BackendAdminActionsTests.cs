@@ -50,7 +50,7 @@ public sealed class BackendAdminActionsTests
 
         done = await Click(await Corey().AskAsync("custom mmr 1900 for bots", CancellationToken.None), "Bot skill: MMR 1900");
         Assert.Contains("your own MMR, 1900", done.Text);
-        await Click(done, "Undo");
+        Assert.Equal("Undone. Bot skill is Automatic.", (await Click(done, "Undo")).Text);
         Assert.Equal("auto", _panel.Bots["skill"]!.ToString());
         Assert.Equal(1600, _panel.Bots["mmr"]!.GetValue<int>());
     }
@@ -72,6 +72,15 @@ public sealed class BackendAdminActionsTests
         Assert.Contains("Undone", (await Click(done, "Undo")).Text);
         Assert.Equal("dates", _panel.Event["mode"]!.ToString());
         Assert.Empty(_panel.Event["schedule"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task AnEventWithoutOffGoesBackToBeforeIt()
+    {
+        _panel.EventModes = ["before", "dates", "custom"];
+        var done = await Click(await Corey().AskAsync("start the live event", CancellationToken.None), "Back to before the event");
+        Assert.Equal("Done. The event hasn't happened yet.", done.Text);
+        Assert.Equal("before", _panel.Event["mode"]!.ToString());
     }
 
     [Fact]
@@ -117,6 +126,88 @@ public sealed class BackendAdminActionsTests
     public async Task LeavesTheSeriousThingsToThePanel(string question) =>
         Assert.DoesNotContain((await Corey().AskAsync(question, CancellationToken.None)).Actions, action => action.Label.StartsWith("Turn", StringComparison.Ordinal) || action.Label.Contains(": ", StringComparison.Ordinal) && !action.Label.StartsWith("Admin panel", StringComparison.Ordinal));
 
+    /// <summary>
+    /// Every change and every live event against a running Core-Backend: made, read back and undone, from the backend's own
+    /// settings and from changed ones. Needs one that is only for this, with a data folder of its own: its port in
+    /// CORE_PANEL_TEST_PORT, 5711 to 5799. The answers go to CORE_PANEL_TEST_LOG when that names a file.
+    /// </summary>
+    [Fact]
+    public async Task EveryChangeWorksOnARealBackend()
+    {
+        if (!int.TryParse(Environment.GetEnvironmentVariable("CORE_PANEL_TEST_PORT"), out var port))
+        {
+            Assert.Skip("Set CORE_PANEL_TEST_PORT to a throwaway Core-Backend's port to run this");
+        }
+
+        Assert.InRange(port, 5711, 5799);
+        var cancel = TestContext.Current.CancellationToken;
+        using var http = BackendAdminActions.CreateHttpClient();
+        var own = BackendEndpoint.Local(port);
+        var actions = new BackendAdminActions(http, () => own, () => new Version(14, 60));
+        var data = HelpData.Load();
+        var log = new List<string>();
+        var wrong = new List<string>();
+        var settings = data.Answers.SelectMany(entry => entry.Do ?? []).Where(name => name.StartsWith("change:", StringComparison.Ordinal)).Select(name => name[7..])
+            .Concat(data.Events.Where(live => live.Change).Select(live => $"event.{live.Id}")).Distinct().ToList();
+        foreach (var round in (string[])["as it comes", "changed before"])
+        {
+            if (round == "changed before")
+            {
+                await PostAsync("/admin/api/matchmaking/config", """{"bots":{"forcePlayerAIs":true,"count":30,"fillPlayerTeams":true,"skill":"custom","mmr":900},"timing":{"warmupSeconds":77,"gatherSeconds":20,"lateJoin":true},"allGameModes":true,"ltmOriginalDates":true}""");
+                foreach (var live in data.Events.Where(live => live.Change))
+                {
+                    await PostAsync("/admin/api/events/schedule", new JsonObject { ["event"] = live.Id, ["mode"] = "custom", ["startAt"] = DateTime.UtcNow.AddDays(3).ToString("yyyy-MM-ddTHH:mm:ss.fffZ") }.ToJsonString());
+                }
+            }
+
+            foreach (var setting in settings)
+            {
+                var offers = await actions.OffersAsync([setting], setting switch { "mode" => "solid gold", "warmup" => "45", _ => "" }, cancel);
+                offers = [.. offers, .. setting == "skill" ? await actions.OffersAsync(["skill"], "mmr 1900", cancel) : []];
+                if (offers.Count == 0)
+                {
+                    wrong.Add($"{round}: {setting} offers nothing");
+                }
+
+                foreach (var offer in offers.DistinctBy(offer => offer.Id))
+                {
+                    var before = await StateAsync();
+                    var done = await actions.DoAsync(offer, cancel);
+                    var after = await StateAsync();
+                    var undone = done.Undo is { Reply: { } undo } ? await undo() : null;
+                    var back = await StateAsync();
+                    log.Add($"{round} | {offer.Label} | {offer.Now} | {done.Now} | {undone?.Text}");
+                    if (!done.Done || after == before || back != before)
+                    {
+                        wrong.Add($"{round}: {offer.Id}: {(done.Done ? after == before ? "changed nothing" : "undo left something" : "not done")}: {done.Now} {undone?.Text}");
+                    }
+                }
+            }
+        }
+
+        if (Environment.GetEnvironmentVariable("CORE_PANEL_TEST_LOG") is { Length: > 0 } file)
+        {
+            await File.WriteAllLinesAsync(file, log.Concat(wrong.Select(line => "WRONG " + line)), cancel);
+        }
+
+        Assert.Empty(wrong);
+
+        async Task PostAsync(string path, string body)
+        {
+            using var response = await http.PostAsync(own.Url + path, new StringContent(body, Encoding.UTF8, "application/json"), cancel);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(cancel));
+        }
+
+        // Everything the two pages save, not only what was changed: an undo mustn't touch the rest either.
+        async Task<string> StateAsync()
+        {
+            var matchmaking = JsonNode.Parse(await http.GetStringAsync(own.Url + "/admin/api/matchmaking/overview", cancel))!;
+            var events = JsonNode.Parse(await http.GetStringAsync(own.Url + "/admin/api/events/overview", cancel))!;
+            return string.Join("\n", matchmaking["bots"]!.ToJsonString(), matchmaking["timing"]!.ToJsonString(), matchmaking["modes"]!.ToJsonString(),
+                matchmaking["ltms"]!["allGameModes"]!.ToJsonString(), matchmaking["ltms"]!["originalDates"]!.ToJsonString(), events["eventsConfig"]!.ToJsonString());
+        }
+    }
+
     private static Task<HelpAnswer> Click(HelpAnswer answer, string label) => answer.Actions.Single(action => action.Label == label).Reply!();
 
     private BackendAdminActions Actions() => new(new HttpClient(_panel), () => BackendEndpoint.Local(5790), () => new Version(14, 60));
@@ -133,6 +224,8 @@ public sealed class BackendAdminActionsTests
             """)!.AsObject();
 
         public JsonObject Event { get; private set; } = new() { ["mode"] = "dates", ["schedule"] = new JsonArray() };
+
+        public string[] EventModes { get; set; } = ["off", "dates", "custom"];
 
         public JsonObject Bots => _matchmaking["bots"]!.AsObject();
 
@@ -165,7 +258,7 @@ public sealed class BackendAdminActionsTests
 
             return Answer(HttpStatusCode.OK, path.StartsWith("/admin/api/matchmaking/", StringComparison.Ordinal) ? _matchmaking : new JsonObject
             {
-                ["schedules"] = new JsonArray(new JsonObject { ["id"] = "galactusEvent1460", ["mode"] = Event["mode"]!.ToString() }),
+                ["schedules"] = new JsonArray(new JsonObject { ["id"] = "galactusEvent1460", ["mode"] = Event["mode"]!.ToString(), ["modes"] = new JsonArray(EventModes.Select(mode => (JsonNode)mode).ToArray()), ["startAt"] = Event["schedule"]!.AsArray().FirstOrDefault()?.ToString() }),
                 ["eventsConfig"] = new JsonObject { ["mode"] = "auto", ["datedFlags"] = new JsonObject { ["galactusEvent1460"] = Event.DeepClone() } },
             });
         }
