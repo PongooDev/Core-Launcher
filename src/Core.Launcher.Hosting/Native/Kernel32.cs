@@ -231,6 +231,22 @@ internal static partial class Kernel32
     [LibraryImport("kernel32.dll", SetLastError = true)]
     public static partial SafeProcessHandle OpenProcess(uint dwDesiredAccess, [MarshalAs(UnmanagedType.Bool)] bool bInheritHandle, uint dwProcessId);
 
+    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool QueryFullProcessImageNameW(SafeProcessHandle hProcess, uint dwFlags, [Out] char[] lpExeName, ref uint lpdwSize);
+
+    /// <summary>
+    /// The exe a process was started from, or null when Windows doesn't say. Unlike Process.MainModule it knows from the
+    /// first moment, before the process has loaded anything, and of a process that runs as administrator.
+    /// </summary>
+    public static string? ImagePath(int processId)
+    {
+        using var process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)processId);
+        var path = new char[32768];
+        var length = (uint)path.Length;
+        return !process.IsInvalid && QueryFullProcessImageNameW(process, 0, path, ref length) ? new string(path, 0, (int)length) : null;
+    }
+
     public const uint TH32CS_SNAPPROCESS = 0x00000002;
 
     [StructLayout(LayoutKind.Sequential)]
