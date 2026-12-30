@@ -14,7 +14,8 @@ public sealed class HelpMatcher
     public const double Maybe = 0.34;
 
     private readonly HashSet<string> _skip;
-    private readonly List<(string[] From, string[] To)> _swap;
+    /// <summary>By their first word, the longest first.</summary>
+    private readonly Dictionary<string, List<(string[] From, string[] To)>> _swap;
     private readonly Dictionary<string, string> _same = [];
     private readonly HashSet<string> _known = [];
     private readonly Dictionary<string, double> _weight = [];
@@ -25,7 +26,8 @@ public sealed class HelpMatcher
     public HelpMatcher(HelpData data, IEnumerable<(string Id, string Phrase)> phrases)
     {
         _skip = [.. data.Skip.Split(' ')];
-        _swap = [.. data.Swap.Select(pair => (Split(pair.Key), Split(pair.Value))).OrderByDescending(pair => pair.Item1.Length)];
+        _swap = data.Swap.Select(pair => (Split(pair.Key), Split(pair.Value))).GroupBy(pair => pair.Item1[0])
+            .ToDictionary(pairs => pairs.Key, pairs => pairs.OrderByDescending(pair => pair.Item1.Length).ToList());
         foreach (var group in data.Same)
         {
             foreach (var word in group)
@@ -41,7 +43,7 @@ public sealed class HelpMatcher
             _same.TryAdd(Stem(word), first);
         }
 
-        foreach (var word in _skip.Concat(_swap.SelectMany(pair => pair.From.Concat(pair.To))))
+        foreach (var word in _skip.Concat(_swap.Values.SelectMany(pairs => pairs).SelectMany(pair => pair.From.Concat(pair.To))))
         {
             _known.Add(word);
         }
@@ -62,9 +64,9 @@ public sealed class HelpMatcher
         }
 
         var answers = _phrases.GroupBy(phrase => phrase.Id).ToList();
-        foreach (var word in _phrases.SelectMany(phrase => phrase.Words).Distinct())
+        foreach (var word in answers.SelectMany(answer => answer.SelectMany(phrase => phrase.Words).Distinct()).CountBy(word => word))
         {
-            _weight[word] = Math.Log(1 + (double)answers.Count / answers.Count(answer => answer.Any(phrase => phrase.Words.Contains(word))));
+            _weight[word.Key] = Math.Log(1 + (double)answers.Count / word.Value);
         }
 
         _unknownWeight = _weight.Values.Average() * 0.7;
@@ -115,7 +117,12 @@ public sealed class HelpMatcher
     {
         for (var at = 0; at < words.Count; ++at)
         {
-            foreach (var (from, to) in _swap)
+            if (!_swap.TryGetValue(words[at], out var swaps))
+            {
+                continue;
+            }
+
+            foreach (var (from, to) in swaps)
             {
                 if (at + from.Length <= words.Count && !from.Where((word, index) => words[at + index] != word).Any())
                 {
