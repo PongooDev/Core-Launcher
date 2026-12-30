@@ -129,6 +129,15 @@ public sealed partial class LiveCorey
         }
     }
 
+    /// <summary>Off to the far end of where he stands.</summary>
+    internal void WalkForPicture()
+    {
+        if (_ledge is { } ledge && _moving == Moving.No)
+        {
+            WalkTo(View.Foot.X - ledge.Left > ledge.Right - View.Foot.X ? ledge.Left : ledge.Right);
+        }
+    }
+
     internal void StandForPicture() => StandNear(new Point(800, 730));
 
     internal void SayForPicture(string gift)

@@ -152,6 +152,7 @@ public sealed class MainWindowCloseTests
 
         var corey = (LiveCorey)window.Parts.Corey;
         window.Parts.Look.Change(look => look.Animations = false);
+        model.SetMinimized(true); // Its refresh would take the update away again.
         model.PlayerName = "WWWWWWWWWWWWWWWWWWWWWWWW";
         (model.HasUpdate, model.UpdateText) = (true, "Core Launcher v10.10.10 is available on GitHub.");
         Settle(1060, 595);
@@ -170,9 +171,38 @@ public sealed class MainWindowCloseTests
                 Assert.True(over.button is null, $"{page}: buttons at {box} and {over.Box}");
             }
 
-            Assert.True(corey.Covers() is not { } covered, $"{page}: Corey at {corey.View.Foot} covers {corey.Covers()}");
+            var update = Descendants<TextBlock>(Descendants<Button>(content).First(button => button.Name == "UpdateButton")).First();
+            Assert.True(update.ActualWidth > 80 && update.ActualHeight > 25, $"{page}: the update's text is {update.RenderSize}");
         }
 
+        // His places are drawn by lot, so many times: the same page in a smaller window, standing and on his way.
+        Assert.True(corey.Shown);
+        foreach (var animated in new[] { false, true })
+        {
+            window.Parts.Look.Change(look => look.Animations = animated);
+            for (var round = 0; round < 60; ++round)
+            {
+                model.CurrentPage = LauncherPage.Home + round % 6;
+                Settle(1180, 820);
+                corey.Clock.Skip(3100);
+                if (animated)
+                {
+                    // To the window's edge, the longest way there is.
+                    corey.LetGoForPicture(new Point(230 + round * 15, 818));
+                    corey.Clock.Skip(2000);
+                }
+
+                corey.WalkForPicture();
+                corey.Clock.Skip(150);
+                Settle(1060, 595);
+                corey.Clock.Skip(1100);
+                // In the air he takes no click.
+                Assert.False(corey.View.IsHitTestVisible && corey.Covers() is not null,
+                    $"{model.CurrentPage}, animations {animated}, round {round}: Corey at {corey.View.Foot} covers {corey.Covers()}");
+            }
+        }
+
+        window.Parts.Look.Change(look => look.Animations = false);
         model.HasUpdate = false;
 
         bool IsShown(FrameworkElement element)
