@@ -85,9 +85,12 @@ public sealed partial class LogRedactor
                 continue;
             }
 
-            if (match.Success && Uri.UnescapeDataString(match.Groups["name"].Value).Trim() is { Length: >= 3 } name && !Common.Contains(name) && !ServerLogin().IsMatch(name) && known.Add(name))
+            foreach (var found in match.Groups["name"].Captures.Concat(match.Groups["other"].Captures))
             {
-                Add(name, inMatch ? Number("name", name) : "[name]");
+                if (Uri.UnescapeDataString(found.Value).Trim() is { Length: >= 3 } name && !Common.Contains(name) && !ServerLogin().IsMatch(name) && known.Add(name))
+                {
+                    Add(name, inMatch ? Number("name", name) : "[name]");
+                }
             }
         }
 
@@ -113,6 +116,7 @@ public sealed partial class LogRedactor
             line = ReplaceWhole(line, text, replacement);
         }
 
+        line = Brought().Replace(line, "$1[names]");
         line = UserFolder().Replace(line, "$1[user]");
         line = Login().Replace(line, "$1[name]");
         line = Xmpp().Replace(line, "$1[name]:");
@@ -239,9 +243,20 @@ public sealed partial class LogRedactor
     [GeneratedRegex("""(?:/core/api/presence\?username=|\bMUC \w+ \S+ as |\b(?:login|attempt)[^']{0,40} for '|\bunknown username '|\bRefused (?=.{1,60}'s login)|\b(?:Unb|B)anned the account )(?<name>[^&:'\r\n(]{1,60}?)(?=&|:|'|\s\(| for |$)""", RegexOptions.CultureInvariant, Milliseconds)]
     private static partial Regex PlayerName();
 
-    // CoreV2's AFortGameStateAthena and AFortPlayerControllerAthenaCreative: once for everyone who comes in, before any other line about them.
-    [GeneratedRegex(@"\] (?:Battle Royale: (?<name>.{1,60}?) is a game member in squad |Creative: (?<name>.{1,60}?) has \d+ island\(s\) in their creative profile)", RegexOptions.CultureInvariant, Milliseconds)]
+    // CoreV2's AFortGameStateAthena and AFortPlayerControllerAthenaCreative: once for everyone who comes in, before any other
+    // line about them. The rest is for those who never get that line: bots that are only named, or a log whose start is missing.
+    // An eliminator without a name is the actor's ("NPC_Pawn_C_12"), which stays.
+    [GeneratedRegex(@"\] (?:Battle Royale: (?<name>.{1,60}?) is a game member in squad |Creative: (?<name>.{1,60}?) has \d+ island\(s\) in their creative profile" +
+        @"|Battle Royale bots: (?<name>.{1,60}?)'s death is stored \(cause \d+, (?:eliminated by (?!\w+_C_\d+\b)(?<other>.{1,60}?)(?=\)$|, no kill feed line|, no elimination credit|, respawns: ))?" +
+        @"|Battle Royale bots: (?!\d+ )(?<name>.{1,60}?) (?:at \(-?\d|is down \(DBNO|picks up |jumps from the bus |leaves the warmup island|looks for a fight |follows its first path|uses |starts using " +
+            @"|(?:is out, eliminated by|spots|revives|revived|spectates) (?!nobody\b|the |its |an? |\w+_C_\d+\b)(?<other>.{1,60}?)(?= \(| \d+ m away))" +
+        @"|OnPostEarnedKill: (?<name>.{1,60}?) \(team \d" +
+        @"|Battle Royale bots: \S+ names a bot (?<name>.{1,60}?) \(account id |VoiceChatToken: the game mode asked for (?<name>.{1,60}?)'s (?:login|join) token)", RegexOptions.CultureInvariant, Milliseconds)]
     private static partial Regex MatchMember();
+
+    // CoreV2's Bring cheat lists everybody, and a name may have a comma in it: the whole list goes.
+    [GeneratedRegex(@"(LogFortCheats: (?:Bring: \S+ b|\S+: B)rought ).*", RegexOptions.CultureInvariant, Milliseconds)]
+    private static partial Regex Brought();
 
     // The launcher's servers log in as these; a log is no use without them.
     [GeneratedRegex(@"^CoreServer-?\d*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, Milliseconds)]
