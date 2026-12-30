@@ -57,6 +57,13 @@ public sealed class CreativeServerTests
         Assert.Contains(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1521));
         Assert.Equal([KnownBuilds.TheCombine, KnownBuilds.Creative], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1241));
 
+        // 14.60 dropped The Combine's playlist and kept its map: a server there ends itself (Core-Launcher #37).
+        Assert.Contains(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1450));
+        foreach (var changelist in new[] { KnownBuilds.Fortnite1460, KnownBuilds.Fortnite1500, KnownBuilds.Fortnite1510, KnownBuilds.Fortnite1521 })
+        {
+            Assert.DoesNotContain(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(changelist));
+        }
+
         // 11.x's paks have no Creative_NoApollo_Terrain: Creative stays on the Battle Royale servers.
         Assert.DoesNotContain(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1150));
         Assert.DoesNotContain(KnownBuilds.Creative, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1131));

@@ -356,7 +356,7 @@
     },
     {
       "id": "partyroyaleserver", "ask": "Why doesn't Party Royale start?", "also": ["the combine queue", "partyroyale queue broken", "partyroyale server", "combine server", "play partyroyale"], "builds": "10.40-",
-      "say": "They sit on islands of their own, so they need their own server. On Servers, turn on Party Royale (12.50 and up) or The Combine (10.40 and up).", "do": ["go:Servers"],
+      "say": "They sit on islands of their own, so they need their own server. On Servers, turn on Party Royale (12.50 and up) or The Combine (10.40 to 14.50).", "do": ["go:Servers"],
       "source": "Core-Launcher README and source, Servers"
     },
     {

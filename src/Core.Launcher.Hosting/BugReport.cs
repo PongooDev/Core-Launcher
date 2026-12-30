@@ -104,7 +104,7 @@ public static partial class BugReport
 
         if (about != ReportAbout.Idea && zip is not null)
         {
-            fields.Add(("logs", $"Drag {zip} in here"));
+            fields.Add(("logs", $"NOT ATTACHED YET: drag the file {zip} into this box before you send the report"));
         }
 
         var url = new StringBuilder($"https://github.com/{RepositoryOf(about)}/issues/new?");

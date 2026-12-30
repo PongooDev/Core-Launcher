@@ -1,6 +1,10 @@
 # What's new, shown once after an update. A version on its own line, then up to three short lines about what players notice.
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
+2.0.2
+The Combine's server is only offered up to 14.50. On newer versions it kept stopping.
+The bug report says more clearly to add your logs.
+
 2.0.1
 The outline no longer stays on what you clicked.
 Corey can be taken off everything, or only off your builds.

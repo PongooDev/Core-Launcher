@@ -382,8 +382,8 @@
                                                                   More="On builds with Battle Royale (1.7.2 on), these run on top of the servers above. These numbers are for the selected build; other builds can have servers of their own (Builds, Extra servers).">
                                 <TextBox Text="{Binding Settings.Servers.BattleRoyaleInstances, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberBox}" />
                             </local:SettingRow>
-                            <local:SettingRow Header="The Combine" Hint="10.40 and later, a server of its own"
-                                                                  More="The Combine plays on a map of its own, which Epic ran on servers of their own: with 10.40 or later selected, one more server starts on that map and hosts only The Combine. The other servers never take its matches, so without it its queue waits.">
+                            <local:SettingRow Header="The Combine" Hint="10.40 to 14.50, a server of its own"
+                                                                  More="The Combine plays on a map of its own, which Epic ran on servers of their own: with 10.40 to 14.50 selected, one more server starts on that map and hosts only The Combine. The other servers never take its matches, so without it its queue waits.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostTheCombine}" />
                             </local:SettingRow>
                             <local:SettingRow Header="Creative" Hint="12.00 and later, a server of its own"

@@ -681,7 +681,9 @@ public static partial class KnownBuilds
     /// of their own. CoreV2 (#809, 20856c99) makes a server started there with -CoreMap serve only that playlist and every
     /// other server exclude it, and Core-Backend (a9d9622) sends the playlist's tickets only to the server serving it, so
     /// its queue waits until such a server runs. The map and the playlist stay in the paks after 10.40 (11.00 CL-9603448's
-    /// have Athena_Crucible, Athena_Crucible_Gameplay and Playlist_Crucible_Solo; Core-Launcher #26).
+    /// have Athena_Crucible, Athena_Crucible_Gameplay and Playlist_Crucible_Solo; Core-Launcher #26). From 14.60 (CL-14786821) the
+    /// playlist is gone and the map still there: the game ends such a server as its session registers, "This server probably intends
+    /// to host a playlist that does not exist" (Core-Launcher #37).
     /// </summary>
     public static readonly PlaylistServer TheCombine = new("The Combine", "Playlist_Crucible_Solo", "/Game/Athena/Maps/Crucible/Athena_Crucible?playlistId=997");
 
@@ -705,12 +707,12 @@ public static partial class KnownBuilds
     public static readonly PlaylistServer PartyRoyale = new("Party Royale", "Playlist_Papaya", "/Game/Athena/Apollo/Maps/Special/Papaya/Apollo_Papaya?playlist=Playlist_Papaya");
 
     /// <summary>
-    /// The playlists this build plays on servers of their own: <see cref="TheCombine"/> on 10.40 and later, <see cref="Creative"/>
+    /// The playlists this build plays on servers of their own: <see cref="TheCombine"/> from 10.40 to 14.50, <see cref="Creative"/>
     /// on 12.00 and later, <see cref="PartyRoyale"/> on 12.50 and later. Empty for an unsupported build.
     /// </summary>
     public static IReadOnlyList<PlaylistServer> PlaylistServersOf(int changelist) =>
         Find(changelist) is not { BattleRoyale: true } build ? []
-        : [.. changelist >= Fortnite1040 ? [TheCombine] : Array.Empty<PlaylistServer>(),
+        : [.. changelist is >= Fortnite1040 and < Fortnite1460 ? [TheCombine] : Array.Empty<PlaylistServer>(),
            .. build.Creative && changelist >= Fortnite1200 ? [Creative] : Array.Empty<PlaylistServer>(),
            .. changelist >= Fortnite1250 ? [PartyRoyale] : Array.Empty<PlaylistServer>()];
 
