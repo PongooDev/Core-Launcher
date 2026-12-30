@@ -59,8 +59,9 @@ public sealed partial class LogRedactor
     }
 
     /// <summary>
-    /// Finds the players' names in lines that mark them as such (the backend's logins, chat rooms and bans), so that
-    /// <see cref="Clean"/> takes them out of every other line too.
+    /// Finds the players' names in lines that mark them as such (the backend's logins, chat rooms and bans, a server's list of
+    /// who is in the match), so that <see cref="Clean"/> takes them out of every other line too. Those of a match, bots among
+    /// them, are numbered: who eliminated whom is often what a report is about.
     /// </summary>
     public void Learn(IEnumerable<string> lines)
     {
@@ -68,9 +69,16 @@ public sealed partial class LogRedactor
         foreach (var line in lines)
         {
             Match match;
+            bool inMatch;
             try
             {
-                match = PlayerName().Match(line.Length <= MaxLine ? line : line[..MaxLine]);
+                var text = line.Length <= MaxLine ? line : line[..MaxLine];
+                match = MatchMember().Match(text);
+                inMatch = match.Success;
+                if (!inMatch)
+                {
+                    match = PlayerName().Match(text);
+                }
             }
             catch (RegexMatchTimeoutException)
             {
@@ -79,7 +87,7 @@ public sealed partial class LogRedactor
 
             if (match.Success && Uri.UnescapeDataString(match.Groups["name"].Value).Trim() is { Length: >= 3 } name && !Common.Contains(name) && !ServerLogin().IsMatch(name) && known.Add(name))
             {
-                Add(name, "[name]");
+                Add(name, inMatch ? Number("name", name) : "[name]");
             }
         }
 
@@ -230,6 +238,10 @@ public sealed partial class LogRedactor
 
     [GeneratedRegex("""(?:/core/api/presence\?username=|\bMUC \w+ \S+ as |\b(?:login|attempt)[^']{0,40} for '|\bunknown username '|\bRefused (?=.{1,60}'s login)|\b(?:Unb|B)anned the account )(?<name>[^&:'\r\n(]{1,60}?)(?=&|:|'|\s\(| for |$)""", RegexOptions.CultureInvariant, Milliseconds)]
     private static partial Regex PlayerName();
+
+    // CoreV2's AFortGameStateAthena and AFortPlayerControllerAthenaCreative: once for everyone who comes in, before any other line about them.
+    [GeneratedRegex(@"\] (?:Battle Royale: (?<name>.{1,60}?) is a game member in squad |Creative: (?<name>.{1,60}?) has \d+ island\(s\) in their creative profile)", RegexOptions.CultureInvariant, Milliseconds)]
+    private static partial Regex MatchMember();
 
     // The launcher's servers log in as these; a log is no use without them.
     [GeneratedRegex(@"^CoreServer-?\d*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, Milliseconds)]

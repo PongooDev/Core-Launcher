@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Core.Launcher.Hosting.Components;
+using Core.Launcher.Hosting.Native;
 using Core.Launcher.Hosting.Paks;
 using Core.Launcher.Hosting.Settings;
 
@@ -122,6 +123,7 @@ public static class DamagedSaveTheWorld
     private static bool IsRunning(BuildSettings build)
     {
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(build.Path)) + Path.DirectorySeparatorChar;
+        bool IsInside(string path) => path.StartsWith(root, StringComparison.OrdinalIgnoreCase);
         var running = false;
         foreach (var process in Process.GetProcesses())
         {
@@ -129,7 +131,10 @@ public static class DamagedSaveTheWorld
             {
                 try
                 {
-                    running |= process.MainModule?.FileName.StartsWith(root, StringComparison.OrdinalIgnoreCase) ?? IsFortnite(process);
+                    // MainModule is null until a new process has loaded its first modules, 0.2 s on a busy PC. It is asked too
+                    // because it has the path as it was started: the other one resolves a drive letter made with subst.
+                    running |= (Kernel32.ImagePath(process.Id) is { } image && IsInside(image))
+                        || (process.MainModule is { } module ? IsInside(module.FileName) : IsFortnite(process));
                 }
                 catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
                 {

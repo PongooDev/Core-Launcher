@@ -93,6 +93,22 @@ public sealed class SendLogsTests
             Redactor().Clean($"[XMPP] MUC join GlobalBattleRoyale as Leandro%20Games:{Id}:V2:Fortnite:WIN::{Id} ({Id}): joined (3 in)"));
     }
 
+    [Fact]
+    public void ThePlayersOfAMatchAreNumberedInTheServersLog()
+    {
+        var redactor = Redactor();
+        redactor.Learn(
+        [
+            "[18:20:01.000] [Info] Battle Royale: JaneGamer is a game member in squad 3 of team 3 (1 members)",
+            "[18:20:02.000] [Info] Battle Royale: Vito R7 is a game member in squad 4 of team 4 (1 members, 2 teams)",
+            "[18:20:03.000] [Info] Creative: Leandro has 2 island(s) in their creative profile (0 deleted, limit 50; revision 7), last used none",
+        ]);
+
+        Assert.Equal("[18:21:00.000] [Info] Battle Royale: [name 1] eliminated [player], who comes back or had left (1 such eliminations)",
+            redactor.Clean("[18:21:00.000] [Info] Battle Royale: Vito R7 eliminated JaneGamer, who comes back or had left (1 such eliminations)"));
+        Assert.Equal("Player [[name 2]] killed by [name 1]", redactor.Clean("Player [Leandro] killed by vito r7"));
+    }
+
     [Theory]
     [InlineData("[18:19:57.170] [Info] Core Redirect startup complete", true)]
     [InlineData("\uFEFF[18:19:56.855] [Info] Core Client starting", true)]
