@@ -169,6 +169,7 @@ public sealed class DiscordPresenceTests
     [InlineData("10.40", "Season X")]
     [InlineData("11.00", "Chapter 2 Season 1")]
     [InlineData("15.20", "Chapter 2 Season 5")]
+    [InlineData("15.21", "Chapter 2 Season 5")]
     [InlineData("19.10", "Chapter 3 Season 1")]
     [InlineData("Cert", null)]
     public void TheSeasonComesFromTheVersion(string version, string? season) => Assert.Equal(season, PresenceText.Season(version));

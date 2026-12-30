@@ -239,7 +239,8 @@ public sealed partial class CommandLineTests
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1500));
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1510Earlier));
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1510));
-        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1520));
+        Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1520));
+        Assert.Equal(BuildSupport.InProgress, KnownBuilds.SupportOf(KnownBuilds.Fortnite1521));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1340));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1400));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1410));
@@ -252,6 +253,7 @@ public sealed partial class CommandLineTests
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1510Earlier));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1510));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1520));
+        Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1521));
         Assert.Equal(BuildSupport.Full, KnownBuilds.SupportOf(KnownBuilds.Fortnite1420FolderName));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite1420FolderName));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1420FolderName));
@@ -267,6 +269,7 @@ public sealed partial class CommandLineTests
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1510Earlier));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1510));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1520));
+        Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite1521));
         Assert.Null(KnownBuilds.NameOf(12236980));
         Assert.True(KnownBuilds.HasBattleRoyale(KnownBuilds.Fortnite941));
         Assert.True(KnownBuilds.HasCreative(KnownBuilds.Fortnite941));
