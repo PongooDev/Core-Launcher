@@ -4,5 +4,20 @@ namespace Core.Launcher;
 
 public partial class HomePage : UserControl
 {
-    public HomePage() => InitializeComponent();
+    public HomePage()
+    {
+        InitializeComponent();
+        // The cards take what the build's name and the running games leave, and neither depends on them.
+        SizeChanged += (_, _) => Fit();
+        Playing.SizeChanged += (_, _) => Fit();
+        DataContextChanged += (_, _) => Fit();
+    }
+
+    private void Fit()
+    {
+        if (DataContext is MainViewModel { Parts.Hello: { } hello } && ActualWidth > 0)
+        {
+            hello.Room = JumpBackIn.Fit(ActualWidth - Hello.Margin.Right, ActualHeight - Bar.Height - Playing.Margin.Bottom - Playing.ActualHeight);
+        }
+    }
 }

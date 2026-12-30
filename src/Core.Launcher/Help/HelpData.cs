@@ -7,6 +7,7 @@ namespace Core.Launcher;
 /// <summary>What Corey can say: Help/answers.json, inside the exe. Its first line explains the fields.</summary>
 public sealed record HelpData(
     string Skip,
+    Dictionary<string, string> Short,
     Dictionary<string, string> Swap,
     string[][] Same,
     string[] Unknown,
@@ -22,6 +23,8 @@ public sealed record HelpData(
     HelpCommand[] Commands,
     QuizData Quiz,
     HelpTrouble[] Troubles,
+    string SmallTrouble,
+    string ServerDown,
     Dictionary<string, string> Doing)
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip };
@@ -35,6 +38,7 @@ public sealed record HelpData(
 }
 
 /// <param name="Also">Other ways to ask it.</param>
+/// <param name="Whole">Patterns for a whole sentence with no word that says much, such as "what can you help me with".</param>
 /// <param name="When">The first one whose <c>If</c> holds answers instead of <paramref name="Say"/>.</param>
 /// <param name="More">Said when the first answer didn't help.</param>
 /// <param name="Do">Buttons, see <see cref="CoreyHelp"/>.</param>
@@ -46,6 +50,7 @@ public sealed record HelpEntry(
     string Id,
     string Ask,
     string[]? Also,
+    string[]? Whole,
     [property: JsonConverter(typeof(OneOrMore))] string[]? Say,
     HelpWhen[]? When,
     string? More,
@@ -78,8 +83,13 @@ public sealed record HelpCommand(string Name, string[] Words, string? Mode, stri
 /// <param name="Change">Whether he can start it himself.</param>
 public sealed record HelpEvent(string Id, string Name, string? Panel, string[] Words, string Builds, string? How, string? Game, string? Say, bool Change = true);
 
-/// <summary>A known failure in the launcher's or a server's newest log lines, and what to do. The line itself is never shown.</summary>
-public sealed record HelpTrouble(string Find, string Say, string[]? Do);
+/// <summary>A known failure and what to do about it. The line or message that showed it is never repeated.</summary>
+/// <param name="Find">The launcher log's own line, without its time.</param>
+/// <param name="Gone">A later line that says it is over; {n} is <paramref name="Find"/>'s first group.</param>
+/// <param name="Shown">The same trouble in the words of Home, or of <see cref="ILauncherState.UpdateProblem"/>.</param>
+/// <param name="Minor">It keeps nobody from playing.</param>
+/// <param name="Was">Said when someone asks why it happened and it is over.</param>
+public sealed record HelpTrouble(string? Find, string? Gone, string? Shown, bool Minor, string Say, string? Was, string[]? Do);
 
 /// <summary>A string or a list of strings.</summary>
 public sealed class OneOrMore : JsonConverter<string[]>

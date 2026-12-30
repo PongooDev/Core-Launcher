@@ -16,6 +16,14 @@ public sealed class PagePictures
     [Fact]
     public void DrawEveryPage() => Draw((window, model, target) =>
     {
+        Snapshots.WriteSeasons(target);
+        if (Environment.GetEnvironmentVariable("CORE_PICTURES_ONLY") is "home")
+        {
+            Snapshots.WriteThemes(window, model, target);
+            Snapshots.WriteCards(window, model, target);
+            return;
+        }
+
         if (Environment.GetEnvironmentVariable("CORE_PICTURES_ONLY") is not "corey")
         {
             Snapshots.Write(window, model, target, hostingPreview: true);
@@ -24,6 +32,7 @@ public sealed class PagePictures
         }
 
         Snapshots.WriteCorey(window, model, target);
+        Snapshots.WriteCards(window, model, target);
     });
 
     /// <summary>Sets up the sample launcher and lets <paramref name="draw"/> make its pictures of it.</summary>
@@ -44,7 +53,7 @@ public sealed class PagePictures
                 var build = Directory.CreateDirectory(folder.Combine("Fortnite")).FullName;
                 var settings = SettingsStore.Clone(host.Settings);
                 settings.PlayerName = "Player";
-                settings.Builds = [new BuildSettings { Name = "Fortnite 14.60", Path = build, Changelist = 14786821, ClientDlls = [DllRole.Redirect, DllRole.Client], ServerDlls = [DllRole.Redirect, DllRole.Server] }, new BuildSettings { Name = "Fortnite 12.41", Path = build, Changelist = 12905909 }];
+                settings.Builds = [new BuildSettings { Name = "Fortnite 14.60", Path = build, Changelist = 14786821, ClientDlls = [DllRole.Redirect, DllRole.Client], ServerDlls = [DllRole.Redirect, DllRole.Server] }, new BuildSettings { Name = "Fortnite 12.41", Path = build, Changelist = 12905909 }, new BuildSettings { Name = "Fortnite 7.40", Path = build, Changelist = 5046157 }];
                 settings.SelectedBuild = "Fortnite 14.60";
                 var exe = settings.Builds[0].ExecutablePath;
                 Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
@@ -53,6 +62,11 @@ public sealed class PagePictures
                 // Nothing moves, so a picture shows the page at rest.
                 new LookStore(host.Paths.Look).Change(look => (look.Animations, look.Music, look.Unlocked) =
                     (false, false, [.. CoreySheet.Shared.Looks.Keys.Where(id => id != Wardrobe.Secret)]));
+                new LookStore(host.Paths.Look).Change(look =>
+                {
+                    look.LastPlayed["Fortnite 14.60"] = DateTimeOffset.Now;
+                    look.LastPlayed["Fortnite 12.41"] = DateTimeOffset.Now.AddDays(-1);
+                });
                 var model = new MainViewModel(host);
                 draw(new MainWindow(model), model, Path.GetFullPath(target!));
             }

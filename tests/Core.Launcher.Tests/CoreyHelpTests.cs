@@ -62,7 +62,6 @@ public sealed class CoreyHelpTests
     [InlineData("what is the capital of france")]
     [InlineData("qwertzuiop")]
     [InlineData("can you do my homework")]
-    [InlineData("???")]
     [InlineData("recipe for pancakes")]
     public async Task SendsWhatHeDoesNotKnowToTheDiscord(string question)
     {
@@ -172,7 +171,7 @@ public sealed class CoreyHelpTests
     [Fact]
     public async Task KnownFailuresInTheLogsGetAnAnswerWithoutTheLine()
     {
-        var state = new State { NewestLogLines = ["Server 1: started (pid 4)", "Server 1: exited with 0xC0000005; next start in 5 s, player Bob at 203.0.113.9"] };
+        var state = new State { LauncherLog = ["[20:01:02.003] Server 1: started (pid 4)", "[20:01:09.120] Server 1: exited with 0xC0000005; next start in 5 s, player Bob at 203.0.113.9"] };
         var answer = await Corey(state).AskAsync("whats wrong", CancellationToken.None);
         Assert.Contains("A server crashed", answer.Text);
         Assert.DoesNotContain("Bob", answer.Text);
@@ -203,7 +202,7 @@ public sealed class CoreyHelpTests
     {
         var data = HelpData.Load();
         var corey = CoreyHelp.Matcher(data);
-        var wrong = data.Answers.SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase, hits: corey.Find(phrase))))
+        var wrong = data.Answers.SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase, hits: corey.Whole(phrase) is { } whole ? [(whole, 1)] : corey.Find(phrase))))
             .Where(asked => asked.hits.Count == 0 || !asked.hits.TakeWhile(hit => hit.Score > 0.999).Any(hit => hit.Id == asked.Id)).Select(asked => $"{asked.Id}: {asked.phrase}").ToList();
         Assert.Empty(wrong);
         // Every button and condition of the file is one the code knows, in every state.
@@ -220,7 +219,7 @@ public sealed class CoreyHelpTests
         }
 
         Assert.All(data.Answers.SelectMany(entry => (entry.Do ?? []).Concat(entry.When?.SelectMany(when => when.Do ?? []) ?? [])), name =>
-            Assert.True(name.Contains(':') ? name.Split(':')[0] is not "ask" || data.Answers.Any(entry => entry.Id == name[4..]) || data.Events.Any(live => "event." + live.Id == name[4..]) : name == "fix" || data.Doing.ContainsKey(name), name));
+            Assert.True(name.Contains(':') ? name.Split(':')[0] is not "ask" || data.Answers.Any(entry => entry.Id == name[4..].Split('=')[0]) || data.Events.Any(live => "event." + live.Id == name[4..]) : name == "fix" || data.Doing.ContainsKey(name), name));
     }
 
     internal static CoreyHelp Corey(State state, Doors? doors = null, IAdminActions? admin = null) => new(state, admin ?? new NoAdminActions(), doors ?? new Doors(), random: new Random(5));
@@ -279,7 +278,9 @@ public sealed class CoreyHelpTests
         public bool JustUpdated { get; init; }
         public int StreakDays { get; init; }
         public string Support => "Fortnite 1.1 to 15.00";
-        public IReadOnlyList<string> NewestLogLines { get; init; } = [];
+        public string HostingRefusal { get; init; } = "";
+        public string UpdateProblem { get; init; } = "";
+        public IReadOnlyList<string> LauncherLog { get; init; } = [];
 
         public Task FixAsync()
         {

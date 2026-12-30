@@ -38,6 +38,7 @@ public sealed class LauncherParts
             }
         };
         Welcome = new Welcome(this, model);
+        Hello = new HomeHello(this, model);
     }
 
     public LookStore Look { get; }
@@ -67,4 +68,7 @@ public sealed class LauncherParts
 
     /// <summary>The first start's intro, Corey's question and the tour.</summary>
     public Welcome Welcome { get; }
+
+    /// <summary>Home's greeting, and the builds played last.</summary>
+    public HomeHello Hello { get; }
 }

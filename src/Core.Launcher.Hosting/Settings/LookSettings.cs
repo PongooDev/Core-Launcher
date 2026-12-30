@@ -58,6 +58,9 @@ public sealed class LookSettings
     /// <summary>The last day that counted, local time.</summary>
     public DateOnly? StreakDay { get; set; }
 
+    /// <summary>When each build, by its name in Settings, was last played from here.</summary>
+    public Dictionary<string, DateTimeOffset> LastPlayed { get; set; } = [];
+
     public bool IntroSeen { get; set; }
 
     /// <summary>The tour was taken or turned down.</summary>

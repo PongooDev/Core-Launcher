@@ -146,8 +146,11 @@
             </DockPanel>
         </Border>
 
+        <!-- Left, from the top: who you are and what you played last. -->
+        <local:JumpBackIn x:Name="Hello" DataContext="{Binding Parts.Hello}" VerticalAlignment="Top" Margin="0,0,268,0" />
+
         <!-- Left, on the picture itself: what you play. -->
-        <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="0,0,268,14">
+        <StackPanel x:Name="Playing" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="0,0,268,14">
             <TextBlock Text="{Binding BuildTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="46" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding BuildDetail}" Style="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="2,0,0,0" ToolTip="{Binding BuildTip}" />
 
@@ -181,7 +184,7 @@
         </StackPanel>
 
         <!-- The bar: build, backend, the two small ones, and Play. Its top edge right of the title is Corey's. -->
-        <Grid Grid.Row="1" Height="72">
+        <Grid x:Name="Bar" Grid.Row="1" Height="72">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="206" />

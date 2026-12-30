@@ -47,7 +47,7 @@ public interface ILauncherState
 
     bool UpdateAvailable { get; }
 
-    /// <summary>A server is being started again after it stopped by itself, or hosting isn't possible right now.</summary>
+    /// <summary>A server's last start failed or it crashed, and it isn't ready again, or hosting isn't possible right now.</summary>
     bool ServerFailed { get; }
 
     /// <summary>A game was closed in the last few minutes.</summary>
@@ -61,13 +61,20 @@ public interface ILauncherState
     /// <summary>The builds Core supports, in words.</summary>
     string Support { get; }
 
-    /// <summary>The last lines of the launcher's, the backend's and the servers' logs. They hold names and addresses: look for known failures, never show them.</summary>
-    IReadOnlyList<string> NewestLogLines { get; }
+    /// <summary>Why a friend's backend doesn't take this PC's servers, or empty.</summary>
+    string HostingRefusal { get; }
+
+    /// <summary>Why the last look for Core's DLLs failed, or empty once one worked.</summary>
+    string UpdateProblem { get; }
+
+    /// <summary>The newest lines of the launcher's own log, where it writes what happens to the backend and the servers too. They hold names and addresses: look for known failures, never show them.</summary>
+    IReadOnlyList<string> LauncherLog { get; }
 }
 
 public sealed class LauncherState : ILauncherState
 {
     private static readonly TimeSpan JustNow = TimeSpan.FromMinutes(15);
+    private const int MaxLines = 400;
 
     private readonly MainViewModel _model;
     private readonly LauncherParts _parts;
@@ -122,7 +129,7 @@ public sealed class LauncherState : ILauncherState
     public bool UpdateAvailable => _model.HasUpdate;
 
     public bool ServerFailed => _model.HostingRefusal is not null
-        || _model.Host.Servers.Slots.Any(slot => slot.State != ServerState.Ready && (slot.Held || slot.Restarts > 0));
+        || _model.Host.Servers.Slots.Any(slot => slot.State != ServerState.Ready && slot.Failed);
 
     public bool JustPlayed => _gameEnded is { } ended && DateTimeOffset.UtcNow - ended < JustNow;
 
@@ -132,5 +139,9 @@ public sealed class LauncherState : ILauncherState
 
     public string Support => KnownBuilds.SupportSummary;
 
-    public IReadOnlyList<string> NewestLogLines => [.. _model.Logs.SelectMany(log => log.Channel.Snapshot().TakeLast(60))];
+    public string HostingRefusal => _model.HostingRefusal ?? "";
+
+    public string UpdateProblem => _model.Host.Dlls.Problem ?? "";
+
+    public IReadOnlyList<string> LauncherLog => [.. _model.Host.Log.Snapshot().TakeLast(MaxLines)];
 }

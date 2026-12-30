@@ -24,7 +24,7 @@ public interface IHelpDoors
 /// <summary>
 /// Corey's answers from answers.json. He looks at the launcher's real state before he speaks, remembers the last topic and
 /// what he said, and changes nothing himself: that takes a click on a button that says what it does.
-/// Buttons ("do"): go:Page, settings:tab, panel:#/page, ask:id, change:setting, fix, or a name of "doing".
+/// Buttons ("do"): go:Page, settings:tab, panel:#/page, ask:id or ask:id=Label, change:setting, fix, or a name of "doing".
 /// </summary>
 public sealed partial class CoreyHelp : IHelp
 {
@@ -54,7 +54,7 @@ public sealed partial class CoreyHelp : IHelp
     }
 
     internal static HelpMatcher Matcher(HelpData data) =>
-        new(data, data.Answers.SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase)))
+        new(data, data.Answers.Where(entry => entry.Whole is null || entry.Also is not null).SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase)))
             .Concat(data.Events.SelectMany(live => live.Words.SelectMany(word => new[] { word, $"start {word}", $"start {word} event" }).Select(phrase => (EventId(live), phrase))))
             .Concat(data.Commands.SelectMany(command => command.Words.Prepend("cheat " + command.Name).Select(phrase => (CommandId(command), phrase)))));
 
@@ -78,6 +78,10 @@ public sealed partial class CoreyHelp : IHelp
         if (_data.Answers.FirstOrDefault(entry => string.Equals(entry.Ask, question.Trim(), StringComparison.OrdinalIgnoreCase)) is { } picked)
         {
             hits = [(picked.Id, 1)];
+        }
+        else if (_matcher.Value.Whole(question) is { } whole)
+        {
+            hits = [(whole, 1)];
         }
 
         if (hits.Count == 0 || hits[0].Score < HelpMatcher.Maybe)
@@ -123,7 +127,7 @@ public sealed partial class CoreyHelp : IHelp
                 return await EventsAsync(question, cancel);
             case "trouble":
                 _topic = entry;
-                return Trouble(question);
+                return Trouble(question, past: entry.Id == "serverfail");
             case "stats":
                 return new HelpAnswer(await _doors.StatsAsync(), []);
             case "no":
@@ -168,39 +172,73 @@ public sealed partial class CoreyHelp : IHelp
         };
     }
 
-    /// <summary>Home's own status first, then known failures in the newest log lines.</summary>
-    private HelpAnswer Trouble(string question)
+    /// <summary>
+    /// What is wrong right now: Home's own status, its last message, then the launcher log's failures that nothing later
+    /// ended. What keeps nobody from playing is only mentioned after "all fine".
+    /// </summary>
+    private HelpAnswer Trouble(string question, bool past = false)
     {
         if (_state.NeedsFix && !_state.Status.StartsWith("Ready", StringComparison.Ordinal))
         {
-            return new HelpAnswer(Fill("Home says: {status}."), Buttons(["fix", "logs", "discord"], question), Check: true);
+            return Shown(_state.Status) is { } blocking ? Known(blocking)
+                : new HelpAnswer(Fill("Home says: {status}."), Buttons(["fix", "logs", "discord"], question), Check: true);
         }
 
-        var lines = _state.NewestLogLines;
-        // The line that came last counts most.
-        var found = _data.Troubles.Select(trouble => (trouble, At: LastMatch(lines, trouble.Find))).Where(hit => hit.At >= 0).OrderByDescending(hit => hit.At).FirstOrDefault().trouble;
         if (_state.Error.Length > 0)
         {
-            var known = _data.Troubles.FirstOrDefault(trouble => Regex.IsMatch(_state.Error, trouble.Find, RegexOptions.IgnoreCase));
-            return known is not null ? new HelpAnswer(known.Say, Buttons([.. known.Do ?? [], "discord"], question), Check: true)
+            return Shown(_state.Error) is { } said ? Known(said)
                 : new HelpAnswer(Fill($"The launcher says: {_state.Error}"), Buttons(["logs", "discord"], question), Check: true);
         }
 
-        return found is not null ? new HelpAnswer(found.Say, Buttons([.. found.Do ?? [], "discord"], question), Check: true)
-            : new HelpAnswer(Fill(Pick("fine", _data.Fine)), Buttons(["go:Logs", "logs", "discord"], question));
+        var logged = Logged(_state.LauncherLog);
+        var updates = Shown(_state.UpdateProblem);
+        if ((Shown(_state.Status) ?? logged.FirstOrDefault(hit => !hit.Over && !hit.Trouble.Minor).Trouble ?? (updates is { Minor: false } ? updates : null)) is { } now)
+        {
+            return Known(now);
+        }
+
+        if (_state.HostingRefusal.Length > 0)
+        {
+            return new HelpAnswer(Fill($"The servers can't run there: {_state.HostingRefusal}."), Buttons(["go:Servers", "discord"], question), Check: true);
+        }
+
+        if (_state.ServerFailed)
+        {
+            return new HelpAnswer(_data.ServerDown, Buttons(["go:Servers", "logs", "discord"], question), Check: true);
+        }
+
+        if (past && logged.FirstOrDefault(hit => hit is { Over: true, Trouble.Was: not null }).Trouble is { } earlier)
+        {
+            return new HelpAnswer(earlier.Was!, Buttons(["report", "discord"], question));
+        }
+
+        var minor = updates ?? logged.FirstOrDefault(hit => !hit.Over).Trouble;
+        return new HelpAnswer(Fill(Pick("fine", _data.Fine)) + (minor is null ? "" : $" {_data.SmallTrouble}{minor.Say}"), Buttons([.. minor?.Do ?? [], "go:Logs", "logs", "discord"], question));
+
+        HelpAnswer Known(HelpTrouble trouble) => new(trouble.Say, Buttons([.. trouble.Do ?? [], "discord"], question), Check: true);
     }
 
-    private static int LastMatch(IReadOnlyList<string> lines, string find)
+    private HelpTrouble? Shown(string message) =>
+        message.Length == 0 ? null : _data.Troubles.FirstOrDefault(trouble => trouble.Shown is { } shown && Regex.IsMatch(message, shown, RegexOptions.IgnoreCase));
+
+    /// <summary>The troubles whose own line is in the launcher's log, the newest first, and whether a later line ended them.</summary>
+    private List<(HelpTrouble Trouble, bool Over)> Logged(IReadOnlyList<string> log)
     {
-        for (var at = lines.Count - 1; at >= 0; --at)
+        var lines = log.Select(line => Time().Replace(line, "")).ToList();
+        var found = new List<(HelpTrouble Trouble, bool Over, int At)>();
+        foreach (var trouble in _data.Troubles.Where(trouble => trouble.Find is not null))
         {
-            if (Regex.IsMatch(lines[at], find, RegexOptions.IgnoreCase))
+            for (var at = 0; at < lines.Count; ++at)
             {
-                return at;
+                if (Regex.Match(lines[at], trouble.Find!) is { Success: true } match)
+                {
+                    var gone = trouble.Gone?.Replace("{n}", Regex.Escape(match.Groups[1].Value));
+                    found.Add((trouble, gone is not null && lines.Skip(at + 1).Any(line => Regex.IsMatch(line, gone)), at));
+                }
             }
         }
 
-        return -1;
+        return [.. found.OrderByDescending(hit => hit.At).Select(hit => (hit.Trouble, hit.Over))];
     }
 
     private Task<HelpAnswer> EventsAsync(string question, CancellationToken cancel)
@@ -264,7 +302,7 @@ public sealed partial class CoreyHelp : IHelp
                 "settings" => new HelpAction("Open Settings", Now(() => _doors.OpenSettings(int.Parse(rest)))),
                 "panel" when _state is { OwnBackend: true, CanOpenAdminPanel: true } =>
                     new HelpAction(rest == "#/dashboard" ? "Open admin panel" : $"Admin panel: {char.ToUpperInvariant(rest[2])}{rest[3..]}", Now(() => _doors.OpenPanel(rest))),
-                "ask" => Ask(rest),
+                "ask" => rest.Split('=') is [var id, var label] ? Ask(id, label) : Ask(rest),
                 "fix" when _state is { NeedsFix: true, FixLabel.Length: > 0 } => new HelpAction(_state.FixLabel, _state.FixAsync),
                 _ when _data.Doing.TryGetValue(kind, out var label) && _doors.Can(kind) => new HelpAction(label, () => _doors.DoAsync(kind)),
                 _ => null,
@@ -279,7 +317,7 @@ public sealed partial class CoreyHelp : IHelp
 
         HelpAction Go(LauncherPage page) => new(page == LauncherPage.Profile ? "Open Move profile" : $"Open {page}", Now(() => _doors.Open(page)));
 
-        HelpAction? Ask(string id) => _entries.GetValueOrDefault(id) is { } entry ? new HelpAction(entry.Ask, () => Task.CompletedTask, () => AnswerAsync(id, entry.Ask, CancellationToken.None))
+        HelpAction? Ask(string id, string? label = null) => _entries.GetValueOrDefault(id) is { } entry ? new HelpAction(label ?? entry.Ask, () => Task.CompletedTask, () => AnswerAsync(id, entry.Ask, CancellationToken.None))
             : _data.Events.FirstOrDefault(live => EventId(live) == id) is { } live ? new HelpAction(live.Name, () => Task.CompletedTask, () => AnswerAsync(id, live.Name, CancellationToken.None))
             : null;
 
@@ -358,6 +396,9 @@ public sealed partial class CoreyHelp : IHelp
 
     /// <summary>A status or an error can name a friend's address or a folder of this PC; he doesn't repeat them.</summary>
     internal static string Private(string text) => Folder().Replace(Address().Replace(text, "that address"), "that folder");
+
+    [GeneratedRegex(@"^\[[\d:.]+\] ")]
+    private static partial Regex Time();
 
     [GeneratedRegex(@"(?:https?://)?(?:\d{1,3}(?:\.\d{1,3}){3}|\[[0-9a-f:]+\]|(?<=://)[\w.-]+)(?::\d+)?(?:/\S*)?", RegexOptions.IgnoreCase)]
     private static partial Regex Address();

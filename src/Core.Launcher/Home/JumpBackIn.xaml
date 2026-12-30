@@ -1,0 +1,66 @@
+<UserControl x:Class="Core.Launcher.JumpBackIn"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Core.Launcher">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+
+        <!-- A build as a card, the picture behind it showing through. The chosen one has the theme's colour round it. -->
+        <Style x:Key="Card" TargetType="{x:Type Button}">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Grid>
+                            <Border Background="{DynamicResource PanelBrush}" CornerRadius="8" />
+                            <Border x:Name="Lit" Background="{DynamicResource VeilHoverBrush}" CornerRadius="8" Visibility="Hidden" />
+                            <local:StillCorey Look="{Binding Look}" Width="152" Height="74" ClipToBounds="True" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,10" />
+                            <StackPanel Margin="14,11,12,0">
+                                <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Info}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <Border x:Name="Edge" BorderBrush="{DynamicResource BoltBrush}" BorderThickness="2" CornerRadius="8" Visibility="Hidden" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Lit" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding Chosen}" Value="True">
+                                <Setter TargetName="Edge" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </DataTrigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Edge" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource BoltBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock Text="{Binding Greeting}" Style="{StaticResource PageTitle}" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="{Binding Line}" Style="{StaticResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+        <StackPanel Margin="0,20,0,0" Visibility="{Binding HasCards, Converter={StaticResource Visible}}">
+            <TextBlock Text="{Binding Heading}" Style="{StaticResource Heading}" />
+            <ItemsControl ItemsSource="{Binding Cards}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource Card}" Width="{x:Static local:JumpBackIn.CardWidth}" Height="128" Margin="0,0,12,0" local:Spot.Name="home.card"
+                                Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=local:JumpBackIn}}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Says}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
