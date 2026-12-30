@@ -13,7 +13,10 @@ public readonly record struct PetSees(bool Here, bool Animate, Ledge? Edge, doub
 public sealed class CoreyPet : IActor
 {
     /// <summary>How far from him: near enough to be his, far enough not to stand in him.</summary>
-    public const double Near = 58, Far = 104, Beside = 70;
+    public const double Near = 70, Far = 114, Beside = 80;
+
+    /// <summary>The least there must be on a short edge.</summary>
+    public const double Tight = 46;
 
     private const double Step = 38;
 
@@ -33,18 +36,21 @@ public sealed class CoreyPet : IActor
 
     /// <summary>
     /// Where it should stand on an edge from <paramref name="left"/> to <paramref name="right"/>: where it is while that is
-    /// fine, else beside him, on its own side when there is room. Null: the edge is too short for two.
+    /// fine, else beside him, on its own side when there is room. A short edge brings it closer, half behind him. Null: not
+    /// even that fits.
     /// </summary>
     public static double? Place(double left, double right, double corey, double? pet)
     {
-        if (pet is { } now && now >= left && now <= right && Math.Abs(now - corey) is >= Near and <= Far)
+        var free = new[] { corey - Beside, corey + Beside }.Select(side => Math.Clamp(side, left, right)).OrderBy(side => Math.Abs(side - (pet ?? corey - 1))).ToArray();
+        var good = free.Where(side => Math.Abs(side - corey) >= Near).ToArray();
+        var best = good.Length > 0 ? good[0] : free.MaxBy(side => Math.Abs(side - corey));
+        var room = Math.Min(Near, Math.Abs(best - corey));
+        if (room < Tight)
         {
-            return now;
+            return null;
         }
 
-        double[] sides = [corey - Beside, corey + Beside];
-        var free = sides.Select(side => Math.Clamp(side, left, right)).Where(side => Math.Abs(side - corey) >= Near).ToArray();
-        return free.Length == 0 ? null : free.MinBy(side => Math.Abs(side - (pet ?? corey - 1)));
+        return pet is { } now && now >= left && now <= right && Math.Abs(now - corey) is var away && away >= room - 1 && away <= Far ? now : best;
     }
 
     public void Hide()

@@ -30,7 +30,7 @@ public partial class WardrobePanel : UserControl
         Show();
     }
 
-    private void Show()
+    internal void Show()
     {
         var look = _parts.Look.Current;
         Season.IsChecked = look.MatchSeason;

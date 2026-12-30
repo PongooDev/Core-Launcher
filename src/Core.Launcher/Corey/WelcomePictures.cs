@@ -101,8 +101,8 @@ public static class WelcomePictures
             sheet.Children.Add(name);
         }
 
-        Snapshots.Settle(sheet, 1160, 820);
-        Snapshots.Save(sheet, Path.Combine(folder, "looks.png"), 1160, 820);
+        Snapshots.Settle(sheet, 1160, 1020);
+        Snapshots.Save(sheet, Path.Combine(folder, "looks.png"), 1160, 1020);
 
         model.CurrentPage = LauncherPage.Settings;
         foreach (var (suffix, width, height) in Snapshots.Sizes)
@@ -116,12 +116,14 @@ public static class WelcomePictures
             var panel = Snapshots.Descendants<WardrobePanel>(content).First();
             foreach (var (picture, change) in new (string, Action)[]
             {
-                ("season", () => parts.Wardrobe.MatchSeason(true)),
+                ("season", () => parts.Look.Change(look => (look.MatchSeason, look.Unlocked) = (true, ["streak3", "winterfest"]))),
                 ("picked", () => parts.Look.Change(look => (look.MatchSeason, look.Unlocked, look.Outfit) =
                     (false, [.. looks.Keys.Where(id => looks[id].Group is "streak" or "holiday"), Wardrobe.Llama], ["streak14", "streak30"]))),
             })
             {
                 change();
+                // It listens only once it is loaded, which needs a window.
+                panel.Show();
                 Snapshots.Settle(content, width, height);
                 panel.BringIntoView(new Rect(0, 0, 100, 900));
                 Snapshots.Settle(content, width, height);
@@ -149,6 +151,7 @@ public static class WelcomePictures
 
         corey.Bubble.Hide();
         corey.SayForPicture("streak7");
+        corey.Clock.Skip(2500);
         Snapshots.Settle(content, 1180, 820);
         Snapshots.Save(content, Path.Combine(folder, "gift.png"), 1180, 820);
     }

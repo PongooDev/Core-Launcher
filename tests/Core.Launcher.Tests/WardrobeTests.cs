@@ -141,6 +141,9 @@ public sealed class WardrobeTests
         }
 
         Assert.Null(CoreyPet.Place(100, 140, 120, null));
+        // The bar on Home is short: it comes closer, and stays there.
+        Assert.Equal(100, CoreyPet.Place(100, 230, 165, null));
+        Assert.Equal(230, CoreyPet.Place(100, 230, 165, 230));
         // Near enough: it doesn't move with his every step.
         Assert.Equal(220, CoreyPet.Place(0, 400, 140, 220));
         Assert.Equal(CoreyPet.Beside + 20, CoreyPet.Place(0, 400, 20, 390));
