@@ -20,10 +20,10 @@ public sealed class PagePictures
         {
             Snapshots.Write(window, model, target, hostingPreview: true);
             Snapshots.WriteThemes(window, model, target);
+            CheckDialogWindow();
         }
 
         Snapshots.WriteCorey(window, model, target);
-        CheckDialogWindow();
     });
 
     /// <summary>Sets up the sample launcher and lets <paramref name="draw"/> make its pictures of it.</summary>
