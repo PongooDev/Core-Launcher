@@ -51,8 +51,8 @@ public partial class WardrobePanel : UserControl
             tile.IsEnabled = item.Owned;
             tile.IsChecked = item.Worn;
             tile.Tag = item.Owned || item.Days == 0 ? item.Name : $"{item.Days} days";
-            tile.ToolTip = item.Owned ? null : item.How;
-            AutomationProperties.SetName(tile, item.Owned ? item.Name : $"{item.Name}: {item.How}");
+            tile.ToolTip = item.Owned ? item.When : item.How;
+            AutomationProperties.SetName(tile, item.Owned ? item.When is null ? item.Name : $"{item.Name}, {item.When}" : $"{item.Name}: {item.How}");
         }
     }
 

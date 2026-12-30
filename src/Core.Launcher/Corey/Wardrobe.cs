@@ -5,7 +5,8 @@ namespace Core.Launcher;
 
 /// <param name="Id">A look of corey.json, or <see cref="Wardrobe.Llama"/>.</param>
 /// <param name="How">How to get it, while it isn't his.</param>
-public sealed record WardrobeItem(string Id, string Name, bool Owned, bool Worn, int Days, string How);
+/// <param name="When">A holiday's days, "Christmas: 15 to 26 December"; null for the rest.</param>
+public sealed record WardrobeItem(string Id, string Name, bool Owned, bool Worn, int Days, string How, string? When = null);
 
 /// <summary>
 /// What Corey wears: the selected build's season look, or outfits the player picked from those he was given. Which looks
@@ -70,13 +71,39 @@ public sealed class Wardrobe
         return string.CompareOrdinal(look.From, look.To) <= 0 ? after && before : after || before;
     }
 
+    /// <summary>A holiday look's days, "15 to 26 December"; Easter's are the next ones. Null for a look without any.</summary>
+    internal static string? Dates(SpriteLook look, DateOnly today)
+    {
+        DateOnly from, to;
+        if (look.Easter is { } around)
+        {
+            var day = Easter(today.Year);
+            day = today > day.AddDays(around) ? Easter(today.Year + 1) : day;
+            (from, to) = (day.AddDays(-around), day.AddDays(around));
+        }
+        else if (look.From is null || look.To is null)
+        {
+            return null;
+        }
+        else
+        {
+            (from, to) = (Day(look.From), Day(look.To));
+        }
+
+        return $"{from.ToString(from.Month == to.Month ? "%d" : "d MMMM", CultureInfo.InvariantCulture)} to {to.ToString("d MMMM", CultureInfo.InvariantCulture)}";
+
+        static DateOnly Day(string text) => DateOnly.ParseExact(text, "MM-dd", CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Everything the wardrobe shows, in corey.json's order, the llama last.</summary>
     public IReadOnlyList<WardrobeItem> Items()
     {
         var look = _look.Current;
+        var today = DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
         var items = Looks.Where(entry => entry.Value.Group is "streak" or "holiday" && (entry.Key != Secret || look.Unlocked.Contains(Secret)))
             .Select(entry => new WardrobeItem(entry.Key, entry.Value.Name, look.Unlocked.Contains(entry.Key), !look.MatchSeason && look.Outfit.Contains(entry.Key),
-                entry.Value.Days ?? 0, entry.Value.Days is { } days ? $"Play {days} days in a row" : $"Open the launcher around {Occasion(entry.Key)}"))
+                entry.Value.Days ?? 0, entry.Value.Days is { } days ? $"Play {days} days in a row" : Dates(entry.Value, today) is { } dates ? $"{Occasion(entry.Key)}: open the launcher from {dates}" : "",
+                Dates(entry.Value, today) is { } when ? $"{Occasion(entry.Key)}: {when}" : null))
             .ToList();
         var pet = Streak.Gifts.First(gift => gift.Gift == Llama).Days;
         items.Add(new WardrobeItem(Llama, "Llama", look.Unlocked.Contains(Llama), look.Unlocked.Contains(Llama) && look.Pet, pet, $"Play {pet} days in a row"));
@@ -161,7 +188,7 @@ public sealed class Wardrobe
         "newyear" => "New Year",
         "valentine" => "Valentine's Day",
         "easter" => "Easter",
-        "summer" => "July",
+        "summer" => "Summer",
         "halloween" => "Halloween",
         "winterfest" => "Christmas",
         _ => Looks[id].Name,

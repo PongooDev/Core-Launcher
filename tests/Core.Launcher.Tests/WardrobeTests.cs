@@ -81,7 +81,8 @@ public sealed class WardrobeTests
     [InlineData("newyear", "2026-12-31", true)]
     [InlineData("newyear", "2027-01-02", true)]
     [InlineData("newyear", "2027-01-03", false)]
-    [InlineData("winterfest", "2026-12-30", true)]
+    [InlineData("winterfest", "2026-12-26", true)]
+    [InlineData("winterfest", "2026-12-27", false)]
     [InlineData("winterfest", "2026-12-14", false)]
     [InlineData("easter", "2027-03-28", true)]
     [InlineData("easter", "2027-03-25", true)]
@@ -89,6 +90,16 @@ public sealed class WardrobeTests
     [InlineData("halloween", "2027-10-31", true)]
     [InlineData("birthday", "2027-10-31", false)]
     public void HolidaysAreOnTheirDays(string id, string day, bool on) => Assert.Equal(on, Wardrobe.IsOn(CoreySheet.Shared.Looks[id], DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture)));
+
+    [Theory]
+    [InlineData("winterfest", "2026-12-30", "15 to 26 December")]
+    [InlineData("newyear", "2026-12-30", "31 December to 2 January")]
+    [InlineData("summer", "2026-12-30", "1 July to 15 August")]
+    [InlineData("easter", "2026-12-30", "25 to 31 March")]
+    [InlineData("easter", "2027-03-31", "25 to 31 March")]
+    [InlineData("easter", "2027-04-01", "13 to 19 April")]
+    [InlineData("birthday", "2026-12-30", null)]
+    public void AHolidaysDatesAreSaid(string id, string today, string? dates) => Assert.Equal(dates, Wardrobe.Dates(CoreySheet.Shared.Looks[id], DateOnly.Parse(today, System.Globalization.CultureInfo.InvariantCulture)));
 
     [Fact]
     public void AHolidaysOutfitIsGivenOnceAndKept()

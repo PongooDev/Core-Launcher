@@ -559,7 +559,7 @@ LOOKS = {
     'easter': ('Easter', 'holiday', {'easter': 3}, ['bunny', 'eggs'], 'idle'),
     'summer': ('Summer', 'holiday', {'from': '07-01', 'to': '08-15'}, ['strawhat', 'shades_pink', 'parasol'], 'idle'),
     'halloween': ('Halloween', 'holiday', {'from': '10-24', 'to': '11-01'}, ['pumpkin', 'bats'], 'idle'),
-    'winterfest': ('Winterfest', 'holiday', {'from': '12-15', 'to': '12-30'}, ['santa', 'scarf', 'gift'], 'idle'),
+    'winterfest': ('Winterfest', 'holiday', {'from': '12-15', 'to': '12-26'}, ['santa', 'scarf', 'gift'], 'idle'),
     'birthday': ('Party', 'holiday', {}, ['partyhat', 'cake'], 'cheer'),
     's1': ('Pickaxe', 'season', {'season': 1}, ['pickaxe'], 'idle_s1'),
     's2': ('Knight', 'season', {'season': 2}, ['knight'], 'idle_s2'),

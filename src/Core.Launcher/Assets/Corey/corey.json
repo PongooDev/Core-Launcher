@@ -179,7 +179,7 @@
   "easter": {"name":"Easter","group":"holiday","easter":3,"pieces":["bunny","eggs"],"idle":"idle"},
   "summer": {"name":"Summer","group":"holiday","from":"07-01","to":"08-15","pieces":["strawhat","shades_pink","parasol"],"idle":"idle"},
   "halloween": {"name":"Halloween","group":"holiday","from":"10-24","to":"11-01","pieces":["pumpkin","bats"],"idle":"idle"},
-  "winterfest": {"name":"Winterfest","group":"holiday","from":"12-15","to":"12-30","pieces":["santa","scarf","gift"],"idle":"idle"},
+  "winterfest": {"name":"Winterfest","group":"holiday","from":"12-15","to":"12-26","pieces":["santa","scarf","gift"],"idle":"idle"},
   "birthday": {"name":"Party","group":"holiday","pieces":["partyhat","cake"],"idle":"cheer"},
   "s1": {"name":"Pickaxe","group":"season","season":1,"pieces":["pickaxe"],"idle":"idle_s1"},
   "s2": {"name":"Knight","group":"season","season":2,"pieces":["knight"],"idle":"idle_s2"},
