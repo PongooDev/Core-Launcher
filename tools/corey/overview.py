@@ -70,7 +70,7 @@ if __name__ == '__main__':
     animations(os.path.join(out, 'dances.png'), [n for n in A if n.startswith('dance')], 3, BG['mid'], (255, 255, 255))
     animations(os.path.join(out, 'season-idles.png'), [n for n in A if n.startswith('idle_s')], 2, dark, (230, 220, 245))
     animations(os.path.join(out, 'pet-intro-confetti.png'), list(E), 2, dark, (230, 220, 245))
-    c = Canvas(11 * 100, 5 * 90, dark)
+    c = Canvas(11 * 100, (len(ICONS) + 10) // 11 * 90, dark)
     for i, n in enumerate(ICONS):
         x, y = i % 11 * 100, i // 11 * 90
         for (a, b) in cells(n):

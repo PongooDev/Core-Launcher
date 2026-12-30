@@ -39,15 +39,15 @@ def sweat(i):
 
 
 def zzz(i):
-    z = 'www\n..w\n.w.\nw..\nwww'
-    small = 'www\n.w.\nwww'
+    z = 'wwwww\n...w.\n..w..\n.w...\nwwwww'
+    small = 'wwww\n..w.\n.w..\nwwww'
     px = {}
     if i % 6 >= 1:
-        px.update(outlined(text(small, C, 42, 32 - (i > 2) * 1)))
+        px.update(outlined(text(small, C, 41, 31 - (i > 2))))
     if i % 6 >= 2:
-        px.update(outlined(text(z, C, 47, 24 - (i > 3) * 1)))
+        px.update(outlined(text(z, C, 47, 23 - (i > 3))))
     if i % 6 >= 4:
-        px.update(outlined(text('wwwww\n...w.\n..w..\n.w...\nwwwww', C, 53, 14)))
+        px.update(outlined(text('wwwwww\n....w.\n...w..\n..w...\n.w....\nwwwwww', C, 54, 14)))
     return px
 
 

@@ -77,8 +77,8 @@ def bolt(seed, w=48, h=96):
                 lines.append((x, y, width))
                 x += s
                 y += 1
-            if width > 1 and r.random() < .34 and y < end * .7:
-                run(x, y, min(end, y + r.randint(12, 26)), r.choice((-1.0, 1.0)), 1)
+            if width > 1 and r.random() < .3 and 10 < y < end * .7:
+                run(x, y, min(end, y + r.randint(12, 26)), (-1.0, 1.0)[len(lines) % 2], 1)
     run(w / 2 + r.randint(-6, 6), 0, h - 2, 0, 2)
     core, prev = {}, None
     for x, y, wd in lines:
@@ -101,7 +101,7 @@ def build(folder):
     clouds(44, NEAR, 256, 56, .15, 32).save(os.path.join(folder, 'intro-clouds-near.png'))
     hills().save(os.path.join(folder, 'intro-hills.png'))
     b = Canvas(48 * 4, 96)
-    for i, s in enumerate((5, 12, 23)):
+    for i, s in enumerate((2, 5, 8)):
         b.draw(bolt(s), i * 48)
     thin = {p: (124, 82, 166) if c != (255, 236, 255) else (232, 69, 255) for p, c in bolt(5).items() if c != (176, 13, 204)}
     b.draw(thin, 144)

@@ -5,6 +5,15 @@ from pieces import *
 BG = {'dark': (26, 10, 46, 255), 'light': (232, 236, 244, 255), 'mid': (124, 82, 166, 255)}
 
 
+def at_time(frames, t):
+    total = sum(ms for ms, _ in frames)
+    t = t % total if total else 0
+    for ms, px in frames:
+        if t < ms or not total:
+            return px
+        t -= ms
+
+
 def compose(look, pieceframe=0, fr=None, a=None):
     names = LOOKS[look][3]
     if a:
@@ -17,8 +26,7 @@ def compose(look, pieceframe=0, fr=None, a=None):
             if z0 <= z < z1:
                 a = P[n]['anchor']
                 r, q = REST[a], an.get(a, REST[a])
-                fs = P[n]['frames']
-                out.update(shift(fs[pieceframe % len(fs)][1], q[0] - r[0], q[1] - r[1]))
+                out.update(shift(at_time(P[n]['frames'], pieceframe * 200), q[0] - r[0], q[1] - r[1]))
     add(0, 50); out.update(body); add(50, 99)
     out.update((fr or {}).get('over') or {})
     return out
