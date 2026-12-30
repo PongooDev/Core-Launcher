@@ -334,10 +334,16 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool ClientRunning { get; set; }
 
     /// <summary>Home's big button starts the game: hidden while there is something to fix first.</summary>
-    public bool PlayVisible => !ClientRunning && !HasStatusAction;
+    public bool PlayVisible => !ClientRunning && (!HasStatusAction || CanPlayAnyway);
 
     /// <summary>Home's big button runs the status's fix instead (choose the build folder, install Core-Backend).</summary>
-    public bool FixVisible => !ClientRunning && HasStatusAction;
+    public bool FixVisible => !ClientRunning && HasStatusAction && !CanPlayAnyway;
+
+    /// <summary>The status offers something, but the game can start without it (buying V-Bucks, say): Play stays, with a small button by the status.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayVisible))]
+    [NotifyPropertyChangedFor(nameof(FixVisible))]
+    public partial bool CanPlayAnyway { get; set; }
 
     [ObservableProperty]
     public partial bool AnyClientRunning { get; set; }
@@ -1048,6 +1054,7 @@ public sealed partial class MainViewModel : ObservableObject
         Status = text;
         StatusBrush = Brush(brush);
         StatusActionText = actionText;
+        CanPlayAnyway = action is not null && brush == "GoodBrush";
         HasStatusAction = action is not null;
         _statusAction = action;
     }

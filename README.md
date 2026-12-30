@@ -5,8 +5,10 @@
 This repository does NOT include Fortnite game files. Core-Backend, a Node.js runtime for it, and the Core DLLs are downloaded by the launcher.
 
 > Core-Launcher is an independent community project. It is not affiliated with, endorsed by, or supported by Epic Games.
+>
+> Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. All rights reserved by Epic. This material is not official and is not endorsed by Epic. The Fortnite music and pictures in `src/Core.Launcher/Assets/Fortnite` are Epic's and are not covered by this repository's license.
 
-[Download](https://github.com/PongooDev/Core-Launcher/releases/latest) · [Join the Core Discord](https://discord.gg/auzEaKs7AS) · [Core V2](https://github.com/PongooDev/CoreV2) · [Core-Backend](https://github.com/PongooDev/Core-Backend) · [Report an issue](https://github.com/PongooDev/Core-Launcher/issues)
+[Download](https://github.com/PongooDev/Core-Launcher/releases/latest) · [Join the Core Discord](https://discord.gg/coreuni) · [Core V2](https://github.com/PongooDev/CoreV2) · [Core-Backend](https://github.com/PongooDev/Core-Backend) · [Report an issue](https://github.com/PongooDev/Core-Launcher/issues)
 
 ## Version support
 
