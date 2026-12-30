@@ -8,7 +8,7 @@ howto | skins | 14.40 | all cosmetics in the locker
 howto | skins | 14.40 | i want every emote
 howto | vbucks | 14.40 | where to change how much vbucks i have
 howto | shop | 14.40 | custom item shop how
-howto | shop | 14.40 | make the shop rotate like the original
+howto | shop/order | 14.40 | make the shop rotate like the original
 howto | rewardcode | 14.40 | create a code for vbucks
 howto | tournament | 14.40 | add tournaments on chapter 2
 howto | region | 14.40 | enable more regions than europe
@@ -27,7 +27,7 @@ howto | islandcode | 14.40 | featured island codes
 howto | creatorcode | 14.40 | remove support a creator code
 howto | backup | 14.40 | backup of the backend
 howto | morexp | 14.40 | change personal xp boost
-howto | battlepass | 14.40 | give me battle pass level 100
+howto | battlepass/order | 14.40 | give me battle pass level 100
 howto | cheats | 14.40 | how to type commands
 howto | cheat.god | 14.40 | invincible command
 howto | cheat.setscale | 14.40 | make me huge
@@ -42,13 +42,13 @@ howto | controller | 14.40 | does controller work
 howto | controller | 14.40 | aim assist on gamepad
 howto | consolekey | 14.40 | console doesnt open
 howto | editrelease | 14.40 | edit on release missing in this season
-howto | serverplaylists | 14.40 | let one server host only creative
+howto | creative/partyroyaleserver | 14.40 | let one server host only creative
 howto | moreservers | 14.40 | host more than one match
 howto | xpcoins | 14.60 | xp coins location
 howto | getbuild | 14.40 | download link for 12.41
 howto | build | 14.40 | add my own fortnite folder
 howto | paks | 14.40 | put a mod pak in
-howto | spectate | 14.40 | can i watch my friend play
+howto | friend | 14.40 | can i watch my friend play
 howto | replays | 14.40 | watch replay
 indepth | servers | 14.40 | server keeps booting and booting
 indepth | servers | 14.40 | server is not ready after 5 minutes
@@ -61,7 +61,7 @@ indepth | registering/servers | 14.40 | almost ready but never ready
 indepth | queue | 14.40 | i cant join a match even though the server is running
 indepth | queue | 14.40 | matchmaking error
 indepth | queue | 14.40 | it stays on finding match
-indepth | cantconnect | 14.40 | my friends get kicked when the match starts
+indepth | cantconnect/friendlobby | 14.40 | my friends get kicked when the match starts
 indepth | cantconnect | 14.40 | friend cant join my backend what to check
 indepth | cantconnect | 14.40 | nobody can connect to my pc
 indepth | samenetwork | 14.40 | play on lan with my brother
@@ -111,7 +111,7 @@ indepth | cantlogin | 14.40 | unable to log in with my credentials
 indepth | moveprofile | 14.40 | how does move profile work
 indepth | panelopen | 14.40 | admin panel is greyed out
 indepth | panelopen | 14.40 | whats the address of the admin panel
-indepth | seasons | 14.40 | which build is season 9
+indepth | seasons/season9 | 14.40 | which build is season 9
 indepth | seasons | 14.40 | list of all seasons and builds
 indepth | defaultskin | 14.40 | skin turned into default in the match
 indepth | diskspace | 14.40 | drive is full
@@ -141,7 +141,7 @@ chat | topics | 14.40 | how can you help me
 chat | joke | 14.40 | make me laugh
 chat | joke | 14.40 | tell me a fortnite joke
 chat | howareyou | 14.40 | how r u doing
-chat | hi | 14.40 | sup
+chat | hi/howareyou | 14.40 | sup
 chat | thanks | 14.40 | ty bro
 chat | bye | 14.40 | im going to bed bye
 chat | night | 14.40 | gn
@@ -153,7 +153,7 @@ chat | safe | 14.40 | is it a scam
 chat | affiliated | 14.40 | are you from epic
 chat | affiliated | 14.40 | is core official
 chat | epic | 14.40 | will i get banned
-chat | seasons | 14.40 | when did season 5 come out
+chat | seasons/season5 | 14.40 | when did season 5 come out
 chat | seasons | 14.40 | how many seasons are in chapter 1
 chat | ch1end | 14.40 | what was the black hole
 chat | maxplayers | 14.40 | how many people can join my server
@@ -173,7 +173,7 @@ order | order:shop | 14.40 | new shop please shuffle
 order | order:XP | 14.40 | set xp to 3x
 order | order:notice | 14.40 | tell everyone: server restarts soon
 order | order:health | 14.40 | set bot health to 50
-order | order:gift | 14.40 | allow gifting
+order | order | 14.40 | allow gifting
 order | order:hour | 14.40 | make the shop reset at 7 pm
 order | safeorder | 14.40 | remove bobs vbucks
 order | safeorder | 14.40 | delete all accounts

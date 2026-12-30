@@ -43,7 +43,7 @@ epic | 12.41 | can epic ban me for this
 panel | 12.41 | where do i change server settings
 panel/password | 12.41 | how do i log in to the admin panel
 bots | 12.41 | add some bots to my game
-bots | 12.41 | game feels empty without bots
+bots/nobots | 12.41 | game feels empty without bots
 bots | 13.40 | disable the bots
 ch1bots/bots | 7.40 | can i have bots on season 7
 botskill | 12.41 | the bots are way too good
@@ -207,7 +207,7 @@ slow | 12.41 | stuttering a lot in game
 uninstall | 12.41 | i want to remove everything from core
 epic | 12.41 | will i lose my real fortnite account
 panel | 12.41 | open admin panel
-bots | 12.41 | why are there no enemies
+bots/nobots | 12.41 | why are there no enemies
 bots | 13.40 | too many bots in my game i want less
 botskill | 12.41 | make the ai stronger
 botlobby | 12.41 | can i play against 99 ai

@@ -6,8 +6,8 @@ using State = Core.Launcher.Tests.CoreyHelpTests.State;
 namespace Core.Launcher.Tests;
 
 /// <summary>
-/// Corey by kind of question: CoreyBench.txt is worked with, CoreyHeldBack.txt is frozen and only its totals are shown.
-/// Sending somebody to the Discord counts as a miss of its own. CORE_COREY_BENCH names a file for the numbers.
+/// Corey by kind of question: CoreyBench.txt is worked with, CoreyHeldBack.txt is frozen, and only its totals are ever shown.
+/// Sending somebody to the Discord counts as a miss of its own. CORE_COREY_BENCH names a file for the numbers, CORE_COREY_HELD=1 adds the frozen part.
 /// </summary>
 public sealed class CoreyBenchTests
 {
@@ -21,15 +21,26 @@ public sealed class CoreyBenchTests
     [Fact]
     public async Task EveryKindOfQuestion()
     {
-        var report = new List<string>();
+        // What he takes: his file, and all of it read and sorted.
+        var before = GC.GetTotalMemory(forceFullCollection: true);
+        var data = HelpData.Load();
+        var matcher = CoreyHelp.Matcher(data);
+        var report = new List<string> { FormattableString.Invariant($"answers.json {typeof(HelpData).Assembly.GetManifestResourceStream("Core.Launcher.Help.answers.json")!.Length / 1024.0:0} KB, {data.Answers.Length} answers, {(GC.GetTotalMemory(forceFullCollection: true) - before) / 1048576.0:0.0} MB in memory") };
+        GC.KeepAlive(matcher);
         var bench = await MeasureAsync("CoreyBench.txt", report, misses: true);
-        var held = await MeasureAsync("CoreyHeldBack.txt", report, misses: false);
+        // Looked at once before a round of answers and once after it, not in between.
+        if (Environment.GetEnvironmentVariable("CORE_COREY_HELD") is { Length: > 0 })
+        {
+            await MeasureAsync("CoreyHeldBack.txt", report, misses: false);
+        }
+
         if (Environment.GetEnvironmentVariable("CORE_COREY_BENCH") is { Length: > 0 } file)
         {
             await File.WriteAllLinesAsync(file, report, TestContext.Current.CancellationToken);
         }
 
-        Assert.True(bench.Right >= 0 && held.Right >= 0, string.Join('\n', report));
+        // 95.4 and 1.0 on 2026-12-30, less a small margin.
+        Assert.True(bench.Right >= 92 && bench.Wrong <= 3, string.Join('\n', report));
     }
 
     private static async Task<(double Right, double Wrong)> MeasureAsync(string file, List<string> report, bool misses)

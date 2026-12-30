@@ -46,7 +46,7 @@ public sealed class CoreyHelpTests
     [InlineData("discord link", "Right here")]
     [InlineData("will epic ban me", "never logs in to Epic")]
     [InlineData("cheat commands", "corecheats")]
-    [InlineData("server crashed", "antivirus")]
+    [InlineData("server crashed", "starts again by itself")]
     [InlineData("set the warmup to 45 seconds", "Warmup Island Duration")]
     [InlineData("my bots are stuck", "Epic's own bots")]
     [InlineData("why cant i play??", "Ready to play")]
@@ -63,13 +63,12 @@ public sealed class CoreyHelpTests
     [InlineData("qwertzuiop")]
     [InlineData("can you do my homework")]
     [InlineData("recipe for pancakes")]
-    public async Task SendsWhatHeDoesNotKnowToTheDiscord(string question)
+    public async Task SaysWhatHeCanDoWhenHeDoesNotKnow(string question)
     {
-        var doors = new Doors();
-        var answer = await Corey(new State(), doors).AskAsync(question, CancellationToken.None);
+        var answer = await Corey(new State()).AskAsync(question, CancellationToken.None);
         Assert.False(answer.Known);
-        await answer.Actions.Single(action => action.Label == "Open the Discord").Run();
-        Assert.Equal("discord", doors.Last);
+        Assert.DoesNotContain(answer.Actions, action => action.Label == "Open the Discord");
+        Assert.Contains((await answer.Actions.Single(action => action.Label == "What can you help me with?").Reply!()).Actions, action => action.Label == "Play with a friend");
     }
 
     [Theory]
@@ -124,9 +123,10 @@ public sealed class CoreyHelpTests
         Assert.True(first.Check);
         var second = await corey.AskAsync("no", CancellationToken.None);
         Assert.NotEqual(first.Text, second.Text);
-        Assert.Contains("we need to see the logs", second.Text);
+        Assert.Contains("Restart the launcher", second.Text);
+        Assert.Contains("we need to see the logs", (await corey.AskAsync("still crashes", CancellationToken.None)).Text);
         var third = await corey.AskAsync("nope", CancellationToken.None);
-        Assert.Contains("Discord", third.Text);
+        Assert.Contains("Report a bug", third.Text);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class CoreyHelpTests
         Assert.Contains("A server crashed", answer.Text);
         Assert.DoesNotContain("Bob", answer.Text);
         Assert.DoesNotContain("203.0", answer.Text);
-        Assert.Contains(answer.Actions, action => action.Label == "Open the Discord");
+        Assert.Contains(answer.Actions, action => action.Label == "Report a bug");
     }
 
     [Fact]

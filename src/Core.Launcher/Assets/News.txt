@@ -1,6 +1,11 @@
 # What's new, shown once after an update. A version on its own line, then up to three short lines about what players notice.
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
+2.0.9
+Corey knows a lot more, and he goes through fixes with you step by step.
+Say "didn't work" and he tells you what to try next.
+Ask him what Core is, if it's safe, or which season a build is from.
+
 2.0.8
 A fourth music track.
 

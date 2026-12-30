@@ -3,13 +3,13 @@
 # wanted | build | question. wanted: an answer's id, a/b for either, a+b for both, ? for "he doesn't know".
 # "first >> then" asks one after the other and counts the last.
 bots/ch1bots | 9.41 | yo how do i get sum bots in my game
-ch1bots/bots | 7.30 | theres nobody in my match its empty can i add ai
+ch1bots/bots/nobots | 7.30 | theres nobody in my match its empty can i add ai
 botskill | 12.41 | these bots are aimbotting me can u tone it down
 botskill | 14.60 | bots to sweaty
 botlobby | 13.40 | i want 99 bots in my solo match
 botteam | 12.61 | fill my squad with bots so im not solo
 bots | 15.20 | does 15.20 have bots
-bots | 11.31 | no bots spawning on 11.31
+bots/nobots | 11.31 | no bots spawning on 11.31
 botbuild | 12.10 | bots barely build in fights
 botreboot | 14.40 | can bots be rebooted
 cheat.spawnbot/bots | 13.00 | command to spawn a bot next to me

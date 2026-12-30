@@ -45,7 +45,7 @@ public sealed record HelpData(
 /// <param name="Also">Other ways to ask it.</param>
 /// <param name="Whole">Patterns for a whole sentence with no word that says much, such as "what can you help me with".</param>
 /// <param name="When">The first one whose <c>If</c> holds answers instead of <paramref name="Say"/>.</param>
-/// <param name="More">Said when the first answer didn't help.</param>
+/// <param name="More">What to try next when the first answer didn't help, one after the other.</param>
 /// <param name="Do">Buttons, see <see cref="CoreyHelp"/>.</param>
 /// <param name="Host">It is about the admin panel, so on a friend's backend it is the host's to do.</param>
 /// <param name="Builds">"12.41-15.10", "10.40-": the builds that have it.</param>
@@ -58,7 +58,7 @@ public sealed record HelpEntry(
     string[]? Whole,
     [property: JsonConverter(typeof(OneOrMore))] string[]? Say,
     HelpWhen[]? When,
-    string? More,
+    [property: JsonConverter(typeof(OneOrMore))] string[]? More,
     string[]? Do,
     bool Host,
     string? Builds,

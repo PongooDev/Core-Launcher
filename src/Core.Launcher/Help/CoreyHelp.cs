@@ -47,6 +47,8 @@ public sealed partial class CoreyHelp : IHelp
     private readonly HashSet<string> _seen = [];
     private readonly HelpQuiz _quiz;
     private HelpEntry? _topic;
+    /// <summary>How many of the topic's next steps he has given already.</summary>
+    private int _steps;
     /// <summary>The build a question named, for its answer only.</summary>
     private Version? _asked;
     /// <summary>What a yes would do: the change he just asked about, and only until the next thing said.</summary>
@@ -107,7 +109,7 @@ public sealed partial class CoreyHelp : IHelp
             return await AnswerAsync(picked.Id, question, cancel);
         }
 
-        return await OrderAsync(question, cancel) ?? await AboutABuildAsync(question, cancel) ?? await SeveralAsync(question, cancel)
+        return await AboutTheTopicAsync(question, cancel) ?? await OrderAsync(question, cancel) ?? await AboutABuildAsync(question, cancel) ?? await SeveralAsync(question, cancel)
             ?? await AnswerAsync(Hits(FollowUp().Replace(question, "") is { Length: > 0 } rest ? rest : question), question, cancel);
     }
 
@@ -122,11 +124,11 @@ public sealed partial class CoreyHelp : IHelp
         var close = hits.Count > 0 && hits[0].Score >= HelpMatcher.Maybe ? Asks(hits.Where(hit => hit.Score > hits[0].Score * 0.75)) : [];
         if (close.Length > 0)
         {
-            return new HelpAnswer(Pick("unsure", _data.Unsure), Buttons([.. close, "discord"], question));
+            return new HelpAnswer(Pick("unsure", _data.Unsure), Buttons([.. close], question));
         }
 
         var near = Asks(_matcher.Value.Near(question));
-        return new HelpAnswer(Pick("unknown", _data.Unknown) + (near.Length > 0 ? " " + _data.Nearest : ""), Buttons([.. near, "report", "discord"], question), Known: false);
+        return new HelpAnswer(Pick("unknown", _data.Unknown) + (near.Length > 0 ? " " + _data.Nearest : ""), Buttons([.. near, "ask:topics", "report"], question), Known: false);
 
         string[] Asks(IEnumerable<(string Id, double Score)> ids)
         {
@@ -134,6 +136,40 @@ public sealed partial class CoreyHelp : IHelp
             AskedBack.AddRange(asks);
             return [.. asks.Select(id => "ask:" + id)];
         }
+    }
+
+    /// <summary>"Still nothing" and "where is that?" name nothing themselves: they are about what he just explained.</summary>
+    private async Task<HelpAnswer?> AboutTheTopicAsync(string question, CancellationToken cancel)
+    {
+        if (_topic is not { } topic || _matcher.Value.Whole(question) is { } whole && _entries[whole].Special != "no")
+        {
+            return null;
+        }
+
+        // After "does 9.40 work" the "where do I get it" is about the build itself.
+        if (Pointing().IsMatch(question) && !(topic.Id == "versions" && question.Contains("get", StringComparison.OrdinalIgnoreCase)))
+        {
+            var steps = _steps;
+            var again = await AnswerAsync(topic.Id, question, cancel);
+            _steps = steps;
+            return again with { Text = "Once more: " + again.Text };
+        }
+
+        if (!Failed().IsMatch(question))
+        {
+            return null;
+        }
+
+        // Something else he knows for sure is a new question, and so is a longer one that brings words of its own.
+        var hits = Hits(question);
+        var same = IsSure(hits) && (hits[0].Id == topic.Id || _entries.GetValueOrDefault(hits[0].Id) is { Special: "no" or "trouble" });
+        if (IsSure(hits) && !same || !same && !Still().IsMatch(question) && !_matcher.Value.IsBare(question) && question.Count(letter => letter == ' ') > 2)
+        {
+            return null;
+        }
+
+        Answered.Add("no");
+        return StillBroken(_entries["no"], question);
     }
 
     /// <summary>The weaker the best one is, the further behind the next one has to be.</summary>
@@ -168,7 +204,7 @@ public sealed partial class CoreyHelp : IHelp
             return null;
         }
 
-        return await AnswerAsync(builds.Count == 1 ? FollowUp().IsMatch(question) && _topic is { } topic ? topic.Id : "versions" : "samebuild", question, cancel);
+        return await AnswerAsync(builds.Count == 1 ? (FollowUp().IsMatch(question) || OnBuild().IsMatch(question)) && _topic is { } topic ? topic.Id : "versions" : "samebuild", question, cancel);
     }
 
     /// <summary>"How do I add bots and how do I make them harder": each on its own, when both are sure.</summary>
@@ -204,6 +240,12 @@ public sealed partial class CoreyHelp : IHelp
     {
         if (HostOrder.HandsOff(question))
         {
+            // His own account from the start again: that has its own answer, and he still doesn't do it.
+            if (Hits(question) is { Count: > 0 } own && own[0].Id == "resetaccount" && IsSure(own))
+            {
+                return null;
+            }
+
             return new HelpAnswer(_state.OwnBackend ? $"Taking things away for good is yours to do, not mine. It's in the panel, under Players.{(_state.CanOpenAdminPanel ? "" : " " + _data.NotRunning)}" : _data.HostOnly, Buttons(["panel:#/players"], question));
         }
 
@@ -290,7 +332,7 @@ public sealed partial class CoreyHelp : IHelp
 
         if (!entry.Chat)
         {
-            _topic = entry;
+            (_topic, _steps) = (entry, 0);
         }
 
         if (id is "versions" or "newbuilds" && _asked is { } typed)
@@ -332,7 +374,7 @@ public sealed partial class CoreyHelp : IHelp
         return KnownBuilds.SupportOf(build) switch
         {
             BuildSupport.Full => new HelpAnswer($"Yes, {name} is supported.", Buttons(["ask:build", "ask:getbuild"], question), Check: true),
-            BuildSupport.InProgress => new HelpAnswer($"{name} is in development right now. You can try it, but parts of it won't work yet.", Buttons(["ask:build", "discord"], question), Check: true),
+            BuildSupport.InProgress => new HelpAnswer($"{name} is in development right now. You can try it, but parts of it won't work yet.", Buttons(["ask:build", "ask:newbuilds"], question), Check: true),
             _ => new HelpAnswer(Fill($"No, not {name}. {(build > KnownBuilds.Newest ? "That one is newer than what we're at. " : "")}What works: {{support}}."), Buttons(entry.Do, question), Check: true),
         };
     }
@@ -342,14 +384,19 @@ public sealed partial class CoreyHelp : IHelp
     /// <summary>The build this answer is about.</summary>
     private Version? Build => _asked ?? _state.BuildVersion;
 
-    /// <summary>"That didn't help": the topic's second try, then the check for known problems, then people.</summary>
+    /// <summary>"That didn't help": the topic's next step, then the check for known problems, then a report for people.</summary>
     private HelpAnswer StillBroken(HelpEntry no, string question)
     {
         var topic = _topic;
+        if (topic is { More: { } more } && _steps < more.Length)
+        {
+            return new HelpAnswer(Fill(more[_steps++]), [.. Buttons([.. topic.Do ?? [], .. _steps == more.Length ? (string[])["report"] : []], question).Take(4)], Check: true);
+        }
+
         _topic = null;
         return topic switch
         {
-            { More: { } more } => new HelpAnswer(Fill(more), [.. Buttons([.. topic.Do ?? [], "discord"], question).Take(4)]),
+            { More: not null } => new HelpAnswer(Pick(no.Id, no.Say!), Buttons(no.Do, question)),
             { Special: "trouble" } or null => new HelpAnswer(Pick(no.Id, no.Say!), Buttons(no.Do, question)),
             _ => Trouble(question),
         };
@@ -364,13 +411,13 @@ public sealed partial class CoreyHelp : IHelp
         if (_state.NeedsFix && !_state.Status.StartsWith("Ready", StringComparison.Ordinal))
         {
             return Shown(_state.Status) is { } blocking ? Known(blocking)
-                : new HelpAnswer(Fill("Home says: {status}."), Buttons(["fix", "logs", "discord"], question), Check: true);
+                : new HelpAnswer(Fill("Home says: {status}."), Buttons(["fix", "go:Logs", "report"], question), Check: true);
         }
 
         if (_state.Error.Length > 0)
         {
             return Shown(_state.Error) is { } said ? Known(said)
-                : new HelpAnswer(Fill($"The launcher says: {_state.Error}"), Buttons(["logs", "discord"], question), Check: true);
+                : new HelpAnswer(Fill($"The launcher says: {_state.Error}"), Buttons(["go:Logs", "report"], question), Check: true);
         }
 
         var logged = Logged(_state.LauncherLog);
@@ -382,23 +429,23 @@ public sealed partial class CoreyHelp : IHelp
 
         if (_state.HostingRefusal.Length > 0)
         {
-            return new HelpAnswer(Fill($"The servers can't run there: {_state.HostingRefusal}."), Buttons(["go:Servers", "discord"], question), Check: true);
+            return new HelpAnswer(Fill($"The servers can't run there: {_state.HostingRefusal}."), Buttons(["go:Servers", "ask:servers"], question), Check: true);
         }
 
         if (_state.ServerFailed)
         {
-            return new HelpAnswer(_data.ServerDown, Buttons(["go:Servers", "logs", "discord"], question), Check: true);
+            return new HelpAnswer(_data.ServerDown, Buttons(["go:Servers", "ask:servercrash", "report"], question), Check: true);
         }
 
         if (past && logged.FirstOrDefault(hit => hit is { Over: true, Trouble.Was: not null }).Trouble is { } earlier)
         {
-            return new HelpAnswer(earlier.Was!, Buttons(["report", "discord"], question));
+            return new HelpAnswer(earlier.Was!, Buttons(["report"], question));
         }
 
         var minor = updates ?? logged.FirstOrDefault(hit => !hit.Over).Trouble;
-        return new HelpAnswer(Fill(Pick("fine", _data.Fine)) + (minor is null ? "" : $" {_data.SmallTrouble}{minor.Say}"), Buttons([.. minor?.Do ?? [], "go:Logs", "logs", "discord"], question));
+        return new HelpAnswer(Fill(Pick("fine", _data.Fine)) + (minor is null ? "" : $" {_data.SmallTrouble}{minor.Say}"), Buttons([.. minor?.Do ?? [], "go:Logs", "report"], question));
 
-        HelpAnswer Known(HelpTrouble trouble) => new(trouble.Say, Buttons([.. trouble.Do ?? [], "discord"], question), Check: true);
+        HelpAnswer Known(HelpTrouble trouble) => new(trouble.Say, Buttons(trouble.Do, question), Check: true);
     }
 
     private HelpTrouble? Shown(string message) =>
@@ -581,8 +628,21 @@ public sealed partial class CoreyHelp : IHelp
     /// <summary>A status or an error can name a friend's address or a folder of this PC; he doesn't repeat them.</summary>
     internal static string Private(string text) => Folder().Replace(Address().Replace(text, "that address"), "that folder");
 
+    /// <summary>"How?", "where exactly", "can you do that for me": nothing in it but pointing at what was said.</summary>
+    [GeneratedRegex(@"^\W*(?:(?:and|so|but|ok|okay|then)\s+)*(?:how|where|why|show me|(?:can|could) (?:you|u) (?:do|show|explain))(?:\s+(?:exactly|do|does|is|are|should|can|i|you|u|me|it|that|this|them|there|to|for|again|then|next|now|click|find|get|type|turn|put|go|open|on))*\W*$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pointing();
+
+    [GeneratedRegex(@"\b(?:still|not|nope|nothing|no|tried|same|isn'?t|didn'?t|doesn'?t|won'?t|can'?t|cannot|don'?t)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Failed();
+
+    [GeneratedRegex(@"\bstill\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Still();
+
     [GeneratedRegex(@"^\s*(?:and|what about|how about|wat about|n|or|but|also|ok and|what if)\b[\s,]*", RegexOptions.IgnoreCase)]
     private static partial Regex FollowUp();
+
+    [GeneratedRegex(@"^\s*(?:on|in|for|with)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex OnBuild();
 
     /// <summary>Where one question ends and the next begins: a mark, or an "and" with a question word behind it.</summary>
     [GeneratedRegex(@"[?!;\n]+|(?<!\d)\.\s+|(?:,|\s)\s*(?:and|also|n|plus)\s+(?:also\s+)?(?=(?:how|what|whats|where|wheres|when|why|who|which|can|could|does|do|is|are|should|will)\b)", RegexOptions.IgnoreCase)]

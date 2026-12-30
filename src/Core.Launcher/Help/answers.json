@@ -1,11 +1,15 @@
 {
   "about": "Everything Corey says. A new answer: copy one under answers and give it a new id. ask = the question as a button, also = other ways to ask it, whole = patterns for a sentence of only small words (all of it, after short and typos), say = the text (or a list to pick from), when = other texts for a state (first match), more = said after No, do = buttons (go:Page, settings:tab, panel:#/page, ask:id, change:setting, fix, or a name of doing), host = it is about the admin panel, builds = 12.41-15.10, chip = suggested, the highest first (chipIf: only then), chat = small talk, source = where it was checked (say what you looked at, no names). {name} {build} {status} {backend} {servers} {streak} {support} are filled in. Synonyms go into same, slang into swap. troubles: find = the launcher log's own line (without its time, from its start), gone = a later line that ends it ({n} = find's first group), shown = the same trouble in Home's or the update check's words, minor = nobody is kept from playing, was = said about it once it is over. CoreyHelpTests checks this file.",
   "skip": "a an the i im me my mine we us our you your u it its is are am was were be been do does did can could would should will shall may might to of in on at for with and or but so if then there here this that these those some any please pls hey just really very also too get got have has had how what whats where wheres when why who which about from by as let lets want need wanna gonna gotta know tell show make way thing stuff core corey launcher fortnite game actually even still again ok okay well like into im ive id ur r ya yo bro dude man mate not no dont cant wont doesnt isnt didnt someone somebody anyone anybody everybody something anything myself see bad hell heck wtf youre wat wut bout gme gaem fn second seconds minute minutes unable work working works use using yet ever isnt arent wasnt aint mins min ages been theres hes shes theyre they them he she his her him already gotta both kinda sorta maybe tho though since because cuz cause does sum instead somewhere somehow anywhere without feels feel through says say saying sayin person code",
-  "own": "bot stw vbucks ltm xp skin creative creativetv playground storm arena bus battlepass partyroyale combine yonder glider locker quest travis galactus kevin cube marshmello midas unvaulting doomsday blackhole fortnitemares snowdown winterfest warmup llama husk tournament gift voicechat backbling season16 season17 prefab matchmaking portforward spectate mats reboot antivirus zonewars ventures crash lag smartscreen radio loot vpn firewall port",
-  "other": "minecraft roblox valorant facebook instagram tiktok snapchat whatsapp netflix spotify amazon gta csgo cod warzone fifa bank homework school teacher exam math recipe cook bake cake bread rice dinner football soccer basketball dog cat shoes doctor hospital flight hotel printer alarm fridge toilet lawyer tax election president stock bitcoin crypto movie business wifi samsung mouse chrome gmail car playstation",
+  "own": "bot stw vbucks ltm xp skin creative creativetv playground storm arena bus battlepass partyroyale combine yonder glider locker quest travis galactus kevin cube marshmello midas unvaulting doomsday blackhole fortnitemares snowdown winterfest warmup llama husk tournament gift voicechat backbling season16 season17 prefab matchmaking portforward spectate mats reboot antivirus zonewars ventures crash lag smartscreen radio loot vpn firewall port controller preset",
+  "other": "minecraft roblox valorant facebook instagram tiktok snapchat whatsapp netflix spotify amazon gta csgo cod warzone fifa bank homework school teacher exam math recipe cook bake cake bread rice dinner football soccer basketball dog cat shoes doctor hospital flight hotel printer alarm fridge toilet lawyer tax election president stock bitcoin crypto movie business wifi samsung mouse chrome gmail car playstation everest tomato laptop ddos aimbot earth",
   "vague": "start install remove enable change update play find buy build pc give make take look watch slow broken help season friend name delete close download many much new long car account discord file folder money time phone server best screen key password board",
   "short": { "u": "you", "ya": "you", "yall": "you", "r": "are", "ur": "your", "wat": "what", "wut": "what", "wht": "what", "waht": "what", "whta": "what", "wit": "with", "wth": "with", "wiv": "with", "w": "with", "teh": "the", "hlep": "help", "halp": "help", "hepl": "help", "helpp": "help", "abt": "about", "bout": "about", "n": "and", "nd": "and", "2": "to", "noobie": "newbie", "nub": "noob", "ive": "i have", "idk": "i dont know", "wdym": "i dont understand", "huh": "i dont understand", "gimme": "give me", "i am": "im", "hey": "", "yo": "", "hi": "", "hello": "", "pls": "", "plz": "", "please": "", "bro": "", "bruh": "", "dude": "", "man": "", "mate": "", "corey": "", "uh": "", "um": "", "uhm": "", "lol": "" },
   "swap": {
+    "help me with bots": "bots", "help with bots": "bots", "dont spawn": "broken", "not spawning": "broken", "arent spawning": "broken", "doesnt spawn": "broken",
+    "isnt starting": "broken start", "not start": "broken start",
+    "log into": "login", "logging in": "login", "doesnt update": "update waiting", "wont update": "update waiting", "isnt updating": "update waiting",
+    "without bots": "bots broken", "no ai": "bots broken", "no ais": "bots broken",
     "travis scott skin": "skin", "travis skin": "skin", "marshmello skin": "skin", "galaxy skin": "skin",
     "how big are": "how much space", "be big": "giant", "be really big": "giant", "newer launcher": "launcher update",
     "wont let me": "broken", "doesnt let me": "broken", "not letting me": "broken", "99 ai": "fill lobby bots", "99 ais": "fill lobby bots", "100 ai": "fill lobby bots", "100 ais": "fill lobby bots", "how big is": "how much space", "drum gun": "weapon", "creative code": "island code", "does it store": "saved where", "no enemies": "bots broken", "no opponents": "bots broken", "create a weapon": "weapon",
@@ -94,11 +98,7 @@
     ["yes", "yep", "yeah", "yea", "yup", "worked", "solved", "helped", "fixed"],
     ["no", "nope", "nah", "nothing"]
   ],
-  "unknown": [
-    "No clue, honestly. Somebody on the Discord will know.",
-    "You got me there. Ask on the Discord, there's nearly always somebody around.",
-    "I'm a letter C, I don't know everything. The Discord does."
-  ],
+  "unknown": ["No clue, honestly. I know Core, its launcher and old Fortnite, and that's it.", "That one isn't in my head. Try it in fewer words, like \"friend can't join\".", "I'm a letter C, I don't know everything. Ask me about Core or Fortnite and I'm better."],
   "unsure": ["Which one do you mean?", "Not sure I got that. One of these?"],
   "nearest": "The closest I have is this:",
   "hostOnly": "You're on a friend's backend right now, so that's up to the host. I only touch your own.",
@@ -143,45 +143,86 @@
       "source": "CoreyHelp.Trouble: Home's status and message, then the launcher's log"
     },
     {
-      "id": "crash", "ask": "My game crashes", "also": ["fortnite crashes", "game closes by itself", "crash on loading screen", "game freezes", "crash when i join a match", "keeps crashing"],
-      "say": "I can't see why from here. Worth a look: did an antivirus take one of Core's files, and is there memory left? If it crashes at the same spot again, report it.",
-      "more": "Then we need to see the logs. Report a bug packs them for you, just say what you were doing.",
-      "do": ["report", "trouble", "discord"],
-      "source": "Core-Launcher README and source; closed crash issues"
+      "id": "crash", "ask": "My game crashes", "also": ["fortnite crashes", "game closes by itself", "crash on loading screen", "game freezes", "crash when i join a match", "keeps crashing", "fatal error", "access violation", "unreal engine crash", "crash on startup", "game closes after the splash"],
+      "say": "First, when does it happen? Right at the start: an antivirus took one of Core's files, or the build isn't complete. In the lobby or a match: look at the memory, the game and each server want about 2 GB. Always at the same spot: that's a bug, report it.",
+      "more": [
+        "Restart the launcher, so you have the newest fixes. Turn your own paks off, if you added any. Then try another build: if that one runs, this copy is the problem.",
+        "Then we need to see the logs. Report a bug packs them for you, just say what you were doing."
+      ],
+      "do": ["trouble", "ask:damaged", "report"],
+      "source": "Core-Launcher README, Your own paks and Updates; closed crash issues"
     },
     {
-      "id": "loading", "ask": "I'm stuck on the loading screen", "also": ["stuck loading", "infinite loading", "endless loading screen", "kicked back to the lobby", "loading screen never ends", "goes back to lobby when joining", "stuck at connecting"],
+      "id": "loading", "ask": "I'm stuck on the loading screen", "also": ["stuck loading", "infinite loading", "endless loading screen", "kicked back to the lobby", "loading screen never ends", "goes back to lobby when joining", "stuck at connecting", "black screen when joining", "endless loading"],
       "when": [
         { "if": "friend", "say": "On a friend's backend that's nearly always their firewall or router. The host has to forward the game ports (UDP 7777 and up, 15000 and up), not only the backend's. Their Friends page in the admin panel lists them.", "do": ["ask:ports"] },
         { "if": "hosting", "say": "Look at Servers: is one of them Ready? {servers}. The first start on a build is slow. If it says Ready and you still fall back to the lobby, restart that server.", "do": ["go:Servers"] }
       ],
-      "say": "There's no server to join: hosting is off. Turn it on under Servers and wait until one says Ready.", "do": ["go:Servers"],
+      "say": "There's no server to join: hosting is off. Turn it on under Servers and wait until one says Ready.",
+      "more": [
+        "Restart that server on its card and wait for Ready, then queue again.",
+        "Then the build itself: a half copied one hangs right there. Does another build get in? If so, unpack this one again."
+      ],
+      "do": ["go:Servers"],
       "source": "Core-Launcher README and source; closed crash issues"
     },
     {
-      "id": "queue", "ask": "Why does matchmaking take so long?", "also": ["matchmaking slow", "stuck in queue", "queue broken", "never finds a match", "searching for a match forever", "no server found", "matchmaking broken", "cant find a match", "searching for a match for minutes"], "chip": 4,
+      "id": "queue", "ask": "Why does matchmaking take so long?", "also": ["matchmaking slow", "stuck in queue", "queue broken", "never finds a match", "searching for a match forever", "no server found", "matchmaking broken", "cant find a match", "searching for a match for minutes", "cant join a match", "matchmaking error", "stays on finding match", "no game found", "queue forever", "cant join a match even though the server is running"], "chip": 4,
       "when": [
         { "if": "friend", "say": "Your match runs on your friend's servers. Ask them if one is free and if you both have the same region picked." },
         { "if": "nothosting", "say": "Hosting is off, so nobody is there to run your match. Turn it on under Servers.", "do": ["go:Servers"] }
       ],
       "say": "Every match takes a server of its own. {servers}. If none is free yet, wait for one to say Ready. The panel also has Queue Gather Time: how long a match waits for more people.",
-      "more": "Check the region in the game too. The panel's Cross-Region Fallback (Matchmaking, Player Bots & Server Rules) has to be on if your servers are in another region.",
+      "more": [
+        "Check the region in the game too. The panel's Cross-Region Fallback (Matchmaking, Player Bots & Server Rules) has to be on if your servers are in another region.",
+        "Then cancel, restart the server on its card and wait until it says Ready, not Almost ready. Creative, The Combine and Party Royale: look whether they need a server of their own on Servers.",
+        "Last one: is the backend or a server older than the other? Restart the launcher, that updates both."
+      ],
       "do": ["go:Servers", "panel:#/matchmaking"],
       "source": "Core-Launcher README and source, Servers"
     },
     {
-      "id": "servers", "ask": "Why isn't my server ready?", "also": ["server broken start", "server stuck booting", "servers dont start", "server is broken", "server keeps restarting", "server not ready", "server stays on starting", "server nothing happens", "server is red"], "chip": 3,
+      "id": "whatltm", "ask": "What does LTM mean?", "whole": ["(what|whats)( (is|are|does|do|the|a|an|meaning|of))* (ltms?|limited time modes?|playlists?)( (mean|means|stand for|meaning))?"],
+      "say": "Limited-time mode: something odd Epic ran for a few days, like Solid Gold or 50v50. Here the host decides when they're on. The word playlist means about the same: one game mode.",
+      "do": ["ask:ltm"],
+      "source": "Core-Backend src/events/ltms.js and admin panel, Game Modes & Queues"
+    },
+    {
+      "id": "whatarena", "ask": "What is Arena?", "whole": ["(what|whats|explain)( (is|does|the))* (arena|arena mode)( (mean|means|mode))?"],
+      "say": "The ranked mode. You earn Hype and climb divisions. The host sets points, bots and servers in the panel, Arena.",
+      "do": ["ask:arena"],
+      "source": "Core-Backend admin panel, Arena (Hype and divisions)"
+    },
+    {
+      "id": "servers", "ask": "Why isn't my server ready?", "also": ["server broken start", "server stuck booting", "servers dont start", "server is broken", "server keeps restarting", "server not ready", "server stays on starting", "server nothing happens", "server is red", "server keeps booting", "server boots over and over"], "chip": 3,
       "when": [
         { "if": "friend nothosting", "say": "You play on a friend's backend, so their PC runs the servers. You don't need any." },
         { "if": "nothosting", "say": "Because hosting is off. The switch is at the top of Servers.", "do": ["go:Servers"] }
       ],
       "say": "{servers}. The first one on a build can take a few minutes, and they only boot side by side if there's memory for it (about 2 GB each). The server's card says what it's waiting for.",
-      "more": "Try fewer servers: one is enough to play alone. Then open that server's log from its card and look at the last lines.",
+      "more": [
+        "Try fewer servers: one is enough to play alone. Then open that server's log from its card and look at the last lines.",
+        "Next, is it only this build? Pick another one. If that works, this copy is missing files, so unpack it again, and not into Documents or OneDrive, because a server has to write its log there.",
+        "Then the antivirus: look in its history for Core's DLLs, allow the launcher's data folder and the build's folder, and restart the PC."
+      ],
       "do": ["go:Servers", "trouble"],
       "source": "Core-Launcher README and source, Servers"
     },
     {
-      "id": "moreservers", "ask": "How many servers do I need?", "also": ["change number of servers", "run more servers", "add another server", "fewer servers", "server count", "too much ram memory", "launcher uses all my memory", "is one server enough", "server enough for all players"],
+      "id": "servercrash", "ask": "My server keeps crashing", "also": ["server crashed", "server crashes in the match", "server closes by itself", "gameserver crash", "dedicated server crashes on startup", "server crashed when i landed", "server crash when i open a chest", "server disconnects everybody", "server keeps crashing"],
+      "when": [
+        { "if": "friend nothosting", "say": "That server runs on your friend's PC, so the log is there too. It starts again by itself. If it doesn't, they look at their Servers page and tell you when it says Ready." }
+      ],
+      "say": "A crashed server starts again by itself, so wait for Ready first. Then find out what it is. Does another build work? Then it's this one's files. Does it die while starting? Mostly memory, a server wants about 2 GB. Does it die when you do one certain thing? Then that's a bug and we want it.",
+      "more": [
+        "Restart the launcher: fixes for crashes come with Core's DLLs, and a server only gets them at its next start. If you added your own paks, switch them off once. Before 8.40 the servers load those too.",
+        "Then the server's own log has the reason, right at its end. Report a bug packs it. Write the build, the mode and the last thing you did."
+      ],
+      "do": ["go:Servers", "trouble"],
+      "source": "Core-Launcher README, Servers, Your own paks, Updates and Logs; closed server crash issues in CoreV2"
+    },
+    {
+      "id": "moreservers", "ask": "How many servers do I need?", "also": ["change number of servers", "run more servers", "add another server", "fewer servers", "server count", "too much ram memory", "launcher uses all my memory", "is one server enough", "server enough for all players", "more than one match", "several matches at once"],
       "say": "One per match that runs at the same time. Alone or with your squad, one Battle Royale server is enough, two saves you waiting after a match. Each is a whole game, so they eat memory. Change it with the plus and minus on Servers.",
       "do": ["go:Servers"],
       "source": "Core-Launcher README and source, Servers"
@@ -192,21 +233,49 @@
         { "if": "friend", "say": "You're on a friend's backend already. Press Play, you'll meet them in the lobby. Same Fortnite build on both sides, or it won't work." }
       ],
       "say": "One of you hosts. Host: open the admin panel, Friends, and press Turn on remote access. Then give your friend the address from What friends enter. Friend: on Home, the plus next to Play on, and type that address. Both need the same Fortnite build.",
-      "more": "Over the internet the host also has to forward ports, and Windows Firewall has to let them through. A VPN like Radmin or Tailscale skips all of that.",
+      "more": [
+        "Over the internet the host also has to forward ports, and Windows Firewall has to let them through. A VPN like Radmin or Tailscale skips all of that.",
+        "Let your friend press Test connection in Settings, Backend. Fails: address, port 5595 or remote access. Works, but the match doesn't: the UDP ports, 7777 and up and 15000 and up."
+      ],
       "do": ["invite", "panel:#/friends", "ask:ports"],
       "source": "Core-Backend README, Play with friends"
     },
     {
-      "id": "joinfriend", "ask": "How do I join a friend's backend?", "also": ["connect to friend server", "enter friends address", "play on friends backend", "broken connect friend", "broken join friend", "type ip of friend", "where do i type the address"],
+      "id": "cantconnect", "ask": "My friend can't connect to me", "also": ["friend cant connect", "friend cant join", "nobody can connect to me", "friend cant join my backend", "friends cant join my server", "friend gets connection error", "test connection fails", "friend cant reach my backend", "remote access doesnt work", "broken connect friend", "broken join friend"],
+      "when": [
+        { "if": "friend", "say": "You're the guest here, so go to Settings, Backend and press Test connection. Nothing accepts the connection: their backend is off, their remote access is off, or the port is wrong. Something else answers: wrong address. Test fine, but the match throws you out: their UDP ports.", "do": ["settings:2"] }
+      ],
+      "say": "In this order. 1: is your backend running, and remote access on in the panel, Friends? 2: your friend presses Test connection in Settings, Backend. If that fails, it's TCP 5595 or the address. 3: login works but the match doesn't? Then UDP 7777 and up, and 15000 and up, are closed. 4: is it the same Fortnite build?",
+      "more": [
+        "Then the Windows Firewall: Settings, Servers, Windows Firewall, check again there. A rule that blocks node.exe or the game wins over ours, and the launcher tells you if there is one.",
+        "Take the router out of it: both install the same VPN, like Radmin or Tailscale, and your friend types your VPN address with :5595. Works? Then it was the router or your internet provider."
+      ],
+      "do": ["panel:#/friends", "settings:3", "ask:ports"],
+      "source": "Core-Backend README, Play with friends; Core-Launcher README, Windows Firewall; BackendEndpoint and connection test texts in the launcher"
+    },
+    {
+      "id": "samenetwork", "ask": "How do we play in the same house?", "also": ["same network", "same wifi", "play on lan", "local network", "two pcs same router", "friend in the same house cant join", "lan party", "my brother on another pc same house"],
+      "say": "That's the easy one, no router needed. Host: panel, Friends, Turn on remote access, and read out the network address it shows (not the public one). Other PC: Settings, Backend, A friend's backend, type that address, Test connection. Same Fortnite build on both.",
+      "more": [
+        "If the test fails, it's Windows on the host's PC: Settings, Servers, Windows Firewall, Open these ports. Say yes to Node.js too if Windows asks. If the test is fine but the match isn't, it's the same place, just the UDP ports."
+      ],
+      "do": ["panel:#/friends", "settings:3"],
+      "source": "Core-Backend README, Play with friends; Core-Launcher README, Windows Firewall"
+    },
+    {
+      "id": "joinfriend", "ask": "How do I join a friend's backend?", "also": ["connect to friend server", "enter friends address", "play on friends backend", "type ip of friend", "where do i type the address", "connect to a friends backend", "connect to someone elses backend"],
       "say": "Settings, Backend, A friend's backend. Type the address they gave you, press Test connection, then Save to list and Save. After that you just switch it on Home, under Play on.",
       "more": "If the test fails: is their launcher open, is remote access on in their panel, and are the ports forwarded? One of those three, every time.",
       "do": ["settings:2"],
       "source": "Core-Backend README, Play with friends"
     },
     {
-      "id": "ports", "ask": "Which ports do I have to forward?", "also": ["portforward", "router ports", "open ports", "firewall ports", "what port", "friends broken connect to me"],
+      "id": "ports", "ask": "Which ports do I have to forward?", "also": ["portforward", "router ports", "open ports", "firewall ports", "what port", "friends broken connect to me", "port forwarding step by step", "are my ports open", "how to check ports", "opened ports still doesnt work"],
       "say": "On the host's router, to the host's PC: TCP 5595 for the backend, UDP 7777 and up, and UDP 15000 and up, one of each per server. The panel's Friends page lists your exact ones under Ports to forward. The Windows part is under Settings, Servers, Windows Firewall.",
-      "more": "Some internet providers don't let you forward anything. Then use a VPN like Radmin, Hamachi or Tailscale and give your friend that address.",
+      "more": [
+        "Some internet providers don't let you forward anything. Then use a VPN like Radmin, Hamachi or Tailscale and give your friend that address.",
+        "To see which one is missing: Test connection fails, that's TCP 5595. It works and the match throws your friend out, that's the UDP ones. And they have to point to this PC's own address in your network."
+      ],
       "do": ["settings:3", "panel:#/friends"],
       "source": "Core-Backend README, Play with friends"
     },
@@ -217,23 +286,39 @@
       "source": "Core-Backend README, Play with friends"
     },
     {
-      "id": "backend", "ask": "What is the backend?", "also": ["backend broken", "backend not running", "what does core-backend do", "restart backend", "backend offline", "port already in use", "5595 taken"], "chip": 7, "chipIf": "own stopped",
+      "id": "backend", "ask": "What is the backend?", "also": ["what does core-backend do", "restart backend"], "chip": 7, "chipIf": "own stopped",
       "when": [
         { "if": "own stopped fix", "say": "It isn't running: {status}.", "do": ["fix", "settings:2"] },
         { "if": "own stopped", "say": "It's the part that knows your account, locker, shop and friends. Yours: {backend}. No backend, no lobby.", "do": ["settings:2"] }
       ],
-      "say": "It plays Epic's part: accounts, locker, shop, matchmaking. The launcher runs it for you. Right now: {backend}. Restart is under Settings, Backend.", "do": ["settings:2"],
+      "say": "It plays Epic's part: accounts, locker, shop, matchmaking. The launcher runs it for you. Right now: {backend}. Restart is under Settings, Backend.",
+      "do": ["settings:2"],
       "source": "Core-Launcher README and source, Backend"
     },
     {
-      "id": "build", "chip": 8, "chipIf": "nobuild", "ask": "How do I add a Fortnite build?", "also": ["add another season", "change build", "choose fortnite folder", "switch season", "play a different version", "where is my build folder", "import a fortnite folder", "put a season in the launcher"],
-      "say": "Settings, Builds, Add build, and pick the folder that holds Engine and FortniteGame. To switch, use Build at the bottom of Home. The game has to be closed for that.",
+      "id": "backendfail", "ask": "My backend won't start", "also": ["backend not starting", "backend doesnt start", "backend stopped", "backend crashed", "port 5595 in use", "another program uses the port", "port already in use", "backend offline", "backend not running", "core backend error", "backend wont load", "backend start", "backend isnt starting", "backend broken", "5595 taken"],
+      "when": [
+        { "if": "friend", "say": "You're on a friend's backend, so yours stays off on purpose. Want your own? Home, Play on, this PC.", "do": ["go:Home"] },
+        { "if": "own stopped fix", "say": "Home says: {status}. The button does what it says. Port in use: another Core-Backend runs already, use that one or close it. Files damaged: Try again loads them fresh, and your accounts stay.", "do": ["fix", "settings:2"] }
+      ],
+      "say": "Right now it says: {backend}. If it stops, Home names the reason. Port in use: a second Core-Backend is open, close it. Port reserved by Windows: Hyper-V, WSL or Docker took it, so pick another one in Settings, Backend, like 5596. Files damaged: Try again loads them fresh, your accounts stay.",
+      "more": [
+        "Restart the PC, that frees a stuck port. Then look at Logs, Backend, at the last lines: the first one with Error in it is the reason.",
+        "Still dead? An antivirus may be eating Node.js. Allow the launcher's data folder there, then start again."
+      ],
+      "do": ["fix", "settings:2", "go:Logs"],
+      "source": "Core-Launcher source, BackendProcess texts (port in use, reserved, damaged files); Core-Launcher #34"
+    },
+    {
+      "id": "build", "ask": "How do I add a Fortnite build?", "also": ["add another season", "change build", "choose fortnite folder", "switch season", "play a different version", "where is my build folder", "import a fortnite folder", "put a season in the launcher", "add my own fortnite folder", "add a build folder"], "chip": 8, "chipIf": "nobuild",
+      "say": "Settings, Builds, Add build, and pick the folder that holds Engine and FortniteGame. To switch, use Build at the bottom of Home. If a game or servers run, it asks first, because switching stops them. Your servers start again on the new build.",
       "do": ["settings:0"],
       "source": "Core-Launcher README and source, Home and Builds"
     },
     {
-      "id": "getbuild", "chip": 7, "chipIf": "nobuild", "ask": "Where can I download a build?", "also": ["download fortnite build", "where download old fortnite", "getabuild", "download season1", "download season2", "download season3", "download season4", "download season5", "download season6", "download season7", "download season8", "download season9", "download season10", "download season11", "download season12", "download season13", "download season14", "download season15", "no build", "need game files", "link to build", "i dont have a version", "where do i get a version"],
-      "say": "Not from us: Core has no game files and we can't hand them out. You need your own copy.", "do": ["ask:build", "discord"],
+      "id": "getbuild", "ask": "Where can I download a build?", "also": ["download fortnite build", "where download old fortnite", "getabuild", "download season1", "download season2", "download season3", "download season4", "download season5", "download season6", "download season7", "download season8", "download season9", "download season10", "download season11", "download season12", "download season13", "download season14", "download season15", "no build", "need game files", "link to build", "i dont have a version", "where do i get a version", "download link", "where do i get it", "download link for a build", "build download link", "link to a build"], "chip": 7, "chipIf": "nobuild",
+      "say": "Not from us: Core has no game files and we can't hand them out, so you need your own copy. It's right when the folder has Engine and FortniteGame in it. Then add it under Settings, Builds.",
+      "do": ["ask:build", "ask:versions"],
       "source": "Core-Launcher README and source, Home and Builds"
     },
     {
@@ -242,26 +327,69 @@
       "source": "Core-Launcher README and source, Home and Builds"
     },
     {
-      "id": "damaged", "ask": "It says my build is damaged", "also": ["copy isnt complete", "missing pak files", "build incomplete", "executable missing", "damaged game files", "files missing from my build", "build files missing"],
-      "say": "Then files are missing or half copied. Unpack the whole build again, and not into OneDrive. Copying only the exe over won't do.", "do": ["settings:0"],
+      "id": "seasons", "ask": "Which season is which build?", "also": ["list of all seasons", "season list", "all seasons and builds", "which build is which season", "what season is this build", "how many seasons", "chapter 1 seasons", "season dates", "when did the seasons come out", "which build has planes", "which build for a season"],
+      "say": "Chapter 1: Season 1 is 1.8 to 1.10, 2 is 1.11 to 2.5, 3 is 3.0 to 3.6, 4 is 4.0 to 4.5, 5 is 5.0 to 5.41, 6 is 6.00 to 6.31, 7 is 7.00 to 7.40, 8 is 8.00 to 8.51, 9 is 9.00 to 9.41, and X is 10.00 to 10.40. Chapter 2: Season 1 is 11.00 to 11.50, 2 is 12.00 to 12.61, 3 is 13.00 to 13.40, 4 is 14.00 to 14.60, and 5 starts at 15.00.",
+      "do": ["ask:versions"],
+      "source": "CoreV2 README, Every build by changelist; KnownBuilds.cs; Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "ch1end", "ask": "How did Chapter 1 end?", "also": ["end of chapter 1", "what happened at the end of season x", "how did chapter 2 start"], "whole": ["what (was|is|happened (in|to|with)) the black ?hole( (event|thing))?"],
+      "say": "With The End, on 13 October 2019: the island got pulled into a black hole, and that's all anybody saw until Chapter 2 opened on 15 October. You can watch it here on 10.40.",
+      "do": ["ask:event.theEnd"],
+      "source": "Core-Backend src/events/datedflags.js (Season X's last day, Season 11's first); answers.json, theEnd"
+    },
+    {
+      "id": "damaged", "ask": "It says my build is damaged", "also": ["copy isnt complete", "missing pak files", "build incomplete", "executable missing", "damaged game files", "files missing from my build", "build files missing", "missing paks", "paks missing", "which files does a build need"],
+      "say": "Then files are missing or half copied. Unpack the whole build again, and not into OneDrive. Copying only the exe over won't do.",
+      "more": [
+        "Look into the folder: Engine and FortniteGame have to be in there, and FortniteGame\\Content\\Paks has to hold the big .pak files. If the download had several parts, all of them have to be unpacked."
+      ],
+      "do": ["settings:0"],
       "source": "Core-Launcher README and source, Home and Builds"
     },
     {
-      "id": "antivirus", "ask": "My antivirus blocks something", "also": ["windows defender virus", "is this a virus", "dll deleted", "is core safe", "trojan", "malware"],
+      "id": "antivirus", "ask": "My antivirus blocks something", "also": ["windows defender virus", "dll deleted", "trojan", "malware", "add an exception", "file in quarantine", "dll got quarantined", "defender deletes core"],
       "say": "The launcher loads its own DLLs into an old Fortnite, and antivirus programs hate that sort of thing. Get it only from Core's GitHub, then allow its folder (Settings, About, Open data folder). All the code is public if you want to look.",
-      "do": ["settings:5"],
+      "more": [
+        "If it deleted something, take it back out of quarantine. Then add the whole folder as an exception, not only the one file, and restart the launcher.",
+        "Windows has a second one, Controlled folder access. It stops the launcher from writing without saying virus. Allow the launcher there too."
+      ],
+      "do": ["settings:5", "checkupdates"],
       "source": "Core-Launcher README and source, Backend"
     },
     {
-      "id": "name", "ask": "How do I change my name?", "also": ["change username", "change player name", "different account", "change password", "switch account", "my account", "i want a different username"],
-      "say": "Click your name at the top right. A new name is a new account though, with an empty locker. To take your things along, look at Move profile.", "do": ["account", "go:Profile"],
+      "id": "name", "ask": "How do I change my name?", "also": ["change username", "change player name", "different account", "switch account", "my account", "i want a different username"],
+      "say": "Click your name at the top right. A new name is a new account though, with an empty locker. To take your things along, look at Move profile.",
+      "do": ["account", "go:Profile"],
       "source": "Core-Launcher README and source, accounts and Move profile"
     },
     {
-      "id": "password", "ask": "It asks for a password", "also": ["broken login", "forgot my password", "password wrong", "reset password", "account needs a password", "login failed", "what password does it want", "which password"],
-      "when": [ { "if": "friend", "say": "The host wants everybody to have a password. No account there yet? Click your name at the top right, then Create an account. Forgotten: only the host can make you a reset link.", "do": ["account"] } ],
-      "say": "Your backend has Password Authentication on (panel, Settings, Authentication & Portal). Forgot yours? In the panel: Players, pick the account, and make a reset link or a new password there.", "do": ["account", "panel:#/settings"],
+      "id": "password", "ask": "It asks for a password", "also": ["forgot my password", "password wrong", "reset password", "account needs a password", "what password does it want", "which password", "change my password", "new password"],
+      "when": [
+        { "if": "friend", "say": "The host wants everybody to have a password. No account there yet? Click your name at the top right, then Create an account. Forgotten: only the host can make you a reset link.", "do": ["account"] }
+      ],
+      "say": "Your backend has Password Authentication on (panel, Settings, Authentication & Portal). Forgot yours? In the panel: Players, pick the account, and make a reset link or a new password there.",
+      "do": ["account", "panel:#/settings"],
       "source": "Core-Launcher README and source, accounts and Move profile"
+    },
+    {
+      "id": "cantlogin", "ask": "I can't log in", "also": ["login failed", "cant log in", "login doesnt work", "unable to login", "log in with my credentials", "unable to connect to fortnite servers", "stuck on login screen", "login error", "cant sign in", "broken login", "login broken when the game opens", "login fails"],
+      "when": [
+        { "if": "friend", "say": "What does it say? Wrong name or password: the host can make you a reset link. An e-mail and password screen in the game: the host hasn't allowed this build. Banned: the launcher shows the reason. Anything else: Settings, Backend, Test connection, maybe they're just offline.", "do": ["account", "settings:2"] }
+      ],
+      "say": "Three things do that. The game asks for an e-mail: this build isn't ticked in the panel, Settings, Allowed Builds. It says it can't connect to the servers: is the backend running? {backend}. Then just try again. It wants a password: at least 8 characters, and you can set a new one in the panel, Players.",
+      "more": [
+        "Close the game, restart the launcher and wait until Home says Ready, then press Play. The launcher logs you in by itself, you shouldn't have to type a thing.",
+        "Then the Backend log shows the refusal and why, one line with your login in it."
+      ],
+      "do": ["account", "panel:#/settings", "go:Logs"],
+      "source": "CoreV2 #1194; Core-Backend #417; Core-Backend README, Password requirements"
+    },
+    {
+      "id": "resetaccount", "ask": "How do I start over from zero?", "also": ["reset my account", "reset account", "wipe my progress", "start account from zero", "reset profile", "reset my locker", "delete my progress", "fresh account", "reset my level and stats"], "host": true,
+      "say": "Panel, Players, pick yourself, Manage, Profiles on disk. Tick what should go, then Reset selected. There's no way back, so press Back up now on the Backup page first. That one I leave to you, I don't delete things. Or just play under a new name, that's an empty account too.",
+      "do": ["panel:#/players", "panel:#/backup"],
+      "source": "Core-Backend admin panel, Players, Manage, Profiles on disk"
     },
     {
       "id": "moveprofile", "ask": "Can I take my stuff to another backend?", "also": ["move profile", "transfer account", "keep my progress", "copy my locker to friend", "export profile"],
@@ -280,9 +408,26 @@
     },
     {
       "id": "update", "ask": "How do I update?", "also": ["new version", "check for updates", "is there an update", "update broken", "am i on the latest version", "auto update", "new launcher version"], "chip": 7, "chipIf": "update",
-      "when": [ { "if": "update", "say": "There's a new launcher waiting. It puts itself in once no game runs and nobody plays on your servers. The menu on the left says what it waits for, and a click there updates right away.", "do": ["update"] } ],
-      "say": "You don't have to. The launcher updates itself, Core's DLLs and the backend when it starts and every 30 minutes while it's open, never during a match. Want to look now?", "do": ["checkupdates", "news"],
+      "when": [
+        { "if": "update", "say": "There's a new launcher waiting. It puts itself in once no game runs and nobody plays on your servers. The menu on the left says what it waits for, and a click there updates right away.", "do": ["update"] }
+      ],
+      "say": "You don't have to. The launcher updates itself, Core's DLLs and the backend when it starts and every 30 minutes while it's open, never during a match. Want to look now?",
+      "more": [
+        "Then it's waiting for something: your game, or players on your servers. The menu on the left says what. Close the game and restart the launcher.",
+        "If it can't download, that's no internet, a full drive, an antivirus, or too many tries in one hour."
+      ],
+      "do": ["checkupdates", "news"],
       "source": "Core-Launcher README and source, Backend"
+    },
+    {
+      "id": "updatewait", "ask": "Why is my update waiting?", "also": ["update waits", "update stuck", "update not installing", "update ready but doesnt install", "launcher doesnt update", "launcher wont update", "when does the update install", "still on the old version", "update failed", "update stuck on waiting", "update waiting", "launcher still old after update"],
+      "say": "It never cuts into a match. It waits while your game is open, while somebody plays on your servers, or while server files load. The line at the bottom of the menu says which. Click it to update right away, but that ends every match here.",
+      "more": [
+        "Close the game and give it a moment: once nobody plays, the backend and the servers restart on the new version by themselves. Or restart the launcher, it looks again at the start.",
+        "If it fails, the menu says why when you point at it. Mostly it's no internet, a full drive, an antivirus, or too many tries: then the download site wants an hour of peace."
+      ],
+      "do": ["update", "checkupdates"],
+      "source": "Core-Launcher README, Updates; LauncherHost.InUse and OwnUpdate.cs"
     },
     { "id": "news", "chip": 7, "chipIf": "updated", "ask": "What's new?", "also": ["whats new in this version", "changelog", "patch notes", "recent changes"], "say": "The release page has the list.", "do": ["news"], "source": "Core-Launcher README and source, Backend" },
     { "id": "stats", "chip": 7, "chipIf": "played", "ask": "Show me my stats", "also": ["my wins", "how many kills do i have", "my statistics", "win count"], "special": "stats", "source": "Extras/PlayerStats and the backend's stats" },
@@ -293,10 +438,21 @@
       "source": "Corey/Streak.cs, Corey/Wardrobe.cs"
     },
     { "id": "mac", "ask": "Does it run on Mac or Linux?", "also": ["mac", "linux", "steam deck", "ps4", "ps5", "xbox", "iphone", "android", "mobile phone", "console xbox playstation switch", "macbook", "chromebook"], "say": "Windows only, sorry.", "source": "Core-Launcher README and source, Backend" },
+    {
+      "id": "controller", "ask": "Can I play with a controller?", "also": ["controller", "gamepad", "ps4 controller", "xbox controller", "controller support", "aim assist", "controller not working", "does controller work"],
+      "say": "That's the game's own thing, and Core leaves it alone: whatever that old Fortnite could do with a controller on PC, it still does. The settings are in the game. Only Edit on Release is ours. I can't promise your exact pad, nobody wrote that down.",
+      "do": ["ask:editrelease"],
+      "source": "CoreV2 #850 (the game tells keyboard and gamepad apart); Core-Launcher README, Edit on Release"
+    },
+    {
+      "id": "offline", "ask": "Do I need internet?", "also": ["play offline", "does it work without internet", "need internet connection", "no internet"],
+      "say": "To install and to update, yes. After that you can play on your own backend without it: game, backend and servers all run on this PC. Friends elsewhere need the internet, of course.",
+      "source": "Core-Launcher README, Updates (the version you have goes on working) and What it does"
+    },
     { "id": "tour", "ask": "Show me the tour", "also": ["tutorial", "show me around", "explain the launcher", "guide"], "say": "Takes under a minute. Ready?", "do": ["tour"], "source": "Look and Corey settings (LookPanel.xaml, WardrobePanel.xaml)" },
     {
       "id": "music", "ask": "How do I turn off the music?", "also": ["music too loud", "mute music", "quiet", "music on", "change the volume", "stop the song"],
-      "say": "The note at the top right: one click, silence. Hover over it for the volume. My party goes silent too, but I'll dance anyway.", "do": ["settings:4"],
+      "say": "The note at the top right: one click, silence. Hover over it for the volume. There are four tracks. My party goes silent too, but I'll dance anyway.", "do": ["settings:4"],
       "source": "Look and Corey settings (LookPanel.xaml, WardrobePanel.xaml)"
     },
     {
@@ -313,33 +469,97 @@
       "source": "Core-Launcher README and source, Islands"
     },
     {
-      "id": "paks", "ask": "Can I use my own paks?", "also": ["custom paks", "mods", "skin mod", "install pak file"], "say": "Settings, Builds, pick the build, Your paks. They go in when the game starts and come out again after.", "do": ["settings:0"],
+      "id": "paks", "ask": "Can I use my own paks?", "also": ["custom paks", "mods", "skin mod", "install pak file", "mod pak", "install a mod"],
+      "say": "Settings, Builds, pick the build, Your paks. They go in when the game starts and come out again after.",
+      "do": ["settings:0"],
       "source": "Core-Launcher README and source, Backend"
     },
     {
-      "id": "slow", "ask": "Everything is slow", "also": ["low fps", "game lags", "pc is slow", "launcher slow", "improve performance", "high ping", "pc lags when a server runs"],
+      "id": "slow", "ask": "Everything is slow", "also": ["low fps", "game lags", "pc is slow", "launcher slow", "improve performance", "pc lags when a server runs", "more fps", "more frames", "fps drops", "pc freezes with servers"],
       "say": "Each server is a whole extra Fortnite. Playing alone? One Battle Royale server is plenty, and that alone helps a lot. The launcher itself stops moving while you play.",
-      "more": "Turn the game's graphics down, close the browser with the 40 tabs, and keep about 2 GB of memory free per server.", "do": ["go:Servers", "settings:4"],
+      "more": [
+        "Turn the game's graphics down, close the browser with the 40 tabs, and keep about 2 GB of memory free per server.",
+        "Look at the task manager: is the memory full, or the processor? Memory: fewer servers. Processor: wait until all servers say Ready, starting them is the heavy part."
+      ],
+      "do": ["go:Servers", "settings:4"],
       "source": "Core-Launcher README and source, Servers"
     },
+    {
+      "id": "ping", "ask": "Why is my ping so high?", "also": ["high ping", "ping spikes", "lag spikes", "150 ping", "high ping with my friend", "ping on my own server", "rubber banding"],
+      "when": [
+        { "if": "friend", "say": "You play on your friend's PC, so it's the way there and their upload. Cable instead of wifi on both sides helps most. They can also run fewer servers, a busy PC answers late.", "do": ["ask:hostforfriend"] }
+      ],
+      "say": "On your own server nothing leaves your PC, so high ping means the PC is busy and the server answers late. Keep one server, close what eats the processor, and look again. The region doesn't matter for you. For friends it's the distance and your upload.",
+      "more": [
+        "Is a friend much closer to the others? They can host servers for your backend, and the match runs at their place."
+      ],
+      "do": ["go:Servers", "ask:hostforfriend"],
+      "source": "Core-Launcher README, Servers and Hosting servers for a friend's backend; CoreV2 #109"
+    },
     { "id": "uninstall", "ask": "How do I uninstall Core?", "also": ["delete core", "remove launcher", "uninstall launcher", "core install folder", "remove core completely", "remove everything of core"], "say": "Sad, but fine: close the launcher, delete CoreLauncher.exe and its data folder (Settings, About, Open data folder). Your accounts are in there too, so think twice.", "do": ["settings:5"], "source": "Core-Launcher README and source, Backend" },
-    { "id": "epic", "ask": "Will I get banned by Epic?", "also": ["is it legal", "epic ban", "is this official", "anticheat ban", "is core allowed", "real fortnite account", "is my epic account safe"], "say": "Core never logs in to Epic and never touches your real account. It isn't Epic's and they don't support it. We can't promise what they think of it. Don't type your Epic password anywhere in here.", "source": "Core-Launcher README and source, Backend" },
+    {
+      "id": "epic", "ask": "Will I get banned by Epic?", "also": ["epic ban", "anticheat ban", "real fortnite account", "is my epic account safe"], "whole": ["(will|can|could|do|would) (i|we|you)( (get|be|become))* banned( (for|from|by|using|playing|this|it|core|epic|fortnite))*"],
+      "say": "Core never logs in to Epic and never touches your real account. It isn't Epic's and they don't support it. We can't promise what they think of it. Don't type your Epic password anywhere in here.",
+      "source": "Core-Launcher README and source, Backend"
+    },
 
     {
       "id": "panel", "ask": "What can the admin panel do?", "also": ["open admin panel", "where is the admin panel", "admin panel broken", "what is admin panel", "panel login password", "change server settings"], "host": true,
       "say": "All of the backend's settings: bots, game modes, events, shop, players. Dashboard, Essentials has the ones people change most, and Ctrl K searches everything.", "do": ["panel:#/dashboard"],
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
     },
+
     {
-      "id": "bots", "ask": "How do I turn on bots?", "also": ["enable bots", "add bots", "how to get bots in my match", "play against bots", "player bots", "ai players", "no bots in my game", "remove bots", "turn off bots", "force player ais", "bot count", "bots"], "chip": 6, "host": true,
+      "id": "panelopen", "ask": "The admin panel doesn't open", "also": ["admin panel greyed out", "admin panel wont load", "address of the admin panel", "admin panel link", "url of the admin panel", "where is the admin panel", "open the admin panel"],
+      "when": [
+        { "if": "friend", "say": "On a friend's backend it opens theirs, and only if they turned their remote admin panel on and gave you a sign-in.", "do": ["ask:admins"] },
+        { "if": "stopped", "say": "It lives in the backend, and yours isn't running: {backend}. Once it runs, the button wakes up.", "do": ["fix", "ask:backendfail"] }
+      ],
+      "say": "It opens in your browser: press Admin panel in the menu, or type http://127.0.0.1:5595/admin on this PC (another number if you changed the port). It only opens from this PC. For a phone or a friend, see the button.",
+      "more": [
+        "Then ask the backend: does Home say it's running? If it does, restart it under Settings, Backend, and try the address by hand."
+      ],
+      "do": ["panel:#/dashboard", "ask:admins"],
+      "source": "Core-Backend README, The admin panel; Core-Launcher README, Remote admin panel"
+    },
+    {
+      "id": "bots", "ask": "How do I turn on bots?", "also": ["enable bots", "add bots", "how to get bots in my match", "play against bots", "player bots", "ai players", "remove bots", "turn off bots", "force player ais", "bot count", "bots"], "chip": 6, "host": true,
       "when": [
         { "if": "build<11.0", "say": "On {build} it's Core's own bots, and they're off until you say so. Admin panel, Matchmaking, Player Bots & Server Rules: turn on Force player AIs and set Bot count above 0. Then Save Matchmaking Config. From the next match on you have company." },
         { "if": "build>=11.0", "say": "On {build} Epic's own bots are in Solo, Duos and Squads by themselves. Want them in every mode? Admin panel, Matchmaking, Player Bots & Server Rules, Force player AIs. Then Save Matchmaking Config." }
       ],
       "say": "From 11.00 Epic's own bots are in Solo, Duos and Squads by themselves. Want them in every mode? Admin panel, Matchmaking, Player Bots & Server Rules, Force player AIs. Up to 10.40 that switch turns on Core's bots, and Bot count has to be above 0.",
-      "more": "Bots come with the next match, not the one you're in. Below 11.00, check that Bot count isn't 0. And a match with a custom key gets no bots unless you turn that rule off.",
+      "more": [
+        "Bots come with the next match, not the one you're in. Below 11.00, check that Bot count isn't 0. And a match with a custom key gets no bots unless you turn that rule off.",
+        "Look at the mode as well: from 11.00 on, LTMs only get bots with Force player AIs on and Bot count above 0. A mode's own count of 0 beats both."
+      ],
       "do": ["change:bots", "change:count", "panel:#/matchmaking"],
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
+    },
+    {
+      "id": "nobots", "ask": "Why are there no bots?", "also": ["no bots", "bots dont show up", "force player ai on but no bots", "bots not working", "my bots are stuck", "bot count set but no bots", "no enemies in the match", "turned bots on but the match is empty", "bots are on and nobody is there", "bots broken"], "host": true,
+      "when": [
+        { "if": "build<11.0", "say": "On {build} there are only Core's own bots, so check two things together: Force player AIs is on, and Bot count is above 0. Panel, Matchmaking, Player Bots & Server Rules, and don't forget Save Matchmaking Config. They come with the next match, not this one." }
+      ],
+      "say": "Which mode? Epic's own bots come to Solo, Duos and Squads by themselves. Everywhere else there are none until Force player AIs is on and Bot count is above 0. Panel, Matchmaking, Player Bots & Server Rules, then Save Matchmaking Config. It counts from the next match.",
+      "more": [
+        "Two traps are left. A match with a custom key gets no bots, unless you change that rule. And each mode can have a Bot count of its own on the same page: a 0 there beats the big one.",
+        "Then restart the launcher, so the server gets the newest Core, and play one more match. Still nobody? Report it with the server's log, that one knows why."
+      ],
+      "do": ["change:bots", "change:count", "panel:#/matchmaking"],
+      "source": "CoreV2 #1267; Core-Backend admin panel, Player Bots & Server Rules"
+    },
+    {
+      "id": "botmodes", "ask": "Can other modes have bots?", "also": ["bots in ltms", "bots in arena", "bots in team rumble", "bots only in solo duos squads", "bots in every mode", "bots in 50v50", "ltm without bots", "no bots in ltms", "which modes have bots", "bots for ltm"], "host": true,
+      "when": [
+        { "if": "build<11.0", "say": "Yes. On {build} Core's bots go into every mode once Force player AIs is on and Bot count is above 0. Panel, Matchmaking, Player Bots & Server Rules. The list there gives each mode a number of its own." }
+      ],
+      "say": "Yes. Epic only put them in Solo, Duos and Squads. For LTMs and the rest: panel, Matchmaking, Player Bots & Server Rules, turn on Force player AIs and set Bot count above 0. Both, or nothing happens. Arena and tournaments have bot switches on their own pages.",
+      "more": [
+        "Look at the list of modes on that page: a mode can have its own count, and an empty box means the shared one. Then save, and start a new match."
+      ],
+      "do": ["change:bots", "change:count", "panel:#/matchmaking"],
+      "source": "CoreV2 #1267; Core-Backend admin panel, Game modes with bots, Arena, Tournaments"
     },
     {
       "id": "ch1bots", "ask": "How do I get bots in Chapter 1?", "also": ["enable ch1 bots", "bots season 5", "bots in old seasons", "bots on 7.40", "bots season x", "turn on ch1 bots", "bots for season 3"], "host": true,
@@ -354,8 +574,9 @@
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
     },
     {
-      "id": "botteam", "ask": "Can bots be on my team?", "also": ["bot teammates", "fill my squad with bots", "bots fill team", "play squads alone with bots", "play duos with a bot", "bot teammate"], "host": true,
-      "say": "Yes: Fill players' teams with bots, in the panel under Matchmaking, Player Bots & Server Rules. They take the empty places in Duos and Squads if you queue with Fill on.", "do": ["change:fill", "panel:#/matchmaking"],
+      "id": "botteam", "ask": "Can bots be on my team?", "also": ["bot teammates", "fill my squad with bots", "bots fill team", "play squads alone with bots", "play duos with a bot", "bot teammate", "bots join my squad"], "host": true,
+      "say": "Yes: Fill players' teams with bots, in the panel under Matchmaking, Player Bots & Server Rules. They take the empty places in Duos and Squads if you queue with Fill on.",
+      "do": ["change:fill", "panel:#/matchmaking"],
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
     },
     {
@@ -363,11 +584,18 @@
       "say": "Panel, Matchmaking, Player Bots & Server Rules, in the bots' list of game modes: tick Fill the lobby with bots next to the mode. They take every place left. Then save. Below 11.00 a Bot count of 99 does about the same.", "do": ["change:count", "panel:#/matchmaking"],
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
     },
-    { "id": "events", "ask": "How do I start a live event?", "also": ["start event", "start live event ingame", "play the event", "how to run events", "event broken", "trigger event", "watch live event", "do the event", "events", "how do live events work", "live events"], "chip": 5, "special": "event", "host": true, "say": "", "source": "Core-Backend src/admin/eventschedules.js" },
     {
-      "id": "ltm", "ask": "How do I turn on LTMs?", "also": ["enable ltm", "limited time modes", "play 50v50", "enable playlist", "all game modes", "team rumble missing", "playground", "more game modes", "unlock modes", "enable solid gold", "turn off a mode"], "chip": 3, "host": true,
+      "id": "events", "ask": "How do I start a live event?", "also": ["start event", "start live event ingame", "play the event", "how to run events", "event broken", "trigger event", "watch live event", "do the event", "events", "how do live events work", "live events", "pick the time of an event", "event time"], "chip": 5, "host": true, "special": "event",
+      "say": "",
+      "source": "Core-Backend src/admin/eventschedules.js"
+    },
+    {
+      "id": "ltm", "ask": "How do I turn on LTMs?", "also": ["enable ltm", "limited time modes", "play 50v50", "enable playlist", "all game modes", "team rumble missing", "playground", "more game modes", "unlock modes", "enable solid gold", "turn off a mode", "mode greyed out in the lobby", "mode doesnt show in the lobby"], "chip": 3, "host": true,
       "say": "Panel, Matchmaking, Game Modes & Queues. Tick single modes, or All game modes on if you want the lot. Your lobby shows the ones {build} really has. Save, then restart the game if the list looks old.",
-      "more": "If Original dates is on, single switches do nothing: each LTM then runs only on Epic's days. And The Combine and Party Royale need their own server, on the Servers page.",
+      "more": [
+        "If Original dates is on, single switches do nothing: each LTM then runs only on Epic's days. And The Combine and Party Royale need their own server, on the Servers page.",
+        "Then it isn't in {build}. The panel shows them for every build, your lobby only what the game's files have. Pick a build from the time it ran."
+      ],
       "do": ["change:mode", "change:modes", "change:dates", "panel:#/matchmaking"],
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
     },
@@ -382,25 +610,42 @@
       "source": "Core-Backend src/tournaments/arena.js; panel, Arena"
     },
     {
-      "id": "shop", "ask": "Can I change the item shop?", "also": ["custom shop", "put skins in shop", "random shop", "shop rotation", "old item shop", "new shop now", "shop from an old season"], "host": true,
-      "say": "Panel, Shop, under your season. Historical Shop is what Epic sold that day, Randomized rolls its own, Custom Shop Builder lets you pick every item and price.", "do": ["panel:#/shop"],
+      "id": "shop", "ask": "Can I change the item shop?", "also": ["custom shop", "put skins in shop", "random shop", "shop rotation", "old item shop", "new shop now", "shop from an old season", "shop is empty", "shop shows nothing", "item shop empty"], "host": true,
+      "say": "Panel, Shop, under your season. Historical Shop is what Epic sold that day, Randomized rolls its own, Custom Shop Builder lets you pick every item and price.",
+      "more": [
+        "A game that's already open may still show the old one, so restart it. And with Custom Shop Builder you only get what you put in: empty builder, empty shop.",
+        "Check the season: each one has its own shop page, and yours has to match the build you play."
+      ],
+      "do": ["panel:#/shop"],
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
     },
     {
-      "id": "vbucks", "ask": "How do I get V-Bucks?", "also": ["free vbucks", "give vbucks", "add vbucks", "more vbucks", "need vbucks", "give myself vbucks", "vbucks for kills"], "chip": 3, "host": true,
+      "id": "vbucks", "ask": "How do I get V-Bucks?", "also": ["free vbucks", "give vbucks", "add vbucks", "more vbucks", "need vbucks", "give myself vbucks", "vbucks for kills", "change how many vbucks i have"], "chip": 3, "host": true,
       "say": "On your own backend you're the bank. Panel, Players, click yourself, Overview: type a V-Bucks number and set it. For V-Bucks per kill and win: Matchmaking, Player Bots & Server Rules, Battle Royale V-Bucks Rewards.",
       "do": ["panel:#/players", "panel:#/matchmaking"],
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
     },
     {
       "id": "buyvbucks", "ask": "The V-Bucks store page won't load", "also": ["page load fail", "buy vbucks broken", "purchase page broken", "store page blank", "certificate trust", "pageloadfail"],
-      "say": "From 7.00 that page wants a certificate Windows trusts. Settings, Backend, Buying V-Bucks (local HTTPS), Trust the certificate. Or give yourself V-Bucks in the panel, it's quicker.", "do": ["settings:2", "ask:vbucks"],
+      "say": "From 7.00 that page wants a certificate Windows trusts. Settings, Backend, Buying V-Bucks (local HTTPS), Trust the certificate. Or give yourself V-Bucks in the panel, it's quicker.",
+      "more": [
+        "Does Settings, Backend, Buying V-Bucks say the certificate is outdated? Then trust it once more. Restart the game after that. On a friend's PC this page doesn't work yet, so let the host give them V-Bucks."
+      ],
+      "do": ["settings:2", "ask:vbucks"],
       "source": "LocalCertificateTrust.cs; SettingsPage.xaml, Buying V-Bucks (local HTTPS)"
     },
     {
       "id": "skins", "ask": "How do I get all skins?", "also": ["full locker", "unlock everything", "give skins", "all cosmetics", "get a skin", "free skins", "my locker is empty"], "chip": 2, "host": true,
       "say": "Panel, Players, click yourself, Account, Grant full locker. Every skin, every style. Only want one? + Give Cosmetics is right beside it.", "do": ["panel:#/players"],
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
+    },
+    {
+      "id": "presets", "ask": "How do locker presets work?", "also": ["save locker preset", "locker presets", "preset crash", "save my outfit", "saved loadouts", "loadout", "rename preset", "how many presets", "random preset"], "builds": "12.21-",
+      "say": "In the locker, save what you wear as a preset and switch between them later. The game has that from 12.20 on, and a random one from 13.20. They're saved with your account on the backend.",
+      "more": [
+        "Making or renaming one used to break, and that's fixed. Restart the launcher so the backend updates, and log in once more."
+      ],
+      "source": "Core-Backend src/profiles/cosmeticlocker.js (12.20 and 13.20); Core-Backend #539, #560"
     },
     {
       "id": "battlepass", "ask": "How do I level up the Battle Pass?", "also": ["battlepass tiers", "give battle stars", "set my level", "account level", "all battle pass rewards"], "host": true,
@@ -449,8 +694,9 @@
       "source": "Core-Backend README, Play with friends"
     },
     {
-      "id": "cheats", "ask": "How do cheat commands work?", "also": ["cheat commands", "use cheats", "console commands", "corecheats", "turn off cheats", "cheat codes"], "host": true,
-      "say": "In the match open the console and type cheat corecheats: that lists them all. Or use the box under a server's tab in Logs, e.g. giveweapon Scar /all/. Who may cheat: panel, Settings, General & Access, Cheats. A server notices within 30 seconds.", "do": ["go:Logs", "panel:#/settings"],
+      "id": "cheats", "ask": "How do cheat commands work?", "also": ["cheat commands", "use cheats", "console commands", "corecheats", "turn off cheats", "cheat codes", "type commands", "where to type cheats"], "host": true,
+      "say": "In the match open the console and type cheat corecheats: that lists them all. Or use the box under a server's tab in Logs, e.g. giveweapon Scar /all/. Who may cheat: panel, Settings, General & Access, Cheats. A server notices within 30 seconds.",
+      "do": ["go:Logs", "panel:#/settings"],
       "source": "CoreV2 FortCheatManager.cpp, CoreCheats; README, Host commands"
     },
     {
@@ -469,27 +715,125 @@
       "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend"
     },
     { "id": "backup", "ask": "How do I back up my accounts?", "also": ["backup backend", "save my progress", "restore accounts", "lost my account", "my progress is gone", "copy of all accounts"], "host": true, "say": "Panel, Backup, Back up now. Restoring is on the same page. Do it before you try something stupid, not after.", "do": ["panel:#/backup"], "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend" },
-    { "id": "stw", "ask": "Does Save the World work?", "also": ["play stw", "stw missions", "stw broken"], "say": "Yes. Save the World needs a server too: on Servers, keep at least one under Save the World. If the mission screen opens but no mission loads, the server's log may say the missions aren't in your copy of the build. Then you need a complete copy.", "do": ["go:Servers"], "source": "Core-Launcher README, Save the World servers; Core-Backend #585" },
-    { "id": "creative", "ask": "How do I play Creative?", "also": ["new to creative", "creative mode", "creative server", "start creative"], "builds": "7.0-", "say": "Pick Creative in the lobby, from 7.00 on. On 12.00 and up, leave the Creative switch on Servers on, it loads quicker that way.", "do": ["go:Servers"], "source": "KnownBuilds (Creative from 7.00); SettingsPage.xaml, Creative" },
+    {
+      "id": "stw", "ask": "Does Save the World work?", "also": ["play stw", "stw missions", "stw broken", "save the world server", "save the world no server found"],
+      "say": "Yes. Save the World needs a server too: on Servers, keep at least one under Save the World. If the mission screen opens but no mission loads, the server's log may say the missions aren't in your copy of the build. Then you need a complete copy.",
+      "more": [
+        "Look at that server's card. If it says the missions aren't in your copy, two files are missing: pakchunk11-WindowsClient.pak and pakchunk11_s1-WindowsClient.pak. Only a complete copy helps.",
+        "If it says Ready and the mission still doesn't open, restart it and launch once, then wait. After that the server's log has the answer."
+      ],
+      "do": ["go:Servers"],
+      "source": "Core-Launcher README, Save the World servers; Core-Backend #585"
+    },
+    {
+      "id": "creative", "ask": "How do I play Creative?", "also": ["new to creative", "creative mode", "creative server", "start creative", "creative doesnt load", "creative stuck loading", "creative island doesnt load", "creative takes ages", "creative", "stuck loading creative"], "builds": "7.0-",
+      "say": "Pick Creative in the lobby, from 7.00 on. On 12.00 and up, leave the Creative switch on Servers on, it loads quicker that way.",
+      "more": [
+        "The first island on a fresh server takes a while. Look at Servers: one has to say Ready and be empty, each Creative party gets a server of its own.",
+        "Then restart that server on its card, and look whether another island loads. If only that one hangs, export it under Islands and report it."
+      ],
+      "do": ["go:Servers"],
+      "source": "KnownBuilds (Creative from 7.00); SettingsPage.xaml, Creative"
+    },
     { "id": "builds_allowed", "ask": "Can I limit which builds may join?", "also": ["allowed builds", "only allow one build", "update required message", "only let people join with one build"], "host": true, "say": "Panel, Settings, General & Access, Allowed Builds. Tick the ones that may log in.", "do": ["panel:#/settings"], "source": "Core-Backend admin panel (index of settings) and README; changes checked against a real Core-Backend" },
 
     { "id": "season1", "ask": "What's in Season 1?", "also": ["season1", "what does season1 have", "about season1"], "say": "Season 1 is 1.8 to 1.10, and Battle Royale itself starts with 1.7.2. No Battle Pass yet: you level up and buy from the Season Shop. 1.1 and 1.2 only have Save the World.", "source": "detect.js seasons; panel, Season 1 rules" },
     { "id": "season2", "ask": "What's in Season 2?", "also": ["season2", "what does season2 have", "about season2"], "say": "Season 2 is 1.11 to 2.5. The first Battle Pass: 70 tiers, the Blue Squire at the start and the Black Knight at the end.", "source": "gamedata bookPaidRewards 2.x" },
     { "id": "season3", "ask": "What's in Season 3?", "also": ["season3", "what does season3 have", "about season3"], "say": "Season 3 is 3.0 to 3.6. The Mission Specialist on tier 1, The Reaper on tier 100, and on 3.6 the meteors come down.", "do": ["ask:event.meteorStrike"], "source": "gamedata 3.x; eventschedules.js meteorStrike" },
     { "id": "season4", "ask": "What's in Season 4?", "also": ["season4", "what does season4 have", "about season4", "superhero season"], "say": "Season 4 is 4.0 to 4.5. Heroes and villains, Omega on tier 100, and the rocket launch on 4.5.", "do": ["ask:event.rocket"], "source": "gamedata 4.x; eventschedules.js rocket" },
-    { "id": "season5", "ask": "What's in Season 5?", "also": ["season5", "what does season5 have", "about season5", "viking season"], "say": "Season 5 is 5.0 to 5.41. Drift and the Huntress start the pass, Ragnarok ends it. Kevin the Cube shows up on 5.30.", "do": ["ask:event.cube"], "source": "gamedata 5.x; eventschedules.js cube" },
-    { "id": "season6", "ask": "What's in Season 6?", "also": ["season6", "what does season6 have", "about season6"], "say": "Season 6 is 6.00 to 6.31. An island floats over Loot Lake, Calamity and DJ Yonder start the pass, and the Butterfly waits on 6.21.", "do": ["ask:event.butterfly"], "source": "gamedata 6.x; eventschedules.js butterfly" },
-    { "id": "season7", "ask": "What's in Season 7?", "also": ["season7", "what does season7 have", "about season7", "snow season", "planes season"], "say": "Season 7 is 7.00 to 7.40. Creative starts here. There's 14 Days of Fortnite on 7.10, the Ice King's storm on 7.20 and Marshmello's concert on 7.30.", "do": ["ask:event.festivus"], "source": "gamedata 7.x; eventschedules.js iceKing, festivus" },
-    { "id": "season8", "ask": "What's in Season 8?", "also": ["season8", "what does season8 have", "about season8", "pirate season", "volcano season"], "say": "Season 8 is 8.00 to 8.51. Pirates, Peely, a volcano, and on 8.51 the Unvaulting.", "do": ["ask:event.unvaulting"], "source": "gamedata 8.x; eventschedules.js unvaulting" },
-    { "id": "season9", "ask": "What's in Season 9?", "also": ["season9", "what does season9 have", "about season9", "future season", "neo tilted season"], "say": "Season 9 is 9.00 to 9.41. 100 Fortbytes to find, a mech growing at Pressure Plant, and the Final Showdown on 9.40.", "do": ["ask:event.finalShowdown"], "source": "eventschedules.js season9Lobby, map930, finalShowdown" },
-    { "id": "season10", "ask": "What's in Season X?", "also": ["season10", "what does season10 have", "about season10", "mech season"], "say": "Season X is 10.00 to 10.40. The B.R.U.T.E., old places coming back by rift, and The End on 10.40.", "do": ["ask:event.theEnd"], "source": "eventschedules.js seasonX, theEnd" },
-    { "id": "season11", "ask": "What's in Chapter 2 Season 1?", "also": ["season11", "what does season11 have", "about season11"], "say": "Chapter 2 Season 1 is 11.00 to 11.50. New island, Epic's own bots, a Winterfest lodge on 11.31 and Star Wars at Risky Reels on 11.30.", "do": ["ask:event.galileoLive1130"], "source": "eventschedules.js; CoreV2 bots from 11.00" },
-    { "id": "season12", "ask": "What's in Chapter 2 Season 2?", "also": ["season12", "what does season12 have", "about season12", "spy season", "midas season"], "say": "Chapter 2 Season 2 is 12.00 to 12.61. Spies: Midas, Meowscles, henchmen. Deadpool on 12.30, Travis Scott on 12.41, The Device on 12.61.", "do": ["ask:event.theDevice1261"], "source": "gamedata 12.x; eventschedules.js; CoreV2 #1158" },
-    { "id": "season13", "ask": "What's in Chapter 2 Season 3?", "also": ["season13", "what does season13 have", "about season13", "water season", "flooded map season"], "say": "Chapter 2 Season 3 is 13.00 to 13.40. The island is under water and dries out bit by bit. On 13.40 you can drive cars.", "source": "patch notes 13.20 to 13.40" },
-    { "id": "season14", "ask": "What's in Chapter 2 Season 4?", "also": ["season14", "what does season14 have", "about season14", "marvel season"], "say": "Chapter 2 Season 4 is 14.00 to 14.60. Marvel everywhere: Doctor Doom, Iron Man, Midas' Revenge on 14.40, and Galactus on 14.60.", "do": ["ask:event.galactusEvent1460"], "source": "patch notes 14.00 to 14.60" },
-    { "id": "season15", "ask": "What's in Chapter 2 Season 5?", "also": ["season15", "what does season15 have", "about season15", "mandalorian season", "bounty season"], "say": "Chapter 2 Season 5 is 15.00 to 15.30. The Mandalorian walks around with his ship. Snow and Snowdown quests on 15.10. {support}.", "do": ["ask:event.newYear2021"], "source": "eventschedules.js mandalorian, snowdown" },
+    {
+      "id": "season5", "ask": "What's in Season 5?", "also": ["season5", "what does season5 have", "about season5", "viking season", "when did season 5 come out", "when was season 5", "season 5 release"],
+      "say": "Season 5 is 5.0 to 5.41. Drift and the Huntress start the pass, Ragnarok ends it. Kevin the Cube shows up on 5.30. It ran from 12 July to 27 September 2018.",
+      "do": ["ask:event.cube"],
+      "source": "gamedata 5.x; eventschedules.js cube; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season6", "ask": "What's in Season 6?", "also": ["season6", "what does season6 have", "about season6", "when did season 6 come out", "when was season 6"],
+      "say": "Season 6 is 6.00 to 6.31. An island floats over Loot Lake, Calamity and DJ Yonder start the pass, and the Butterfly waits on 6.21. It ran from 27 September to 6 December 2018.",
+      "do": ["ask:event.butterfly"],
+      "source": "gamedata 6.x; eventschedules.js butterfly; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season7", "ask": "What's in Season 7?", "also": ["season7", "what does season7 have", "about season7", "snow season", "planes season", "when did season 7 come out", "when was season 7"],
+      "say": "Season 7 is 7.00 to 7.40. Creative starts here. There's 14 Days of Fortnite on 7.10, the Ice King's storm on 7.20 and Marshmello's concert on 7.30. It ran from 6 December 2018 to 28 February 2019.",
+      "do": ["ask:event.festivus"],
+      "source": "gamedata 7.x; eventschedules.js iceKing, festivus; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season8", "ask": "What's in Season 8?", "also": ["season8", "what does season8 have", "about season8", "pirate season", "volcano season", "when did season 8 come out", "when was season 8"],
+      "say": "Season 8 is 8.00 to 8.51. Pirates, Peely, a volcano, and on 8.51 the Unvaulting. It ran from 28 February to 9 May 2019.",
+      "do": ["ask:event.unvaulting"],
+      "source": "gamedata 8.x; eventschedules.js unvaulting; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season9", "ask": "What's in Season 9?", "also": ["season9", "what does season9 have", "about season9", "future season", "neo tilted season", "when did season 9 come out", "when was season 9"],
+      "say": "Season 9 is 9.00 to 9.41. 100 Fortbytes to find, a mech growing at Pressure Plant, and the Final Showdown on 9.40. It ran from 9 May to 1 August 2019.",
+      "do": ["ask:event.finalShowdown"],
+      "source": "eventschedules.js season9Lobby, map930, finalShowdown; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season10", "ask": "What's in Season X?", "also": ["season10", "what does season10 have", "about season10", "mech season", "when did season 10 come out", "when was season 10"],
+      "say": "Season X is 10.00 to 10.40. The B.R.U.T.E., old places coming back by rift, and The End on 10.40. It ran from 1 August to 13 October 2019.",
+      "do": ["ask:event.theEnd"],
+      "source": "eventschedules.js seasonX, theEnd; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season11", "ask": "What's in Chapter 2 Season 1?", "also": ["season11", "what does season11 have", "about season11", "when did season 11 come out", "when was season 11"],
+      "say": "Chapter 2 Season 1 is 11.00 to 11.50. New island, Epic's own bots, a Winterfest lodge on 11.31 and Star Wars at Risky Reels on 11.30. It ran from 15 October 2019 to 20 February 2020.",
+      "do": ["ask:event.galileoLive1130"],
+      "source": "eventschedules.js; CoreV2 bots from 11.00; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season12", "ask": "What's in Chapter 2 Season 2?", "also": ["season12", "what does season12 have", "about season12", "spy season", "midas season", "when did season 12 come out", "when was season 12"],
+      "say": "Chapter 2 Season 2 is 12.00 to 12.61. Spies: Midas, Meowscles, henchmen. Deadpool on 12.30, Travis Scott on 12.41, The Device on 12.61. It ran from 20 February to 17 June 2020.",
+      "do": ["ask:event.theDevice1261"],
+      "source": "gamedata 12.x; eventschedules.js; CoreV2 #1158; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season13", "ask": "What's in Chapter 2 Season 3?", "also": ["season13", "what does season13 have", "about season13", "water season", "flooded map season", "when did season 13 come out", "when was season 13"],
+      "say": "Chapter 2 Season 3 is 13.00 to 13.40. The island is under water and dries out bit by bit. On 13.40 you can drive cars. It ran from 17 June to 27 August 2020.",
+      "source": "patch notes 13.20 to 13.40; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season14", "ask": "What's in Chapter 2 Season 4?", "also": ["season14", "what does season14 have", "about season14", "marvel season", "when did season 14 come out", "when was season 14"],
+      "say": "Chapter 2 Season 4 is 14.00 to 14.60. Marvel everywhere: Doctor Doom, Iron Man, Midas' Revenge on 14.40, and Galactus on 14.60. It ran from 27 August to 2 December 2020.",
+      "do": ["ask:event.galactusEvent1460"],
+      "source": "patch notes 14.00 to 14.60; dates: Core-Backend src/events/datedflags.js"
+    },
+    {
+      "id": "season15", "ask": "What's in Chapter 2 Season 5?", "also": ["season15", "what does season15 have", "about season15", "mandalorian season", "bounty season"],
+      "say": "Chapter 2 Season 5 is 15.00 to 15.30. The Mandalorian walks around with his ship. Snow and Snowdown quests on 15.10. {support}. It began on 2 December 2020.",
+      "do": ["ask:event.newYear2021"],
+      "source": "eventschedules.js mandalorian, snowdown; date: Core-Backend src/events/datedflags.js"
+    },
     { "id": "orders", "ask": "What can you change in the panel for me?", "also": ["change panel settings for me", "what can you do in the admin panel", "do it for me", "corey change a setting", "can you set things"], "host": true, "say": "Tell me, and I ask before I touch anything. Try: give Bob 500 V-Bucks. Set my level to 50. Give me the Renegade Raider skin. 100 V-Bucks per win in LTMs. Double XP. Turn on Solid Gold. Shuffle the shop. Unlock all weeks. Announce: servers restart at 8. Only EU servers. Bans, passwords and deleting stay with you.", "do": ["panel:#/dashboard"], "source": "Core-Launcher HostOrder.cs and BackendAdminActions.Orders.cs" },
-    { "id": "whatiscore", "ask": "What is Core?", "whole": ["(so )?(what|whats)( (exactly|even|is|the))* (this|that|it|core)( (is|for|about|all|exactly|even|core))*( (app|thing|program|launcher|page|place|website|game|chat))*( (for|about))?", "how (does|do|did) (this|it|core|that|the)( (app|thing|program|launcher|page|place|website|game|chat))*( (work|works|all|exactly|even))+", "what (does|do|can) (this|it|core|the)( (app|thing|program|launcher|page|place|website|game|chat))*( (even|actually|all))* do", "is (this|it|that)( (the|real|a|actually|official|an))* fortnite( (game|server))?"], "also": ["whatiscore", "what does core do"], "say": "Old Fortnite seasons, playable again. Your own backend and servers run on your PC, so nobody has to switch anything back on for you. Alone, with bots or with friends. It's made by fans, not by Epic.", "do": ["tour"], "source": "READMEs of the three repositories" },
+    {
+      "id": "whatiscore", "ask": "What is Core?", "also": ["whatiscore", "what does core do"], "whole": ["(so )?(what|whats)( (exactly|even|is|the))* (this|that|it|core)( (is|for|about|all|exactly|even|core))*( (app|thing|program|launcher|page|place|website|game|chat))*( (for|about))?", "how (does|do|did) (this|it|core|that|the)( (app|thing|program|launcher|page|place|website|game|chat))*( (work|works|all|exactly|even))+", "what (does|do|can) (this|it|core|the)( (app|thing|program|launcher|page|place|website|game|chat))*( (even|actually|all))* do", "is (this|it|that)( (the|real|a|actually|official|an))* fortnite( (game|server))?", "(explain|describe|tell me about|introduce) core( (to|for) me)?"],
+      "say": "Old Fortnite seasons, playable again. Your own backend and servers run on your PC, so nobody has to switch anything back on for you. Alone, with bots or with friends. It's made by fans, not by Epic.",
+      "do": ["tour"],
+      "source": "READMEs of the three repositories"
+    },
+    {
+      "id": "affiliated", "ask": "Is Core made by Epic?", "also": ["is core official", "made by epic games", "are you from epic", "is core legal", "is this legal", "affiliated with epic", "does epic support core", "official fortnite"], "whole": ["(is|are)( (this|it|core|you|the|launcher))+( (made|by|from|an?|part of|owned|the|real|with))*( (epic|official|legal|allowed|illegal|epic games))+"],
+      "say": "No. Core is made by fans and isn't affiliated with, endorsed or supported by Epic Games. It has none of Epic's files either, you bring your own copy of the game. If you ask me about law: I'm a letter, not a lawyer.",
+      "do": ["ask:epic"],
+      "source": "CoreV2 README, independent community project; Core-Launcher README"
+    },
+    {
+      "id": "safe", "ask": "Is Core safe?", "also": ["is it safe", "is core a virus", "is this a scam", "can i trust core", "is it malware", "does core steal anything", "is the launcher safe"], "whole": ["(is|are)( (this|it|core|the|app|launcher|you))+( (really|actually|even|a|an|safe|virus|scam|legit|malware|trustworthy|trusted|dangerous|or))+", "(will|does|can|could) (this|it|core) (hack|infect|harm|break|damage)( (me|my|pc|computer))*"],
+      "say": "You can check, that's the best part: all of the code is public. The launcher checks every download before it uses it, keeps everything in one folder and sends your logs nowhere by itself. Get it only from Core's GitHub. And never type your Epic password anywhere in here.",
+      "more": [
+        "An antivirus may still complain, because the launcher loads its own DLLs into an old game. That's what it's for. And when you host, give your address only to people you trust: without passwords, anybody who has it can log in under any name."
+      ],
+      "do": ["ask:antivirus", "ask:privacy", "ask:opensource"],
+      "source": "Core-Launcher README, Updates (SHA-256), Your own paks, Send logs, Play with friends"
+    },
+    {
+      "id": "maxplayers", "ask": "How many people can play?", "also": ["how many players in a match", "max players", "player limit", "how many people can join my server", "how many friends can play", "100 players"],
+      "say": "Up to 100 in a normal Battle Royale match, like Epic had it. Your PC and your upload give up before that, but where exactly I don't know, nobody measured it. Each match needs a server of its own. Empty places can go to bots.",
+      "do": ["ask:moreservers", "ask:botlobby"],
+      "source": "Core-Backend admin panel, Solo (100 players); Core-Launcher README, Servers"
+    },
     { "id": "requirements", "ask": "What PC do I need?", "also": ["system requirements", "can my pc run this", "how much ram do i need", "minimum specs", "is my pc good enough", "which gpu", "can my laptop run it", "can my pc handle it"], "say": "Windows 10 or 11, 64 bit. Memory is the thing: the game itself, about 2 GB for each server and 2 GB for the rest. If it's tight, keep one server.", "source": "Core-Launcher README, Requirements" },
     { "id": "diskspace", "ask": "How much disk space does it need?", "also": ["how much space", "how much storage", "how big is it", "hard drive space", "ssd full", "which drive for the builds", "how many gb"], "say": "The builds are the big part, and those are yours. They can sit on any drive, Settings, Builds, Add build takes any folder. Just not in OneDrive, that one hides files.", "source": "BuildCheck.cs (OneDrive); Settings, Builds" },
     { "id": "installcore", "ask": "How do I install the launcher?", "also": ["install launcher", "setup launcher", "where to put corelauncher", "how can my friend get the launcher"], "say": "You're in it already. For somebody else: get CoreLauncher.exe from Core's GitHub, start it, pick a build folder. There's no installer.", "source": "Core-Launcher README, Getting started" },
@@ -504,7 +848,10 @@
     { "id": "reportbug", "ask": "How do I report a bug?", "also": ["report a bug", "bug report", "found a bug", "where to report bugs", "make an issue", "something doesnt work in the match", "tell you about a bug"], "say": "Report a bug, here or in the menu. Pick what it's about and say what happened. It packs the logs, fills in the versions and opens the form on GitHub, you drag the zip in and press Create. No GitHub account? It helps you post it on the Discord.", "do": ["report", "discord"], "source": "Report/ReportPrompt.xaml, Report/ReportViewModel.cs" },
     { "id": "idea", "ask": "I have an idea for Core", "also": ["feature request", "suggestion", "make a suggestion", "you should add a feature", "wish for core"], "say": "Nice. Report a bug has a box for it: I have an idea. Or put it on the Discord. Ideas with a reason win.", "do": ["report", "discord"], "source": "Report/ReportPrompt.xaml, I have an idea" },
     { "id": "whichlog", "ask": "Which log do you need?", "also": ["what log to send", "server log or client log", "game log", "fortnitegame.log", "which logs", "client log file"], "say": "Game crashed: FortniteGame.log, in %LOCALAPPDATA%\\FortniteGame\\Saved\\Logs. Server crashed: that server's tab in Logs. Can't log in: the backend's tab. Not sure? I pack the launcher's, the backend's and the servers', you add FortniteGame.log.", "do": ["go:Logs", "logs"], "source": "Core-Launcher README, Logs; closed issues asking for logs (CoreV2 #1105, #1153)" },
-    { "id": "serverfail", "ask": "Why did my server stop?", "also": ["server stopped by itself", "server shut down", "server failed"], "chip": 9, "chipIf": "failed", "special": "trouble", "source": "CoreyHelp.Trouble: the launcher's log against troubles" },
+    {
+      "id": "serverfail", "ask": "Why did my server stop?", "also": ["server stopped by itself", "server shut down", "server failed", "server went down", "server crashing out of nowhere"], "chip": 9, "chipIf": "failed", "special": "trouble",
+      "source": "CoreyHelp.Trouble: the launcher's log against troubles"
+    },
     { "id": "registering", "ask": "What does Almost ready mean?", "also": ["server almost ready", "stuck on almost ready", "server registering", "stuck on registering", "registering forever", "registering"], "say": "The server is up and is just telling the backend where it is. Takes about a minute, then it says Ready.", "do": ["go:Servers"], "source": "Core-Launcher README, Servers (35 to 75 s); ServerState.Registering in MainViewModel.cs" },
     { "id": "serverbyone", "ask": "Why do servers start one by one?", "also": ["only one server starts", "servers boot one after another", "second server waiting", "start all servers at once"], "say": "Booting one eats your processor. Two at once needs roughly 6 GB of free memory and 8 processor threads. With less they take turns, that's quicker than all of them crawling.", "do": ["go:Servers"], "source": "Core-Launcher README; Core-Launcher #33" },
     { "id": "readytimeout", "ask": "My slow PC needs longer for a server", "also": ["ready timeout", "server timeout", "server times out", "server takes 10 minutes", "longer server start", "server needs more time"], "say": "Settings, Servers, Advanced, Ready timeout. It's 180 seconds, and a server that still moves gets up to 10 minutes anyway. 0 waits forever.", "do": ["settings:3"], "source": "Core-Launcher README, Ready timeout; ServerPool.SlowReadyTimeout" },
@@ -513,15 +860,42 @@
     { "id": "hostforfriend", "ask": "Can I host servers for a friend's backend?", "also": ["trusted hosting ips", "lend my pc as server", "gameserver on another pc", "help my friend with hosting", "friends pc is weak host for him", "trusted hosting"], "say": "Yes. Your friend adds your IP in the panel: Settings, Trusted Hosting IPs. Then connect to that backend here and turn Host servers on.", "do": ["go:Servers"], "source": "Core-Backend README, Gameservers on other PCs" },
     { "id": "otherteam", "ask": "My friend is on another team", "also": ["friend not on my team", "same lobby different team", "not in the same squad", "party split up", "teammate is an enemy", "put in different teams"], "say": "That was a bug, and it's fixed. Both of you: restart the launcher so it updates, then start the game again and be in one party before you ready up.", "source": "Core-Launcher #36" },
     { "id": "firewall", "ask": "What about the Windows Firewall?", "also": ["windows firewall", "firewall popup", "open these ports", "firewall blocks friends", "allow in firewall"], "say": "When you host for others, the launcher asks to open the ports. Say Open these ports, Windows asks once, done. Skipped it? Settings, Servers, Windows Firewall.", "do": ["settings:3"], "source": "FirewallPrompt.xaml; Core-Launcher README" },
-    { "id": "vpn", "ask": "How do I use Hamachi, Radmin or Tailscale?", "also": ["hamachi", "radmin", "tailscale", "zerotier", "vpn", "play without portforward"], "say": "Everybody installs the same one and joins the same network. The host turns on remote access, friends type the host's VPN address with :5595 behind it. No router needed.", "source": "Core-Backend README, Play with friends" },
+    {
+      "id": "vpn", "ask": "How do I use Hamachi, Radmin or Tailscale?", "also": ["hamachi", "radmin", "tailscale", "zerotier", "vpn", "play without portforward", "play without port forwarding"],
+      "say": "Everybody installs the same one and joins the same network. The host turns on remote access, friends type the host's VPN address with :5595 behind it. No router needed.",
+      "more": [
+        "Test connection fails? Then remote access is off, or the address is the wrong one: it has to be the host's VPN address from the panel, Friends. In the match but thrown out: open the ports in the host's Windows Firewall."
+      ],
+      "source": "Core-Backend README, Play with friends"
+    },
     { "id": "myip", "ask": "Which address do I give my friend?", "also": ["what is my ip", "find my ip address", "which ip do friends need", "what friends enter", "address my friend types in", "server address for friends"], "host": true, "say": "It's in the panel under Friends, What friends enter. Only give it to people you know.", "do": ["panel:#/friends"], "source": "Core-Backend README, Play with friends" },
     { "id": "domain", "ask": "Can I use my own domain?", "also": ["domain name", "reverse proxy", "cloudflare", "duckdns", "https address for friends", "dynamic dns"], "host": true, "say": "Yes. Friends can type a name instead of an IP, https:// works too. Panel, Friends: Public address, and Behind a reverse proxy for the fancy setups.", "do": ["panel:#/friends"], "source": "Core-Backend README, Play with friends; panel index" },
     { "id": "samebuild", "ask": "Does my friend need the same build?", "also": ["friend same version", "friend has another build", "friend has a different build", "do we need the same season", "version mismatch friend", "friend has another season"], "say": "Yes, exactly the same one. You've picked {build}.", "source": "Core-Backend README, Play with friends" },
-    { "id": "friendslist", "ask": "How do I invite somebody to my party?", "also": ["party invite", "ingame friends list", "send friend request", "party broken", "friend shows offline", "join party in lobby", "invite my friend in the lobby", "cant invite friend"], "say": "Both log in to the same backend. In the lobby, open the friends list, send a request by name, accept it there, then invite. Names are the launcher's names, not Epic's.", "source": "Core-Backend services/friends/lists.js, services/account/public.js" },
-    { "id": "voicechat", "ask": "Does voice chat work?", "also": ["voicechat", "voice", "mic", "microphone broken", "cant hear my friend", "talk to my team", "vivox"], "builds": "5.10-", "when": [{ "if": "build>=14.50", "say": "On {build} not in the lobby or the party: from 14.50 on the game has no voice chat of its own anymore. In a match Core has its own there. If you don't hear each other in one, tell us on the Discord. The panel's Voice chat (Vivox) switch does nothing on these builds.", "do": ["discord"] }], "say": "On {build}, yes: in the lobby, in the party and in your team. If you hear nothing: check voice chat in the game's sound settings, and the host's panel, Settings, Voice chat (Vivox). Friends over the internet need the host's UDP ports 5060 and 5062 to 5199 too.", "do": ["change:voice", "panel:#/settings"], "source": "Core-Backend src/vivox/service.js (5.10 to 14.40, none from 14.50) and README, vivoxVoice; Core-Backend #96, #166, #489, #608" },
+    {
+      "id": "friendslist", "ask": "How do I invite somebody to my party?", "also": ["party invite", "ingame friends list", "send friend request", "party broken", "friend shows offline", "join party in lobby", "invite my friend in the lobby", "cant invite friend", "add a friend in the lobby"],
+      "say": "Both log in to the same backend. In the lobby, open the friends list, send a request by name, accept it there, then invite. Names are the launcher's names, not Epic's.",
+      "source": "Core-Backend services/friends/lists.js, services/account/public.js"
+    },
+    {
+      "id": "voicechat", "ask": "Does voice chat work?", "also": ["voicechat", "voice", "mic", "microphone broken", "cant hear my friend", "talk to my team", "vivox", "voice indicator", "voice chat icon doesnt show"], "builds": "5.10-",
+      "when": [
+        { "if": "build>=14.50", "say": "On {build} not in the lobby or the party: from 14.50 on the game has no voice chat of its own anymore. In a match Core has its own, for your team. We don't know yet if it works both ways everywhere. Try open microphone first, then push to talk. The panel's Voice chat (Vivox) switch does nothing on these builds.", "do": ["report"] }
+      ],
+      "say": "On {build}, yes: in the lobby, in the party and in your team. If you hear nothing: check voice chat in the game's sound settings, and the host's panel, Settings, Voice chat (Vivox). Friends over the internet need the host's UDP ports 5060 and 5062 to 5199 too.",
+      "more": [
+        "Then find out whose side it is. You hear them, but they don't hear you? It's your microphone or your game's sound settings. The other way round, it's theirs. Both silent: the host's switch or the host's ports."
+      ],
+      "do": ["change:voice", "panel:#/settings"],
+      "source": "Core-Backend src/vivox/service.js (5.10 to 14.40, none from 14.50) and README, vivoxVoice; Core-Backend #96, #166, #489, #608"
+    },
     { "id": "textchat", "ask": "Does the text chat work?", "also": ["chat ingame", "whisper a friend", "party chat", "write to my friend"], "say": "Yes, whispers and party chat go through your backend, like friends do.", "source": "Core-Backend README, ports (XMPP chat and parties)" },
     { "id": "alone", "ask": "Can I play alone?", "also": ["singleplayer", "play solo offline", "without friends", "play by myself", "do i need friends to play"], "say": "Sure. Your own backend, your own server, and bots if you want somebody to shoot at. Nobody else has to be online.", "do": ["ask:bots"], "source": "Core-Launcher README, Home" },
-    { "id": "friendlobby", "ask": "My friend gets sent back to the lobby", "also": ["friend stuck on loading screen", "friend cant load in", "friend kicked to lobby", "friend gets in backend but not the match", "friend goes back to the lobby", "friend gets kicked back to the lobby"], "say": "If login works but the match doesn't, the UDP ports are missing. Panel, Friends, Ports to forward shows them all: 7777 and up, 15000 and up. And open them in the Windows Firewall too.", "do": ["settings:3", "panel:#/friends"], "source": "Core-Backend README, Play with friends; FirewallPrompt.xaml" },
+    {
+      "id": "friendlobby", "ask": "My friend gets sent back to the lobby", "also": ["friend stuck on loading screen", "friend cant load in", "friend kicked to lobby", "friend gets in backend but not the match", "friend goes back to the lobby", "friend gets kicked back to the lobby", "friends get kicked when the match starts"],
+      "say": "If login works but the match doesn't, the UDP ports are missing. Panel, Friends, Ports to forward shows them all: 7777 and up, 15000 and up. And open them in the Windows Firewall too.",
+      "do": ["settings:3", "panel:#/friends"],
+      "source": "Core-Backend README, Play with friends; FirewallPrompt.xaml"
+    },
     { "id": "askemail", "ask": "The game asks for e-mail and password", "also": ["game wants email", "login screen shows up", "epic login page", "email login", "fortnite login screen", "fortnite wants me to log in"], "host": true, "say": "Then this build isn't allowed on the backend. Panel, Settings, General & Access, Allowed Builds: tick it, then start the game again.", "do": ["panel:#/settings"], "source": "CoreV2 #1194" },
     { "id": "portal", "ask": "What's the web portal?", "also": ["web portal", "register account website", "player portal", "see my account in browser", "website for players"], "host": true, "say": "A small website of your backend. Players register there, link an e-mail and look at their stats, shop and challenges. The link is in the panel: Settings, Player Web Portal.", "do": ["panel:#/settings"], "source": "Core-Backend README, My Account tab" },
     { "id": "savedwhere", "ask": "Where is my progress saved?", "also": ["data folder", "save files", "where are accounts saved", "account files", "account folder"], "say": "With the backend you play on. For your own that's the launcher's data folder: Settings, About, Open data folder. Look, don't touch, and make a backup in the panel first.", "do": ["settings:5", "ask:backup"], "source": "Core-Launcher README, Files" },
@@ -541,10 +915,25 @@
     { "id": "radio", "ask": "Why is the car radio silent?", "also": ["car radio", "radio station", "beat box radio", "radio yonder", "music in the car"], "builds": "13.40-", "say": "Radio Yonder, Power Play and Party Royale play. Beat Box stays silent, its songs are gone and we don't put others on it. The switch is in the panel, Settings, Car radio.", "do": ["panel:#/settings"], "source": "Core-Backend #587" },
     { "id": "ch2intro", "ask": "How do I see the Chapter 2 intro?", "also": ["ch2 intro", "chapter 2 intro", "bus opening on the new island"], "host": true, "builds": "11.0-11.50", "say": "Panel, Settings, Gameplay, STW & Cosmetics, Chapter 2 Intro. It's a switch.", "do": ["panel:#/settings"], "source": "panel index, Chapter 2 Intro (11.00 - 11.50)" },
     { "id": "morexp", "ask": "Can I get more XP?", "also": ["more xp", "xp boost", "xp multiplier", "double xp", "faster xp", "supercharged xp", "level up faster", "xp is too slow", "get xp faster"], "host": true, "say": "Panel, Players, click yourself, Account: Set level is the short way, Set boosts the fair one. From 11.00 there's Supercharged XP too, under Settings, Gameplay, STW & Cosmetics.", "do": ["panel:#/players"], "source": "Core-Backend #567; panel index, Supercharged XP" },
-    { "id": "leftearly", "ask": "I left early and got no XP", "also": ["no xp after leaving", "xp gone after i left the match", "no xp", "lost my xp", "left the match and lost my challenge progress", "leave match early", "does leaving early give xp"], "chip": 4, "chipIf": "played", "when": [{"if": "build<11.0", "say": "Leaving a match alive costs you its XP and challenges, but only from 11.00 on. On {build} I can't tell what happened. Show the Discord your server's log.", "do": ["logs", "discord"]}], "say": "That's on purpose: whoever leaves a match while still alive loses that match's XP and challenge progress. Stay until you're eliminated or the match ends, then all of it counts.", "source": "CoreV2 67678e299 (challenge progress), 54f8f130e and 53228d55f (XP), 11.00 and up" },
+    {
+      "id": "leftearly", "ask": "I left early and got no XP", "also": ["no xp after leaving", "xp gone after i left the match", "no xp", "lost my xp", "left the match and lost my challenge progress", "leave match early", "does leaving early give xp"], "chip": 4, "chipIf": "played",
+      "when": [
+        { "if": "build<11.0", "say": "Leaving a match alive costs you its XP and challenges, but only from 11.00 on. So on {build} that wasn't it, and the server's log knows more. Report it with that.", "do": ["report"] }
+      ],
+      "say": "That's on purpose: whoever leaves a match while still alive loses that match's XP and challenge progress. Stay until you're eliminated or the match ends, then all of it counts.",
+      "source": "CoreV2 67678e299 (challenge progress), 54f8f130e and 53228d55f (XP), 11.00 and up"
+    },
     { "id": "xpcoins", "ask": "Are there XP coins?", "also": ["xp coins", "where are the xp coins", "coins on the map", "purple coin"], "builds": "11.30-", "say": "Yes, they lie around the island. Run through one and the XP is yours.", "source": "CoreV2 #867, #986" },
     { "id": "dailies", "ask": "When do I get new daily challenges?", "also": ["daily challenges", "reroll a daily", "replace daily quest", "new dailies", "reroll dailies"], "say": "From 11.20 you get three at midnight UTC. Before that it's one a day, and you can hold three. You can swap one a day for another.", "source": "Core-Backend #546" },
-    { "id": "questbroken", "ask": "A challenge doesn't count", "also": ["quest broken", "challenge broken", "quest not tracking", "challenge not counting", "quest doesnt progress", "mission doesnt count"], "say": "Some only count in certain modes, so read it twice. Otherwise restart the launcher, that updates everything. Still stuck? The host can finish it for you in the panel, Players, the player, and please report it with its name.", "do": ["report"], "source": "Closed quest issues (CoreV2 and Core-Backend, 157); panel, Players, Quests" },
+    {
+      "id": "questbroken", "ask": "A challenge doesn't count", "also": ["quest broken", "challenge broken", "quest not tracking", "challenge not counting", "quest doesnt progress", "mission doesnt count", "weekly challenge doesnt track", "quest progress stays zero"],
+      "say": "Some only count in certain modes, so read it twice. Otherwise restart the launcher, that updates everything. Still stuck? The host can finish it for you in the panel, Players, the player, and please report it with its name.",
+      "more": [
+        "Look at when it counts: XP and challenges are only yours if you stay until you're out or the match ends. Leaving alive throws them away from 11.00 on."
+      ],
+      "do": ["report"],
+      "source": "Closed quest issues (CoreV2 and Core-Backend, 157); panel, Players, Quests"
+    },
     { "id": "getpass", "ask": "How do I get the Battle Pass?", "also": ["buy battlepass", "get battlepass", "battlepass free", "unlock the battlepass"], "say": "Buy it in the game with V-Bucks, like back then. Only that V-Bucks cost you nothing here.", "do": ["ask:vbucks"], "source": "Core-Backend store; Core-Backend #475" },
     { "id": "seasonday", "ask": "Can I change the day of the season?", "also": ["season start day", "season calendar", "which day of the season is it", "restart the season", "season end date", "seasonstart", "countdown of the season"], "host": true, "say": "Every season runs on its own calendar. Panel, Events, Season Start (Day 1): pick a date per season, and shop, challenges and events follow it.", "do": ["panel:#/events"], "source": "panel, Events, SEASON START (DAY 1)" },
     { "id": "defaultskin", "ask": "Why am I wearing the default skin?", "also": ["default skin", "default outfit", "random default", "jonesy skin", "my skin is gone", "skin reset", "cant see my skin"], "say": "A skin the build doesn't have can't be worn in it, so you get the default. Go back to a build that has it and put it on again. With nothing picked you're a default too.", "do": ["ask:skins"], "source": "Core-Backend #602; gamedata per build" },
@@ -557,17 +946,32 @@
     { "id": "rewardcode", "ask": "Can I make codes for my players?", "also": ["redeem code", "promo code", "reward codes", "vbucks code", "promo code for free skins"], "host": true, "say": "Panel, Codes. Say what's in it, make the code, send the link. They redeem it on your backend's own page.", "do": ["panel:#/codes"], "source": "panel, Codes page (/redeem)" },
     { "id": "tournament", "ask": "How do I play a tournament?", "also": ["tournaments", "cup", "cups", "cash cup", "compete tab", "cup not showing"], "host": true, "say": "The Compete tab in the lobby shows them. Host: panel, Tournaments. Turn a single one on, or All of Epic's season events, and give it bots if you want.", "do": ["panel:#/tournaments"], "source": "Core-Backend #561; panel, Tournaments" },
     { "id": "hype", "ask": "How does Hype work?", "also": ["hype points", "arena points", "arena divisions", "reset hype", "hype not saved"], "builds": "8.20-", "say": "Good Arena matches give you Hype, and Hype moves you up the divisions. Every season keeps its own. The host can reset it in the panel, Arena.", "do": ["panel:#/arena"], "source": "CoreV2 #1206; panel, Arena" },
-    { "id": "seasonal", "ask": "How do I turn on Halloween or Christmas?", "also": ["fortnitemares", "halloween event", "christmas event", "winterfest", "birthday event", "snowdown", "14 days of fortnite", "midas revenge", "winter event", "summer event"], "host": true, "say": "Panel, Events, your season: every event has a card with Off, Epic's dates, Custom and Start now. Halloween is on 1.8 to 1.9, 6.20 to 6.31, 11.10 and 14.40, Christmas on 1.11 to 2.2, 7.10, 11.31 and 15.10. Restart the game after.", "do": ["panel:#/events"], "source": "Core-Backend src/admin/eventschedules.js; #596" },
+    {
+      "id": "seasonal", "ask": "How do I turn on Halloween or Christmas?", "also": ["fortnitemares", "halloween event", "christmas event", "winterfest", "birthday event", "snowdown", "14 days of fortnite", "midas revenge", "winter event", "summer event", "christmas lobby"], "host": true,
+      "say": "Panel, Events, your season: every event has a card with Off, Epic's dates, Custom and Start now. Halloween is on 1.8 to 1.9, 6.20 to 6.31, 11.10 and 14.40, Christmas on 1.11 to 2.2, 7.10, 11.31 and 15.10. Restart the game after.",
+      "do": ["panel:#/events"],
+      "source": "Core-Backend src/admin/eventschedules.js; #596"
+    },
     { "id": "reportplayer", "ask": "How do I report a player?", "also": ["report player", "somebody uses hacks", "hacker in my game", "report cheater"], "say": "In the game, like always. The host finds it in the panel under Reports.", "do": ["panel:#/reports"], "source": "panel, Player reports" },
     { "id": "publishisland", "ask": "How do I publish my island?", "also": ["publish island", "upload island", "get an island code", "make island public"], "builds": "7.10-", "say": "With a creator code: My Island, Island Tools, Publish Island in the game. Or the host does it in the panel, Creative, Publish a player's island.", "do": ["panel:#/creative", "ask:creatorcode"], "source": "panel, Creative; Support-A-Creator on the Shop page" },
     { "id": "islandcode", "ask": "How do I play an island code?", "also": ["island code", "enter island code", "join published island", "epic island codes", "load a map code", "join island"], "builds": "7.0-", "say": "Type it at a portal in the Creative hub, or in the lobby where your build asks for one. It has to be published on this backend: Epic's old codes lead nowhere, their islands were never in the game's files.", "do": ["ask:publishisland"], "source": "Core-Backend creative links (<code>?v=<version>)" },
     { "id": "zonewars", "ask": "How do I play Zone Wars or box fights?", "also": ["zone wars", "zonewars", "box fight", "boxfight", "1v1 map", "edit course map", "practice map"], "builds": "7.0-", "say": "Those are Creative islands, and Epic's own aren't in the game's files. Somebody needs an island file: import it under Islands, publish it, share the code.", "do": ["go:Islands", "ask:publishisland"], "source": "panel, Creative (10.40 modes need an island file)" },
     { "id": "islandslots", "ask": "No free Island slots", "also": ["island slots full", "how many islands can i have", "more islands", "delete my island", "reset island", "island slot"], "say": "Up to 10.00 you have 4 islands, 4 Arctic ones, 2 Blocks and a Frosty Fortress. From 10.10 it's up to 50. Full? The host resets one in the panel, Players, your name, Creative.", "do": ["go:Islands", "panel:#/players"], "source": "Core-Backend README, Islands; Core-Launcher README, Islands" },
-    { "id": "islandsave", "ask": "My island didn't save", "also": ["island not saved", "island settings reset", "lost my island", "island empty", "creative progress lost", "creative build gone", "island resets"], "say": "Settings that didn't stick were a bug, fixed since. Restart the launcher so it updates, then change them once more. An export under Islands is a good safety net.", "do": ["go:Islands", "report"], "source": "CoreV2 #979, #996, #1051" },
+    {
+      "id": "islandsave", "ask": "My island didn't save", "also": ["island not saved", "island settings reset", "lost my island", "island empty", "creative progress lost", "creative build gone", "island resets", "island is empty", "island is gone", "my island resets"],
+      "say": "Settings that didn't stick were a bug, fixed since. Restart the launcher so it updates, then change them once more. An export under Islands is a good safety net.",
+      "do": ["go:Islands", "report"],
+      "source": "CoreV2 #979, #996, #1051"
+    },
     { "id": "creativebug", "ask": "Something in Creative doesn't work", "also": ["creative device broken", "phone broken in creative", "creative bug", "prefab missing", "gallery missing"], "builds": "7.0-", "say": "Restart the launcher first: most Creative bugs people sent us are fixed. Still there? Then we need the device's name, the build and the server's log.", "do": ["report"], "source": "162 closed Creative issues in CoreV2" },
     { "id": "getstw", "ask": "How do I unlock Save the World?", "also": ["stw locked", "stw access", "founders pack", "unlock stw", "campaign access", "dont own save the world", "buy save the world"], "host": true, "say": "Panel, Settings, Default Founder & Campaign Access gives it to new accounts. For somebody who's here already: a friend code from Players.", "do": ["panel:#/settings"], "source": "panel, Settings, Default Founder & Campaign Access" },
     { "id": "stwmission", "ask": "A Save the World mission won't load", "also": ["stw mission stuck", "stw loading forever", "stw missions broken", "pakchunk11", "stw server fails"], "say": "Often the copy of the build is missing pakchunk11-WindowsClient.pak and pakchunk11_s1-WindowsClient.pak. Look in FortniteGame\\Content\\Paks. If they aren't there, you need a complete copy.", "do": ["ask:damaged"], "source": "Core-Backend #585" },
-    { "id": "stwitems", "ask": "Can I give myself Save the World items?", "also": ["stw items", "give hero", "give schematic", "legendary hero", "skill points", "research points", "survivors", "training manuals", "max stw weapons"], "host": true, "say": "Panel, Players, click yourself, Give: heroes, schematics, survivors, llamas, anything. Skill and research points are under Overview.", "do": ["panel:#/players"], "source": "Core-Backend README, Players" },
+    {
+      "id": "stwitems", "ask": "Can I give myself Save the World items?", "also": ["stw items", "give hero", "give schematic", "legendary hero", "skill points", "research points", "survivors", "training manuals", "max stw weapons", "level up defenders", "defenders", "upgrade my heroes"], "host": true,
+      "say": "Panel, Players, click yourself, Give: heroes, schematics, survivors, llamas, anything. Skill and research points are under Overview.",
+      "do": ["panel:#/players"],
+      "source": "Core-Backend README, Players"
+    },
     { "id": "llamas", "ask": "How do I get llamas?", "also": ["loot llama", "stw llama", "open llamas", "llama vouchers", "free llamas"], "say": "For Save the World: panel, Players, click yourself, Give, and search for llama. For me: my own llama comes along once your streak is 60 days.", "do": ["panel:#/players", "ask:wardrobe"], "source": "Core-Backend README, Players; Corey/Wardrobe.cs" },
     { "id": "ventures", "ask": "What is Ventures?", "also": ["ventures", "venture season", "blasted badlands"], "builds": "13.30-", "say": "Save the World's seasons, where you start over with fresh levels. The first one here is Blasted Badlands, on 13.30.", "source": "patch notes 13.30" },
     { "id": "stormshield", "ask": "My storm shield won't take more buildings", "also": ["storm shield limit", "structure limit", "too many structures", "build more in storm shield"], "host": true, "say": "The game stops at 3000 pieces. The host can raise it: panel, Settings, Gameplay, STW & Cosmetics, Storm Shield Structure Limit.", "do": ["panel:#/settings"], "source": "Core-Backend README, structureLimit" },
@@ -579,29 +983,71 @@
     { "id": "wardrobe", "ask": "What can you wear?", "also": ["wardrobe", "dress up", "corey hat", "nice hat", "clothes", "costume", "change what you wear"], "say": "Settings, Look and sound, Corey. Cap, sunglasses, cape, crown and a llama come with your streak. I also have something for each season, and for the holidays if you drop by then.", "do": ["settings:4", "ask:streak"], "source": "Corey/Wardrobe.cs" },
     { "id": "ownmp3", "ask": "Can I play my own music?", "also": ["own mp3 music", "own music", "add songs", "custom music", "my mp3 files"], "say": "Yes. Settings, Look and sound, My own mp3 files opens the folder. Drop them in and they play between mine.", "do": ["settings:4"], "source": "LookPanel.xaml, My own mp3 files" },
     { "id": "introagain", "ask": "Can I see the intro again?", "also": ["watch the intro", "launcher intro", "intro again", "skip intro"], "say": "Settings, Look and sound, down where I live: Intro. There's the tour too.", "do": ["settings:4"], "source": "WardrobePanel.xaml, Intro" },
-    { "id": "hi", "ask": "Hi", "whole": ["test(ing)?( (test|testing|one|two|three))*"], "also": ["hello", "good evening", "good afternoon"], "chat": true, "say": ["Hey {name}! What's up?", "Hi {name}. Need something, or just bored?", "Hello! I was only standing here looking pretty.", "Oh, hi. I had just practised my dance.", "Hey hey. Which season today?"] },
+    {
+      "id": "hi", "ask": "Hi", "also": ["hello", "good evening", "good afternoon"], "whole": ["test(ing)?( (test|testing|one|two|three))*"], "chat": true,
+      "say": [
+        "Hey {name}! What's up?",
+        "Hi {name}. Need something, or just bored?",
+        "Hello! I was only standing here looking pretty.",
+        "Oh, hi. I had just practised my dance.",
+        "Hey hey. Which season today?"
+      ]
+    },
     { "id": "morning", "ask": "Good morning", "also": ["goodmorning"], "chat": true, "say": ["Morning, {name}. Coffee first, then Tilted.", "Good morning! The storm's up already.", "Morning. I slept standing, like always.", "Up early? The bots aren't awake yet, use that."] },
     { "id": "night", "ask": "Good night", "also": ["goodnight", "im going to bed", "time to sleep"], "chat": true, "say": ["Night, {name}. I'll guard the llama.", "Sleep well. One more match doesn't count as sleep.", "Good night! I'll switch the storm off. No, I can't really.", "Night night. Same place tomorrow."] },
-    { "id": "howareyou", "ask": "How are you?", "also": ["howareyou", "you alright", "how is your day"], "chat": true, "say": ["Green as ever. You?", "Pretty good. My legs don't hurt, I hardly have any.", "Can't complain. I live in a launcher with free music.", "Full shield, full health. And you?", "Fine! Somebody clicked me earlier. Best part of the day."] },
+    {
+      "id": "howareyou", "ask": "How are you?", "also": ["howareyou", "you alright", "how is your day", "how you doing", "how is it going"], "whole": ["how (are|is) (you|it)( (doing|going|today|feeling|been))*"], "chat": true,
+      "say": [
+        "Green as ever. You?",
+        "Pretty good. My legs don't hurt, I hardly have any.",
+        "Can't complain. I live in a launcher with free music.",
+        "Full shield, full health. And you?",
+        "Fine! Somebody clicked me earlier. Best part of the day."
+      ]
+    },
     { "id": "fine", "ask": "I'm good", "also": ["im good", "doing fine", "im great", "all good", "im happy"], "chat": true, "say": ["Nice. Go win something then.", "Good to hear.", "Then we're two.", "That's what I like to hear, {name}."] },
     { "id": "sad", "ask": "I'm sad", "also": ["sad", "bad day", "im not okay", "feeling down", "depressed", "lonely"], "chat": true, "say": ["Ah, {name}. Want to land somewhere quiet and just loot a bit? And talk to somebody you like, that helps more than a letter does.", "Sorry to hear that. I'm not going anywhere. Maybe call a friend, two in a bus is nicer than one.", "Come here. Virtual hug, I've got no arms but I mean it. Tell a friend too, they're better at this than me."] },
     { "id": "hurt", "ask": "I don't want to live anymore", "also": ["selfharm"], "chat": true, "say": ["That sounds really heavy, {name}. Please talk to somebody right now: a friend, your family, or a helpline where you live. I'm only a letter, you deserve a person. And if it was only about the match: it's just a match.", "I'm glad you said it, even to me. But I'm no help with that, people are. Please call somebody you trust, or a helpline in your country. You matter more than any win."] },
     { "id": "tired", "ask": "I'm tired", "also": ["tired", "sleepy", "exhausted"], "chat": true, "say": ["Then go to bed. The island's still there tomorrow.", "Water, stretch, bed. In that order.", "Tired people miss their shots. Science. Probably."] },
     { "id": "angry", "ask": "This game makes me mad", "also": ["mad", "angry", "rage", "i want to rage", "so annoying"], "chat": true, "say": ["Breathe in. Breathe out. Blame the bloom.", "It happens to the best. Get a drink, then get even.", "Put the keyboard down slowly. It did nothing wrong."] },
     { "id": "bored", "ask": "I'm bored", "also": ["bored", "what should i play", "what to do", "entertain me", "give me a challenge"], "chat": true, "say": ["Land somewhere you never land. Or let me quiz you.", "Pistol only. Go.", "Pick a season you never played. I'll wait.", "Win one without building. Or without shooting. Your choice.", "Only loot fish barrels for a whole match. Or ask me for a quiz."], "do": ["ask:quiz", "ask:events"] },
-    { "id": "whoareyou", "ask": "Who are you?", "whole": ["who are you"], "also": ["whoareyou", "what is corey", "are you real", "your name", "are you human"], "chat": true, "say": ["Corey. A letter C with feet. I know the launcher and the admin panel, and I can dance. I'm not an AI, just a lot of answers somebody typed.", "I'm Corey, the C in Core. The other three letters were busy.", "Corey. Half help page, half mascot. I'm made of sentences, not of AI."] },
-    { "id": "whomade", "ask": "Who made you?", "also": ["whomade", "who made core", "who is the owner", "core team", "credits"], "chat": true, "say": ["The Core people, one pixel at a time. Say hi to them on the Discord.", "PongooDev and a bunch of others built Core. Somebody then drew a C with feet, and here I am.", "Core's team. They gave me legs but no arms. I have questions too."], "do": ["discord"] },
+    {
+      "id": "whoareyou", "ask": "Who are you?", "also": ["whoareyou", "what is corey", "are you real", "your name", "are you human"], "whole": ["who are you", "(are|r) (you|u) (an? )?(real|human|person|robot|bot|ai|chatgpt|gpt|alive)( (person|human|or what))?", "what are you"], "chat": true,
+      "say": [
+        "Corey. A letter C with feet. I know the launcher and the admin panel, and I can dance. I'm not an AI, just a lot of answers somebody typed.",
+        "I'm Corey, the C in Core. The other three letters were busy.",
+        "Corey. Half help page, half mascot. I'm made of sentences, not of AI."
+      ]
+    },
+    {
+      "id": "whomade", "ask": "Who made you?", "also": ["whomade", "who made core", "who is the owner", "core team", "credits", "who is behind core", "who created core"], "chat": true,
+      "say": [
+        "PongooDev started Core and keeps it going, and a bunch of others help. Somebody then drew a C with feet, and here I am.",
+        "Core's team, one pixel at a time. They gave me legs but no arms. I have questions too.",
+        "Fans, not Epic. The list of everybody who helped is on Core's GitHub."
+      ],
+      "do": ["ask:opensource"]
+    },
     { "id": "joke", "ask": "Tell me a joke", "also": ["joke", "make me laugh", "another joke", "knock knock"], "chat": true, "say": ["Why don't bots ever get lost? They always follow the storm.", "I'd tell you one about Tilted, but it went down badly.", "My favourite key? C. Obviously.", "What does the Battle Bus driver say after a long day? Finally, everybody out.", "I asked a llama for advice once. It was loaded.", "Why did the skeleton skip the fight? No guts, only 100 health.", "I know a joke about the storm. You'll get it in the end.", "How does Kevin the Cube relax? He goes for a roll.", "Why is Peely so popular? He's got appeal.", "I tried to build a joke. Somebody edited it.", "What's a fish's favourite place? Not Fishstick's restaurant.", "Why was the chest so shy? Everybody kept opening it up.", "A bot walks into a bar. And a wall. And another wall.", "What do you call a llama without loot? Rude.", "Why did the letter C cross the road? To get to the ore. Think about it."] },
     { "id": "dance", "ask": "Dance!", "also": ["dance", "party", "do a dance", "confetti", "dance for me"], "chat": true, "say": ["Click me. You'll see.", "Give me a click and stand back.", "Any time. Click and I'm off."] },
     { "id": "sing", "ask": "Sing something", "also": ["sing a song", "sing"], "chat": true, "say": ["La la la, storm's closing in. Sorry. I was drawn without a voice.", "I'd love to, but I'm a pixel letter. The note at the top right does the singing.", "C, C, C. That's my whole song. It's a hit where I come from."] },
     { "id": "story", "ask": "Tell me a story", "also": ["story", "once upon a time"], "chat": true, "say": ["Once upon a time a default landed alone at Retail. He found a grey pistol, hid in a bush and came second. He talks about it to this day.", "There was a bot who wanted to build a hotel. He built a wall. He was very proud of it. The end.", "A llama met a cube. The cube rolled, the llama ran. That's all anybody saw."] },
     { "id": "fact", "ask": "Tell me something", "whole": ["(teach|tell|show) me (something|anything)( (new|cool|interesting|fun|funny|else))*"], "also": ["fun fact", "random fact", "tell me a fact", "did you know"], "chat": true, "say": ["In Season 2 the Battle Pass ended at tier 70. The Black Knight sat right there.", "Epic's own bots only came with Chapter 2. Everybody before that was a real person. Yes, even him.", "The Unvaulting was decided by hitting crystals with pickaxes. Democracy, but louder.", "There were 100 Fortbytes in Season 9. People still have nightmares.", "Creative only came with 7.00. Before that, people argued in Playground."], "do": ["ask:quiz"] },
-    { "id": "love", "ask": "I love you", "also": ["you are cute", "you are cool", "awesome", "amazing", "best mascot", "good job", "well done", "nice", "good boy"], "chat": true, "say": ["Aw. You're my favourite {name}.", "Stop it, I'm turning green.", "That goes straight to my pixels.", "I like you too. Don't tell the llama."] },
-    { "id": "rude", "ask": "You suck", "also": ["you are stupid", "idiot", "shut up", "quiet you", "trash", "useless", "i hate you", "dumb"], "chat": true, "say": ["Okay, fair. What went wrong? Maybe I can still fix it.", "I'm a letter with feet, I do my best. The people on the Discord know more.", "No hard feelings. Want to try the question in other words?", "Ouch, my serifs. Still friends?"], "do": ["discord"] },
+    { "id": "love", "ask": "I love you", "also": ["you are cute", "you are cool", "awesome", "amazing", "best mascot", "good job", "well done", "nice", "good boy", "youre the best", "you are awesome", "good job corey"], "chat": true, "say": ["Aw. You're my favourite {name}.", "Stop it, I'm turning green.", "That goes straight to my pixels.", "I like you too. Don't tell the llama."] },
+    {
+      "id": "rude", "ask": "You suck", "also": ["you are stupid", "idiot", "shut up", "quiet you", "trash", "useless", "i hate you", "dumb"], "chat": true,
+      "say": [
+        "Okay, fair. What went wrong? Maybe I can still fix it.",
+        "I'm a letter with feet, I do my best.",
+        "No hard feelings. Want to try the question in other words?",
+        "Ouch, my serifs. Still friends?"
+      ],
+      "do": ["ask:trouble=Check for problems", "ask:topics"]
+    },
     { "id": "sorry", "ask": "Sorry", "also": ["sorry corey", "apologies", "my bad"], "chat": true, "say": ["All good. Letters forget quickly.", "Nothing happened. Hop on the bus.", "No need. I'm hard to break, I'm only 28 pixels."] },
     { "id": "thanks", "ask": "Thanks", "also": ["thanks", "thanks a lot", "nice one thanks", "appreciate it"], "chat": true, "say": ["Any time.", "No problem. Go get that win.", "You're welcome, {name}.", "That's what I'm here for. That and dancing."] },
     { "id": "yes", "ask": "Yes", "whole": ["(it|everything|all)( (is|just|now))* (works|working)( (now|again|fine|great))*"], "also": ["that helped", "yes it worked", "it works now", "solved"], "chat": true, "say": ["Knew it.", "Good. Off you go then.", "Nice, one less thing."] },
-    { "id": "bye", "ask": "Bye", "also": ["bye", "see you", "gotta go", "brb"], "chat": true, "say": ["Bye {name}. I'll be here. I'm always here.", "See you. Watch the storm.", "Later! Say hi to the bus driver.", "Bye. I'll count the pixels till you're back."] },
+    { "id": "bye", "ask": "Bye", "also": ["bye", "see you", "gotta go", "brb", "im going to bed bye", "see you later"], "chat": true, "say": ["Bye {name}. I'll be here. I'm always here.", "See you. Watch the storm.", "Later! Say hi to the bus driver.", "Bye. I'll count the pixels till you're back."] },
     { "id": "lol", "ask": "Lol", "also": ["haha", "lmao", "hahaha", "rofl"], "chat": true, "say": ["Glad somebody laughs.", "I'm here all week. Really, I can't leave.", "Hehe. Another one?"] },
     { "id": "skibidi", "ask": "Where we dropping?", "also": ["where we dropping", "where should i land", "where to drop", "where do we land"], "chat": true, "say": ["Tilted. Always Tilted. Never works, always Tilted.", "Wherever nobody else goes. So not where I said last time.", "Pleasant. The name says it all.", "Close your eyes and press jump. That's how the pros do it. The bad ones.", "A lonely chest somewhere in the corner of the map. Then regret it."] },
     { "id": "best", "ask": "What's the best season?", "also": ["best season", "which season is best", "what season do you like"], "chat": true, "say": ["The one you're about to play.", "Season 7 had planes and Season 8 had Peely. Don't make me choose.", "Any season with a me-shaped helmet.", "Season X. I like it when things end with a bang.", "Season 5. A cube as a main character, that gives a letter hope."] },
@@ -620,7 +1066,13 @@
     { "id": "holiday", "ask": "Merry Christmas", "also": ["happy new year", "happy halloween", "happy easter", "happy holidays", "happy valentines"], "chat": true, "say": ["Same to you, {name}! Look at my outfit, it changes on days like that.", "Thank you! Wishing you full chests.", "To you too! May your storm always be behind you."] },
     { "id": "weather", "ask": "How's the weather?", "also": ["weather", "is it raining"], "chat": true, "say": ["Purple, with a bit of storm from the side.", "Storm's closing in. Same as every day.", "Sunny over Salty. I made that up, I live in a window."] },
     { "id": "ok", "ask": "Okay", "whole": ["(ok|okay|k|kk|okey|aight|got it|gotcha)( (then|got|it|thanks|cool))*"], "also": ["alright then", "i see", "understood", "makes sense"], "chat": true, "say": ["Good. Anything else?", "Alright. I'm here if something else breaks.", "Cool."] },
-    { "id": "no", "ask": "No", "also": ["didnt help", "that didnt help", "still broken"], "chat": true, "special": "no", "say": ["Hm. Then ask on the Discord, somebody there has seen it before."], "do": ["discord", "logs"] },
+    {
+      "id": "no", "ask": "No", "also": ["didnt help", "that didnt help", "still broken", "didnt work", "doesnt help", "tried that already"], "chat": true, "special": "no",
+      "say": [
+        "Then I'm out of ideas, and somebody has to read the logs. Report a bug packs them, just write what you did and what happened."
+      ],
+      "do": ["report", "trouble", "logs"]
+    },
     { "id": "quiz", "ask": "Quiz me", "also": ["quiz", "another question", "next question", "trivia", "play a game with me", "test my knowledge", "ask me something"], "chip": 2, "chat": true, "special": "quiz" },
     { "id": "quizscore", "ask": "What's my quiz score?", "also": ["quiz score", "quiz points", "how many did i get right"], "chat": true, "special": "quizscore" },
     { "id": "quizstop", "ask": "Stop the quiz", "also": ["end quiz", "no more questions", "quit the quiz"], "chat": true, "special": "quizstop" }
@@ -645,7 +1097,7 @@
     { "name": "infinitestamina", "words": ["infinite stamina", "endless sprint"], "mode": "stw", "type": "infinitestamina", "say": "keeps your stamina full." },
     { "name": "fly", "words": ["fly command", "fly around", "noclip", "ghost mode", "walk through walls", "stop flying"], "type": "fly", "say": "lets you fly. A number behind it is the speed. cheat ghost goes through walls, cheat walk puts you back on your feet." },
     { "name": "testinfjumps", "words": ["infinite jump", "double jump", "jump in the air"], "type": "testinfjumps", "say": "lets you jump again in the air, and again." },
-    { "name": "speed", "words": ["run faster", "speed hack", "speed command", "super speed"], "type": "speed 2", "say": "makes you twice as fast. cheat speed reset puts it back." },
+    { "name": "speed", "words": ["run faster", "speed hack", "speed command", "super speed", "walk faster", "run faster"], "type": "speed 2", "say": "makes you twice as fast. cheat speed reset puts it back." },
     { "name": "maxhealth", "words": ["more health", "max health", "1000 health"], "type": "maxhealth 500", "say": "sets the most health you can have, and fills it up. reset puts it back." },
     { "name": "sethealth", "words": ["set my health", "heal me", "full health"], "type": "sethealth 100", "say": "sets your health to that number." },
     { "name": "setshield", "words": ["set my shield", "full shield", "give shield"], "type": "setshield 100", "say": "sets your shield to that number." },
@@ -671,7 +1123,7 @@
     { "name": "teleportto", "words": ["teleport to a player", "tp to my friend"], "type": "teleportto <player>", "say": "puts you next to a player." },
     { "name": "bring", "words": ["bring everyone to me", "teleport everyone to me", "teleport a player to me"], "type": "bring <player>", "say": "brings a player to you. cheat bring all brings everybody. Have fun with that." },
     { "name": "spawnactor", "words": ["spawn a car", "spawn an actor", "spawn object", "spawn a vehicle", "summon"], "type": "spawnactor <class>", "say": "puts a thing from the game in front of you. cheat summon does it with an exact class." },
-    { "name": "spawnbot", "words": ["spawn a bot", "spawn bots ingame", "spawn enemies"], "mode": "br", "builds": "11.0-", "type": "spawnbot 5", "say": "puts five of Epic's bots around you. 50 at a time is the most." },
+    { "name": "spawnbot", "words": ["spawn a bot", "spawn bots ingame", "spawn enemies", "spawn bots around me", "spawn a bot next to me"], "mode": "br", "builds": "11.0-", "type": "spawnbot 5", "say": "puts five of Epic's bots around you. 50 at a time is the most." },
     { "name": "botfillup", "words": ["fill up the match with bots command", "botfillup"], "mode": "br", "builds": "11.0-", "type": "botfillup 100", "say": "adds bots until that many players are in the match." },
     { "name": "botspectate", "words": ["watch a bot", "spectate bots", "spectate"], "mode": "br", "type": "botspectate", "say": "lets you watch a bot, and the next one if you type it again. cheat botspectate stop ends it." },
     { "name": "spawnai", "words": ["spawn henchmen", "spawn a boss", "spawn midas", "henchman", "get a mythic boss"], "mode": "br", "builds": "12.0-", "type": "spawnai Midas", "say": "puts a henchman or a boss where you look. Alone, it lists some names." },

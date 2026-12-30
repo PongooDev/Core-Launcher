@@ -224,8 +224,8 @@ public sealed class CoreyTopicsTests
         crash: help my game crashed
         cheats: how do i use cheats | commands
         friend: how can i play with friends
-        epic: is this legal
-        antivirus: is this safe
+        affiliated: is this legal
+        safe: is this safe
         free: is it free
         news: what is new
         fact: tell me something
@@ -315,7 +315,7 @@ public sealed class CoreyTopicsTests
     {
         var answer = await CoreyHelpTests.Corey(new State()).AskAsync(question, CancellationToken.None);
         Assert.False(answer.Known, answer.Text);
-        Assert.Contains("Discord", answer.Text);
+        Assert.DoesNotContain("Discord", answer.Text);
     }
 
     [Theory]

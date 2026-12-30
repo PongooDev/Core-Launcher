@@ -234,7 +234,7 @@ internal sealed partial record HostOrder(HostOrderKind Kind, string Target = "",
     [GeneratedRegex(@"^(?:set|make|change|put|turn|switch|enable|disable|activate|deactivate|start|stop|give|gimme|add|grant|send|announce|tell|post|refresh|reroll|randomi[sz]e|shuffle|unlock|allow|raise|lower|increase|decrease|bring back|pay|hide|clear|use|only|let|don'?t|do not|double|triple|\d[\d.,]*k? v[ -]?bucks? (?:per|for|a|each|every))\b")]
     private static partial Regex Verb();
 
-    [GeneratedRegex(@"\b(?:ban|bans|unban|kick|delete|wipe|erase|password|admins?|owner|tokens?|api ?key|ip|ips|ports?|trust\w*|remote|address|register|registration|e-?mail|uninstall|hosting)\b")]
+    [GeneratedRegex(@"\b(?:ban|bans|unban|kick|delete|wipe|erase|password|admins?|owner|tokens?|api ?key|ip|ips|ports?|trust\w*|remote|address|register|registration|e-?mail|uninstall|hosting|more regions?)\b")]
     private static partial Regex Never();
 
     [GeneratedRegex(@"^(?:delete|remove|wipe|reset|erase)\b.*\b(?:accounts?|players?|progress|profiles?|stats|levels?|inventory|locker|battle ?pass|v-?bucks)\b", RegexOptions.IgnoreCase)]
