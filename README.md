@@ -14,8 +14,8 @@ This repository does NOT include Fortnite game files. Core-Backend, a Node.js ru
 
 | Status | Fortnite versions |
 | --- | --- |
-| Supported ✅ | 1.1 – 15.10 |
-| In progress 🚧 | 15.20 |
+| Supported ✅ | 1.1 – 15.20 |
+| In progress 🚧 | 15.21 |
 
 Core moves forward one build at a time and skips builds nobody has a copy of, so the supported builds are always one range: every build from the first version to the last one listed. Fortnite 3.4, 4.3 and 12.20 are not supported: nobody has a copy of them, so the range skips them. The build Core V2 is being developed on ([Version support](https://github.com/PongooDev/CoreV2#version-support)) is added here as **in progress** once Core runs on it.
 
@@ -140,7 +140,8 @@ Core moves forward one build at a time and skips builds nobody has a copy of, so
 | 15.00 | Release-15.00 CL-14835335 (UE 4.26) | Supported ✅ |
 | 15.10 | Release-15.10 CL-14937640 (UE 4.26) | Supported ✅ |
 | 15.10 | Release-15.10 CL-15014719 (UE 4.26) | Supported ✅ |
-| 15.20 | Release-15.20 CL-15070882 (UE 4.26) | In progress 🚧 |
+| 15.20 | Release-15.20 CL-15070882 (UE 4.26) | Supported ✅ |
+| 15.21 | Release-15.21 CL-15083856 (UE 4.26) | In progress 🚧 |
 
 </details>
 
