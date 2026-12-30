@@ -1,0 +1,33 @@
+<UserControl x:Class="Core.Launcher.StatsCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Core.Launcher">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <local:InverseBooleanConverter x:Key="Not" />
+        <Style x:Key="Number" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock Text="Your stats" Style="{StaticResource Muted}" Margin="0,0,0,6" />
+        <UniformGrid Columns="3" Visibility="{Binding HasStats, Converter={StaticResource Visible}}">
+            <StackPanel>
+                <TextBlock Text="{Binding Wins}" Style="{StaticResource Number}" />
+                <TextBlock Text="Wins" Style="{StaticResource Subtle}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="{Binding Eliminations}" Style="{StaticResource Number}" />
+                <TextBlock Text="Elims" Style="{StaticResource Subtle}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="{Binding Matches}" Style="{StaticResource Number}" />
+                <TextBlock Text="Matches" Style="{StaticResource Subtle}" />
+            </StackPanel>
+        </UniformGrid>
+        <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Style="{StaticResource Subtle}"
+                   Visibility="{Binding HasStats, Converter={StaticResource Not}, ConverterParameter=Visibility}" />
+    </StackPanel>
+</UserControl>

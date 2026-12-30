@@ -1,0 +1,7 @@
+# What's new, shown once after an update. A version on its own line, then up to three short lines about what players notice.
+# The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
+
+2.0.0
+A new look, with backgrounds, themes and music.
+Corey moved in. Ask him when something doesn't work.
+Send logs, invite a friend and your own stats.

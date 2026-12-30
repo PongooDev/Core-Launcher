@@ -37,6 +37,12 @@
                         <TextBlock Text="Report a bug" />
                     </StackPanel>
                 </Button>
+                <Button Margin="0,0,8,8" Command="{Binding DataContext.SendLogsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Makes a zip of your newest logs, without addresses, names or passwords, and opens the report page">
+                    <StackPanel Orientation="Horizontal">
+                        <local:PixelIcon Kind="Zip" Margin="0,0,8,0" />
+                        <TextBlock Text="Send logs" />
+                    </StackPanel>
+                </Button>
                 <Button Margin="0,0,8,8" Command="{Binding DataContext.CopyDiagnosticsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Version, build and server state, to paste into a bug report">
                     <StackPanel Orientation="Horizontal">
                         <local:PixelIcon Kind="Copy" Margin="0,0,8,0" />

@@ -24,7 +24,7 @@ public sealed record AuthResult(bool Succeeded, string? ErrorMessage = null, str
 /// A sign-in's <see cref="AuthResult"/>, with the player's access token and when it expires when it succeeded (the
 /// backend's own token answer: access_token, expires_in).
 /// </summary>
-public sealed record SignInResult(AuthResult Result, string? AccessToken = null, DateTimeOffset? ExpiresAt = null)
+public sealed record SignInResult(AuthResult Result, string? AccessToken = null, DateTimeOffset? ExpiresAt = null, string? AccountId = null)
 {
     public static implicit operator SignInResult(AuthResult result) => new(result);
 }
@@ -184,8 +184,8 @@ public static class BackendAuthClient
             var body = await response.Content.ReadAsStringAsync(cancellation);
             if (response.IsSuccessStatusCode)
             {
-                var (accessToken, expiresIn) = ParseToken(body);
-                return new SignInResult(AuthResult.Success(), accessToken, expiresIn is { } seconds ? DateTimeOffset.UtcNow.AddSeconds(seconds) : null);
+                var (accessToken, expiresIn, accountId) = ParseToken(body);
+                return new SignInResult(AuthResult.Success(), accessToken, expiresIn is { } seconds ? DateTimeOffset.UtcNow.AddSeconds(seconds) : null, accountId);
             }
 
             var (errorCode, errorMessage) = ParseError(body);
@@ -255,8 +255,8 @@ public static class BackendAuthClient
         }
     }
 
-    /// <summary>The token answer's access_token and expires_in (seconds); nulls when the body isn't one.</summary>
-    private static (string? AccessToken, double? ExpiresIn) ParseToken(string json)
+    /// <summary>The token answer's access_token, expires_in (seconds) and account_id; nulls when the body isn't one.</summary>
+    private static (string? AccessToken, double? ExpiresIn, string? AccountId) ParseToken(string json)
     {
         try
         {
@@ -264,16 +264,17 @@ public static class BackendAuthClient
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                return (null, null);
+                return (null, null, null);
             }
 
+            var account = root.TryGetProperty("account_id", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
             var token = root.TryGetProperty("access_token", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
             var expires = root.TryGetProperty("expires_in", out var e) && e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out var seconds) ? seconds : (double?)null;
-            return (string.IsNullOrEmpty(token) ? null : token, expires);
+            return (string.IsNullOrEmpty(token) ? null : token, expires, string.IsNullOrEmpty(account) ? null : account);
         }
         catch (JsonException)
         {
-            return (null, null);
+            return (null, null, null);
         }
     }
 
