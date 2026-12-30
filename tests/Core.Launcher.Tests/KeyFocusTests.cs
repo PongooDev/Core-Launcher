@@ -11,6 +11,8 @@ public sealed class KeyFocusTests
     [Fact]
     public void AClickLeavesNoOutlineAndTheKeyboardStillHasOne() => OnUi(() =>
     {
+        // Registers the pack addresses a resource is loaded by; without it this only passed after another window test.
+        System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Application).TypeHandle);
         var theme = new ResourceDictionary { Source = new Uri("/CoreLauncher;component/Theme.xaml", UriKind.Relative) };
         var button = new Button { Content = "Save", Style = (Style)theme[typeof(Button)] };
         var next = new Button { Content = "Next", Style = (Style)theme[typeof(Button)] };
