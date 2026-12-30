@@ -34,7 +34,7 @@
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,14,0">
                     <TextBlock Text="{Binding Headline}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" />
-                    <ProgressBar IsIndeterminate="{Binding Booting}" MaxWidth="240" HorizontalAlignment="Stretch" Margin="0,6,0,0" Visibility="{Binding Booting, Converter={StaticResource Visible}}" />
+                    <ProgressBar IsIndeterminate="{Binding Booting}" Width="200" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="{Binding Booting, Converter={StaticResource Visible}}" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                     <StackPanel.Style>
