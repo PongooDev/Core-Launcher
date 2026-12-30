@@ -174,7 +174,7 @@ public sealed class ComponentsTests
         var github = new GitHubClient(new HttpClient(new Silent()) { Timeout = TimeSpan.FromMinutes(10) }, TimeSpan.FromMilliseconds(100));
 
         // The type every caller of a check already handles by going on with what is installed.
-        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => github.LatestReleaseAsync("o/r", TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+        var exception = await Assert.ThrowsAsync<NoAnswerException>(() => github.LatestReleaseAsync("o/r", TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
 
         Assert.Contains("api.github.com didn't answer", exception.Message);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => github.LatestReleaseAsync("o/r", new CancellationToken(true)));
@@ -202,7 +202,7 @@ public sealed class ComponentsTests
         var unreleased = new BackendPackage(new LauncherPaths("unused"), Github(new Routes
         {
             ["https://api.github.com/repos/PongooDev/Core-Backend"] = Json("""{"default_branch":"main"}"""),
-            ["https://api.github.com/repos/PongooDev/Core-Backend/commits/main"] = Text("12bd0461bcb4d79a4e20496b2eec40495b383e97"),
+            ["https://api.github.com/repos/PongooDev/Core-Backend/commits/HEAD"] = Text("12bd0461bcb4d79a4e20496b2eec40495b383e97"),
         }), null!, _ => { });
         version = await unreleased.LatestAsync("PongooDev/Core-Backend", TestContext.Current.CancellationToken);
         Assert.Equal(("main-12bd046", "https://github.com/PongooDev/Core-Backend/archive/12bd0461bcb4d79a4e20496b2eec40495b383e97.zip"), (version.Id, version.ArchiveUrl));
@@ -331,6 +331,7 @@ public sealed class ComponentsTests
 
         var running = await package.InstallAsync(Version("v1"), null, TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<InvalidOperationException>(() => package.InstallAsync(Version("v2"), null, TestContext.Current.CancellationToken));
+        await package.Cleaning;
         var left = Directory.GetFileSystemEntries(paths.BackendVersions).Select(Path.GetFileName).ToList();
         await package.InstallAsync(Version("v3"), null, TestContext.Current.CancellationToken);
 
@@ -366,10 +367,12 @@ public sealed class ComponentsTests
         await Install("v2");
         await Install("v3");
         await Install("v4");
+        await package.Cleaning;
         Assert.Equal(["v1", "v3", "v4"], Directory.GetDirectories(paths.BackendVersions).Select(Path.GetFileName).Order());
 
         inUse = null;
         await Install("v5");
+        await package.Cleaning;
         Assert.Equal(["v4", "v5"], Directory.GetDirectories(paths.BackendVersions).Select(Path.GetFileName).Order());
     }
 

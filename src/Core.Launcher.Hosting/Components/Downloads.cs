@@ -34,6 +34,9 @@ public sealed class DownloadOptions
 public sealed class DownloadStalledException(TimeSpan timeout)
     : IOException($"no data received for {(timeout.TotalSeconds < 120 ? $"{timeout.TotalSeconds:0} s" : $"{timeout.TotalMinutes:0} min")}");
 
+/// <summary>A server that didn't answer a question in time.</summary>
+public sealed class NoAnswerException(string message) : HttpRequestException(message);
+
 public static class Downloads
 {
     /// <summary>How long <see cref="FileAsync"/> waits for the next byte. HttpClient.Timeout only covers the headers, so a
@@ -65,7 +68,7 @@ public static class Downloads
         }
     }
 
-    /// <summary>Sends <paramref name="request"/> and reads the whole answer, or throws <see cref="HttpRequestException"/> after <paramref name="timeout"/>.</summary>
+    /// <summary>Sends <paramref name="request"/> and reads the whole answer, or throws <see cref="NoAnswerException"/> after <paramref name="timeout"/>.</summary>
     public static async Task<HttpResponseMessage> AnswerAsync(HttpClient http, HttpRequestMessage request, CancellationToken cancellation, TimeSpan? timeout = null)
     {
         var limit = timeout ?? AnswerTimeout;
@@ -77,7 +80,7 @@ public static class Downloads
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested && !cancellation.IsCancellationRequested)
         {
-            throw new HttpRequestException($"{request.RequestUri?.Host} didn't answer within {limit.TotalSeconds:0} s");
+            throw new NoAnswerException($"{request.RequestUri?.Host} didn't answer within {limit.TotalSeconds:0} s");
         }
     }
 
