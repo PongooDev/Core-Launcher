@@ -140,7 +140,7 @@ public sealed class OwnUpdateTests : IDisposable
         _github.OnDownload = () => _inUse = true; // Play was pressed meanwhile
         Assert.False(await update.AtStartAsync(Token));
         Assert.Equal(OwnUpdateStage.Waiting, update.Stage);
-        Assert.Contains("once no game runs", update.Text);
+        Assert.Contains("waits: a match runs", update.Text);
         await TickAsync(update, 100);
         Assert.Empty(_restarts);
         Assert.Equal("old", File.ReadAllText(_executable));
@@ -256,6 +256,21 @@ public sealed class OwnUpdateTests : IDisposable
         Assert.Empty(_restarts);
         _inUse = false;
         Assert.True(await update.NowAsync(Token));
+        Assert.Single(_restarts);
+    }
+
+    [Fact]
+    public async Task ThePlayerMayUpdateWhileSomethingRunsAndIsToldWhatItWaitsFor()
+    {
+        Released("v2.0.1");
+        _inUse = true;
+        var update = Create();
+        Assert.False(await update.AtStartAsync(Token));
+        Assert.Equal((OwnUpdateStage.Waiting, "Core 2.0.1 waits: a match runs"), (update.Stage, update.ShortText));
+
+        Assert.False(await update.NowAsync(Token));
+        Assert.Empty(_restarts);
+        Assert.True(await update.NowAsync(Token, evenInUse: true));
         Assert.Single(_restarts);
     }
 

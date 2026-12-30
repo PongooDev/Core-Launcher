@@ -1903,7 +1903,18 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         // The update closes the launcher without asking again.
-        if (!LeaveSettings() || await _host.Update.NowAsync(CancellationToken.None))
+        if (!LeaveSettings())
+        {
+            return;
+        }
+
+        var evenInUse = _host.Update.InUse();
+        if (evenInUse && !MessageDialog.Ask(Application.Current.MainWindow, "Update now?", $"The update waits because {_host.Update.Reason?.Invoke() ?? "a match runs"}. The launcher restarts for it, and that ends every match and server it started on this PC.", "Update now", "Wait"))
+        {
+            return;
+        }
+
+        if (await _host.Update.NowAsync(CancellationToken.None, evenInUse))
         {
             return;
         }
@@ -1916,7 +1927,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private bool CanUpdateLauncher() => !_host.Update.ByItself || _host.Update.Stage is OwnUpdateStage.None or OwnUpdateStage.Failed;
+    private bool CanUpdateLauncher() => !_host.Update.ByItself || _host.Update.Stage is OwnUpdateStage.None or OwnUpdateStage.Waiting or OwnUpdateStage.Failed;
 
     private async void ChooseBuildFolder()
     {

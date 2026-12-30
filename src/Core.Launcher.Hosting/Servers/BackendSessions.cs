@@ -42,6 +42,12 @@ public sealed class BackendSessions : IDisposable
 
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
 
+    /// <summary>
+    /// A server heartbeats its session every 30 s; the backend lists one that went silent, players and all, for 5 minutes
+    /// more. After this long its server is gone (Core-Backend's rejoinSilenceMs is 75 s).
+    /// </summary>
+    internal static readonly TimeSpan Silent = TimeSpan.FromSeconds(90);
+
     private readonly HttpClient _http;
     private readonly TimeProvider _time;
     private readonly Lock _gate = new();
@@ -108,11 +114,12 @@ public sealed class BackendSessions : IDisposable
 
     /// <summary>
     /// Whether anybody plays on any server the backend at <paramref name="backend"/> lists, whosever server it is; also
-    /// true until its listing was read. Never blocks, like <see cref="Players"/>.
+    /// true until its listing was read. A session whose server went silent (<see cref="Silent"/>) has nobody left. For this
+    /// PC's own backend only, whose clock is this one's. Never blocks, like <see cref="Players"/>.
     /// </summary>
     public bool AnyPlayers(BackendEndpoint backend) => Latest(backend) switch
     {
-        { Sessions: { } sessions } => sessions.Any(session => session.Players is { Current: > 0 }),
+        { Sessions: { } sessions } => sessions.Any(session => session.Players is { Current: > 0 } && !(_time.GetUtcNow() - session.LastUpdated > Silent)),
         { Unsupported: true } => false,
         _ => true,
     };

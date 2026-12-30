@@ -37,6 +37,7 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
     private readonly Lock _gate = new();
     private CancellationTokenSource? _background;
     private bool _working;
+    private bool _loading;
     private string? _prepared;
     private string? _failed;
     private DateTimeOffset? _quietSince;
@@ -50,6 +51,9 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
 
     /// <summary>Whether the window has something the restart would lose (unsaved settings, an open question). Called on any thread.</summary>
     public Func<bool>? Occupied { get; set; }
+
+    /// <summary>What <see cref="InUse"/> found, for the menu's second line ("your game is open"); null when nothing does.</summary>
+    public Func<string?>? Reason { get; init; }
 
     /// <summary>Starts the new exe (its path, the release's tag) and closes this launcher; set by the app, and without it nothing updates by itself.</summary>
     public Func<string, string, Task>? Restart { get; set; }
@@ -70,7 +74,8 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
     public string Text => updater.Available is not { } release ? "" : Stage switch
     {
         OwnUpdateStage.Updating or OwnUpdateStage.Restarting => $"Updating Core to {Name(release)}…",
-        OwnUpdateStage.Waiting => $"Core {Name(release)} installs itself once no game runs and nobody plays on your servers.",
+        OwnUpdateStage.Waiting when _loading => $"Downloading Core {Name(release)}. The launcher restarts itself once it is here.",
+        OwnUpdateStage.Waiting => $"Core {Name(release)} waits: {Why}. It installs itself after that. Click to update now.",
         OwnUpdateStage.Failed => $"Core {Name(release)} couldn't be installed: {Problem}. The next start tries again.",
         _ => $"Core {Name(release)} is available.",
     };
@@ -78,10 +83,13 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
     /// <summary><see cref="Text"/> in the menu's two lines.</summary>
     public string ShortText => updater.Available is not { } release ? "" : Stage switch
     {
-        OwnUpdateStage.Waiting => $"Core {Name(release)} installs when no match runs",
+        OwnUpdateStage.Waiting when _loading => $"Downloading Core {Name(release)}…",
+        OwnUpdateStage.Waiting => $"Core {Name(release)} waits: {Why}",
         OwnUpdateStage.Failed => $"Core {Name(release)} didn't install. Try again",
         _ => Text,
     };
+
+    private string Why => Reason?.Invoke() ?? (InUse() ? "a match runs" : Occupied?.Invoke() == true ? "something is still open" : "a few seconds");
 
     private static string Name(Release release) => release.Tag.TrimStart('v', 'V');
 
@@ -126,7 +134,7 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
                 return false;
             }
 
-            return await PutInAsync(release, evenIfOccupied: false, cancellation);
+            return await PutInAsync(release, asked: false, cancellation);
         }
         catch (Exception exception) when (IsFailure(exception, cancellation))
         {
@@ -193,14 +201,17 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
         }
         else
         {
-            _ = WorkAsync(() => PutInAsync(release, evenIfOccupied: false, cancellation), cancellation);
+            _ = WorkAsync(() => PutInAsync(release, asked: false, cancellation), cancellation);
         }
     }
 
-    /// <summary>The player asks for it: also after a failure. False when something runs that it would end, or it failed (<see cref="Problem"/>).</summary>
-    public async Task<bool> NowAsync(CancellationToken cancellation)
+    /// <summary>
+    /// The player asks for it: also after a failure, and with <paramref name="evenInUse"/> (the player said yes to it) also
+    /// while something runs that it ends. False when something does otherwise, or it failed (<see cref="Problem"/>).
+    /// </summary>
+    public async Task<bool> NowAsync(CancellationToken cancellation, bool evenInUse = false)
     {
-        if (!ByItself || updater.Available is not { } release || InUse())
+        if (!ByItself || updater.Available is not { } release || (!evenInUse && InUse()))
         {
             return false;
         }
@@ -221,7 +232,7 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
             _failed = null;
             Set(OwnUpdateStage.Updating);
             await PrepareAsync(release, cancellation);
-            return await PutInAsync(release, evenIfOccupied: true, cancellation);
+            return await PutInAsync(release, asked: true, cancellation, evenInUse);
         }
         catch (Exception exception) when (IsFailure(exception, cancellation))
         {
@@ -249,14 +260,24 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
 
     private async Task PrepareAsync(Release release, CancellationToken cancellation)
     {
-        await updater.PrepareAsync(release, null, cancellation);
-        _prepared = release.Tag;
+        _loading = true;
+        Changed?.Invoke();
+        try
+        {
+            await updater.PrepareAsync(release, null, cancellation);
+            _prepared = release.Tag;
+        }
+        finally
+        {
+            _loading = false;
+            Changed?.Invoke();
+        }
     }
 
-    private async Task<bool> PutInAsync(Release release, bool evenIfOccupied, CancellationToken cancellation)
+    private async Task<bool> PutInAsync(Release release, bool asked, CancellationToken cancellation, bool evenInUse = false)
     {
         // The download took a while: Play may have been pressed since.
-        if (InUse() || (!evenIfOccupied && Occupied?.Invoke() == true))
+        if ((!evenInUse && InUse()) || (!asked && Occupied?.Invoke() == true))
         {
             Set(OwnUpdateStage.Waiting);
             return false;

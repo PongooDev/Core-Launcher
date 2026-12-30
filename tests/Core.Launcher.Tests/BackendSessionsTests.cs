@@ -112,6 +112,20 @@ public sealed class BackendSessionsTests
     }
 
     [Fact]
+    public async Task PlayersOfAServerThatWentSilentDoNotCount()
+    {
+        using var sessions = Sessions();
+        var own = BackendEndpoint.Local(Port);
+        List(Session("CoreServer1", 7777, Started.AddSeconds(50)).Replace("\"currentPlayers\":0", "\"currentPlayers\":1"));
+        await sessions.RefreshAsync(Port, TestContext.Current.CancellationToken);
+        Assert.True(sessions.AnyPlayers(own));
+
+        // Its server closed with the player on it: the backend lists it for minutes more.
+        _time.Advance(BackendSessions.Silent + TimeSpan.FromSeconds(1));
+        await WaitForAsync(() => !sessions.AnyPlayers(own));
+    }
+
+    [Fact]
     public async Task AFriendsBackendIsAskedAtItsAddressAndARefusalIsShown()
     {
         var friend = new BackendEndpoint("203.0.113.7", 5600);

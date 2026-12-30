@@ -95,7 +95,7 @@ public sealed class LauncherHost : IAsyncDisposable
         BackendPackage = new BackendPackage(paths, github, Node, Log.Write, () => Backend is { Running: true, Target: { Start: true } target } ? target.Folder : null,
             () => Settings.Backend.DataFolder);
         Updater = updater?.Invoke(github) ?? new LauncherUpdater(github, LauncherUpdater.RunningVersion, LauncherUpdater.PublishedExecutable(typeof(LauncherHost).Assembly), Log.Write);
-        Update = new OwnUpdate(Updater, TimeProvider.System, Log.Write) { InUse = () => InUse };
+        Update = new OwnUpdate(Updater, TimeProvider.System, Log.Write) { InUse = () => InUse is not null, Reason = () => InUse };
         Update.Changed += OnChanged;
         Backend = new BackendHost(_job, BackendLog, Log);
         _serverLogRelay = new ServerLogRelay(RemoteAdminHttp, () => Backend.LocalEndpoint);
@@ -203,20 +203,28 @@ public sealed class LauncherHost : IAsyncDisposable
     public bool GamesRunning => Clients.Count > 0 || Servers.Slots.Any(slot => slot.ProcessId is not null);
 
     /// <summary>
-    /// What an update of the launcher itself would end: a game or a press on Play, a server that starts or has players (or
-    /// whose backend doesn't say), a match of somebody else's server on this PC's backend, and a download of server assets.
+    /// What an update of the launcher itself would end: a game or a press on Play, a server that has players (or whose
+    /// backend doesn't say), a match of somebody else's server on this PC's backend, and a download of server assets. A
+    /// server that only starts has nobody on it, and the next launcher starts it again. Null when there is nothing.
     /// </summary>
-    private bool InUse
+    private string? InUse
     {
         get
         {
-            if (Clients.Count > 0 || PlayStep is not null || ServerAssets.Progress.Active
-                || Servers.Slots.Any(slot => slot.State == ServerState.Ready ? ServerPlayers(slot) is not { Current: 0 } : slot.ProcessId is not null))
+            if (Clients.Count > 0 || PlayStep is not null)
             {
-                return true;
+                return "your game is open";
             }
 
-            return Backend is { ProcessId: not null, LocalEndpoint: { } own } && _sessions.AnyPlayers(own);
+            if (ServerAssets.Progress.Active)
+            {
+                return "server files load";
+            }
+
+            return Servers.Slots.Any(slot => slot.State == ServerState.Ready && ServerPlayers(slot) is not { Current: 0 })
+                || Backend is { ProcessId: not null, LocalEndpoint: { } own } && _sessions.AnyPlayers(own)
+                ? "a server has players"
+                : null;
         }
     }
 
