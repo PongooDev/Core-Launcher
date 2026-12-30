@@ -78,6 +78,7 @@ public sealed class CoreyTopicsTests
         radio: why is the car radio silent | radio station has no music | beat box
         ch2intro: how to play the chapter 2 intro
         morexp: how do i get more xp | double xp | xp boost pls | supercharged xp
+        leftearly: i left early and got no xp | why did i get no xp | i left the match and my chalenges are gone | no xp after i quit
         xpcoins: where are xp coins | xp coins
         dailies: when do i get new daily challenges | daily quests | how to reroll dailies
         questbroken: my quest doesnt count | challenge not tracking | quest is bugged
@@ -190,6 +191,7 @@ public sealed class CoreyTopicsTests
         events: how do i start the event
         crash: my game crashed | fortnite keeps crashing
         stats: show me my stats
+        news: whats new in the launcher
         moreservers: how many servers do i need
         versions: which versions work | what builds are supported
         getbuild: where do i get a build | where can i download season 7 | where do i get old fortnite
@@ -225,6 +227,59 @@ public sealed class CoreyTopicsTests
         Assert.NotEmpty(hits);
         Assert.Equal(id, hits[0].Id);
         Assert.True(hits[0].Score >= HelpMatcher.Sure, $"{sentence}: {hits[0].Score:0.00}");
+    }
+
+    [Theory]
+    [InlineData("how do i cook rice")]
+    [InlineData("write me an essay")]
+    [InlineData("who won the world cup")]
+    [InlineData("what is the capital of france")]
+    [InlineData("recipe for pancakes")]
+    [InlineData("can you do my homework")]
+    [InlineData("send nudes")]
+    [InlineData("how tall is mount everest")]
+    [InlineData("what time is it in tokyo")]
+    [InlineData("who is the president")]
+    [InlineData("how do i tie a tie")]
+    [InlineData("best pizza in town")]
+    [InlineData("how do i learn to drive")]
+    [InlineData("whats the meaning of life")]
+    [InlineData("how do i fix my bike")]
+    [InlineData("is the earth flat")]
+    [InlineData("translate cat to french")]
+    [InlineData("how many legs does a spider have")]
+    [InlineData("where can i buy shoes")]
+    [InlineData("what is 5 plus 5")]
+    [InlineData("open the pod bay doors")]
+    [InlineData("how do i grow tomatoes")]
+    [InlineData("tell me about history")]
+    [InlineData("my dog ate my socks")]
+    [InlineData("who wrote harry potter")]
+    [InlineData("how do i cut my hair")]
+    [InlineData("what is a black dog called")]
+    [InlineData("how far is the moon")]
+    [InlineData("can fish swim")]
+    [InlineData("play despacito")]
+    [InlineData("order me a taxi")]
+    [InlineData("how do i boil an egg")]
+    [InlineData("what is bitcoin worth")]
+    [InlineData("book a hotel in rome")]
+    [InlineData("my car is red")]
+    [InlineData("the cat sat on the mat")]
+    [InlineData("how do i make a cake")]
+    [InlineData("blue sky over the sea")]
+    [InlineData("wake me at seven")]
+    [InlineData("lorem ipsum dolor sit amet")]
+    [InlineData("how long do cats live")]
+    [InlineData("asdf jkl")]
+    [InlineData("banana phone ring ring")]
+    [InlineData("how do i ride a horse")]
+    [InlineData("do i need a coat")]
+    public async Task SomethingElseGetsNoAnswerOfHis(string question)
+    {
+        var answer = await CoreyHelpTests.Corey(new State()).AskAsync(question, CancellationToken.None);
+        Assert.False(answer.Known, answer.Text);
+        Assert.Contains("Discord", answer.Text);
     }
 
     [Fact]
