@@ -169,6 +169,14 @@ public partial class ThemePanel : UserControl
         }
 
         var preset = GradientTheme.Presets.FirstOrDefault(preset => preset.Colors.SequenceEqual(colors));
+        // Colours of their own that no preset has would be gone: only one set is kept.
+        if (preset is null && GradientTheme.Own(_parts.Look.Current) is { } own && !own.Colors.SequenceEqual(colors) &&
+            !GradientTheme.Presets.Any(known => known.Colors.SequenceEqual(own.Colors)) &&
+            !MessageDialog.Ask(Window.GetWindow(this), "Replace your own colours?", $"This code takes their place. To keep yours, write down their code first:\n{ThemeCode.Write(own)}", "Replace", "Keep mine"))
+        {
+            return;
+        }
+
         _shown = null;
         _parts.Look.Change(look =>
         {
