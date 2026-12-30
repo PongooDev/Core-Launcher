@@ -15,8 +15,8 @@ public sealed class LauncherParts
         Backdrop = new Backdrop(Look, Activity);
         // Only the app itself makes a sound: tests and pictures make the window too.
         Music = System.Windows.Application.Current is App ? Jukebox.Create(Look, Activity, model.Host) : new SilentMusic(Look);
-        Streak = new StillStreak(Look);
-        Corey = new StillCorey();
+        Streak = new Streak(Look);
+        Corey = new LiveCorey();
         Admin = new NoAdminActions();
         Help = new NoHelp();
         State = new LauncherState(model, this);
