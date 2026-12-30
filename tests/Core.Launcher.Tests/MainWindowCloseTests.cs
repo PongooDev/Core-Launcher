@@ -154,14 +154,19 @@ public sealed class MainWindowCloseTests
         window.Parts.Look.Change(look => look.Animations = false);
         model.SetMinimized(true); // Its refresh would take the update away again.
         model.PlayerName = "WWWWWWWWWWWWWWWWWWWWWWWW";
-        (model.HasUpdate, model.UpdateText) = (true, "Core Launcher v10.10.10 is available on GitHub.");
+        // A refresh of the host's own (the https check after Settings closed) may still come and take the update away.
+        void Offer() => (model.HasUpdate, model.UpdateText, model.UpdateTip) = (true, "Core Launcher v10.10.10 is available on GitHub.", "All of it");
+        Offer();
         Settle(1060, 595);
-        Assert.Contains(Descendants<Button>(content), button => Equals(button.ToolTip, model.UpdateText) && button.ActualWidth > 100);
+        Offer();
+        Settle(1060, 595);
+        Assert.Contains(Descendants<Button>(content), button => Equals(button.ToolTip, model.UpdateTip) && button.ActualWidth > 100);
         foreach (var page in new[] { LauncherPage.Home, LauncherPage.Servers, LauncherPage.Islands, LauncherPage.Profile, LauncherPage.Logs, LauncherPage.Corey })
         {
             model.CurrentPage = page;
             Settle(1180, 820);
             corey.Clock.Skip(1100);
+            Offer();
             Settle(1060, 595);
             corey.Clock.Skip(1100);
             var buttons = Descendants<Button>(content).Where(IsShown).Select(button => (button, Box: button.TransformToAncestor(content).TransformBounds(new Rect(button.RenderSize)))).ToList();

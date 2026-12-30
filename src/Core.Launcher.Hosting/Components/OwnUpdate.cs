@@ -1,0 +1,340 @@
+using System.ComponentModel;
+using System.Text.Json;
+
+namespace Core.Launcher.Hosting.Components;
+
+public enum OwnUpdateStage
+{
+    /// <summary>Nothing newer, or nobody has asked yet.</summary>
+    None,
+
+    /// <summary>A newer release is known; it goes in as soon as nothing of the player's runs.</summary>
+    Waiting,
+
+    /// <summary>It is being downloaded and put in, and the launcher restarts right after.</summary>
+    Updating,
+
+    /// <summary>It couldn't be put in: this version goes on, and the next start tries again.</summary>
+    Failed,
+
+    /// <summary>The new exe was started; this one closes.</summary>
+    Restarting,
+}
+
+/// <summary>
+/// Keeps the launcher on its newest release without asking: at the start before anything of the player's runs, later as
+/// soon as nothing does. A match is never interrupted, and a failure never keeps anybody from playing: the version that
+/// runs goes on, and the next start tries again.
+/// </summary>
+public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action<string> log)
+{
+    /// <summary>How often an open launcher looks for a release. GitHub answers 60 questions an hour, the DLLs' and the backend's among them.</summary>
+    internal static readonly TimeSpan CheckEvery = TimeSpan.FromHours(1);
+
+    /// <summary>Nothing has run for this long: a game that is started again right away isn't cut off.</summary>
+    internal static readonly TimeSpan Quiet = TimeSpan.FromSeconds(10);
+
+    private readonly Lock _gate = new();
+    private CancellationTokenSource? _background;
+    private bool _working;
+    private string? _prepared;
+    private string? _failed;
+    private DateTimeOffset? _quietSince;
+    private DateTimeOffset _checked = DateTimeOffset.MinValue;
+
+    /// <summary>How long the start waits for the download; on a slower line it goes on beside the backend and Play.</summary>
+    internal TimeSpan StartLimit { get; set; } = TimeSpan.FromMinutes(3);
+
+    /// <summary>Whether something of the player's runs that the restart would end (a game, a server with players).</summary>
+    public required Func<bool> InUse { get; init; }
+
+    /// <summary>Whether the window has something the restart would lose (unsaved settings, an open question). Called on any thread.</summary>
+    public Func<bool>? Occupied { get; set; }
+
+    /// <summary>Starts the new exe (its path, the release's tag) and closes this launcher; set by the app, and without it nothing updates by itself.</summary>
+    public Func<string, string, Task>? Restart { get; set; }
+
+    /// <summary>The release this launcher was just restarted for: not again, or a release whose exe says another version would restart it forever.</summary>
+    public string? UpdatedTo { get; set; }
+
+    public OwnUpdateStage Stage { get; private set; }
+
+    /// <summary>Why the last try failed.</summary>
+    public string? Problem { get; private set; }
+
+    public event Action? Changed;
+
+    public bool ByItself => updater.Executable is not null && Restart is not null;
+
+    /// <summary>What to say about it: "Updating Core to 2.0.1…". Empty when there is nothing to say.</summary>
+    public string Text => updater.Available is not { } release ? "" : Stage switch
+    {
+        OwnUpdateStage.Updating or OwnUpdateStage.Restarting => $"Updating Core to {Name(release)}…",
+        OwnUpdateStage.Waiting => $"Core {Name(release)} installs itself once no game runs and nobody plays on your servers.",
+        OwnUpdateStage.Failed => $"Core {Name(release)} couldn't be installed: {Problem}. The next start tries again.",
+        _ => $"Core {Name(release)} is available.",
+    };
+
+    /// <summary><see cref="Text"/> in the menu's two lines.</summary>
+    public string ShortText => updater.Available is not { } release ? "" : Stage switch
+    {
+        OwnUpdateStage.Waiting => $"Core {Name(release)} installs when no match runs",
+        OwnUpdateStage.Failed => $"Core {Name(release)} didn't install. Try again",
+        _ => Text,
+    };
+
+    private static string Name(Release release) => release.Tag.TrimStart('v', 'V');
+
+    private Release? Pending => updater.Available is { } release && release.Tag != UpdatedTo && release.Tag != _failed ? release : null;
+
+    /// <summary>
+    /// At the start, before the backend, the servers and Play: true when the launcher restarts and nothing else may start.
+    /// </summary>
+    public async Task<bool> AtStartAsync(CancellationToken cancellation)
+    {
+        if (!ByItself || !Take())
+        {
+            return false;
+        }
+
+        try
+        {
+            await LookAsync(cancellation);
+            if (Pending is not { } release)
+            {
+                return false;
+            }
+
+            if (Stopped())
+            {
+                Set(OwnUpdateStage.Waiting);
+                return false;
+            }
+
+            Set(OwnUpdateStage.Updating);
+            // Not disposed: Play may be cancelling it right now.
+            var limited = _background = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            limited.CancelAfter(StartLimit);
+            try
+            {
+                await PrepareAsync(release, limited.Token);
+            }
+            catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+            {
+                log($"Core Launcher {release.Tag} isn't downloaded yet; it is installed later");
+                Set(OwnUpdateStage.Waiting);
+                return false;
+            }
+
+            return await PutInAsync(release, evenIfOccupied: false, cancellation);
+        }
+        catch (Exception exception) when (IsFailure(exception, cancellation))
+        {
+            Fail(exception);
+            return false;
+        }
+        finally
+        {
+            Leave();
+        }
+    }
+
+    /// <summary>Play was pressed: the game goes first, and the update waits until it is over.</summary>
+    public void GiveWay() => _background?.Cancel();
+
+    /// <summary>Looks at it again; called about once a second while the launcher is open, and never waits.</summary>
+    public void Tick(CancellationToken cancellation)
+    {
+        // The start looks first: the servers' timer already runs then.
+        if (!ByItself || Stage == OwnUpdateStage.Restarting || _checked == DateTimeOffset.MinValue)
+        {
+            return;
+        }
+
+        var now = time.GetUtcNow();
+        if (Pending is not { } release)
+        {
+            if (now - _checked >= CheckEvery && !InUse() && Take())
+            {
+                _ = WorkAsync(() => LookAsync(cancellation), cancellation);
+            }
+
+            return;
+        }
+
+        if (Stopped())
+        {
+            _quietSince = null;
+            // The match needs the connection more; the download goes on from there later.
+            _background?.Cancel();
+            if (Stage is OwnUpdateStage.None)
+            {
+                Set(OwnUpdateStage.Waiting);
+            }
+
+            return;
+        }
+
+        _quietSince ??= now;
+        if (now - _quietSince < Quiet || !Take())
+        {
+            return;
+        }
+
+        if (_prepared != release.Tag)
+        {
+            if (Stage is OwnUpdateStage.None)
+            {
+                Set(OwnUpdateStage.Waiting);
+            }
+
+            var background = _background = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            _ = WorkAsync(() => PrepareAsync(release, background.Token), background.Token);
+        }
+        else
+        {
+            _ = WorkAsync(() => PutInAsync(release, evenIfOccupied: false, cancellation), cancellation);
+        }
+    }
+
+    /// <summary>The player asks for it: also after a failure. False when something runs that it would end, or it failed (<see cref="Problem"/>).</summary>
+    public async Task<bool> NowAsync(CancellationToken cancellation)
+    {
+        if (!ByItself || updater.Available is not { } release || InUse())
+        {
+            return false;
+        }
+
+        _background?.Cancel();
+        for (var tries = 0; !Take(); ++tries)
+        {
+            if (tries == 50)
+            {
+                return false;
+            }
+
+            await Task.Delay(100, cancellation);
+        }
+
+        try
+        {
+            _failed = null;
+            Set(OwnUpdateStage.Updating);
+            await PrepareAsync(release, cancellation);
+            return await PutInAsync(release, evenIfOccupied: true, cancellation);
+        }
+        catch (Exception exception) when (IsFailure(exception, cancellation))
+        {
+            Fail(exception);
+            return false;
+        }
+        finally
+        {
+            Leave();
+        }
+    }
+
+    private async Task LookAsync(CancellationToken cancellation)
+    {
+        _checked = time.GetUtcNow();
+        try
+        {
+            await updater.CheckAsync(cancellation);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException || (exception is TaskCanceledException && !cancellation.IsCancellationRequested))
+        {
+            log($"Couldn't check for a launcher update: {exception.Message}");
+        }
+    }
+
+    private async Task PrepareAsync(Release release, CancellationToken cancellation)
+    {
+        await updater.PrepareAsync(release, null, cancellation);
+        _prepared = release.Tag;
+    }
+
+    private async Task<bool> PutInAsync(Release release, bool evenIfOccupied, CancellationToken cancellation)
+    {
+        // The download took a while: Play may have been pressed since.
+        if (InUse() || (!evenIfOccupied && Occupied?.Invoke() == true))
+        {
+            Set(OwnUpdateStage.Waiting);
+            return false;
+        }
+
+        Set(OwnUpdateStage.Updating);
+        await updater.InstallAsync(release, null, cancellation);
+        Set(OwnUpdateStage.Restarting);
+        try
+        {
+            await Restart!(updater.Executable!, release.Tag);
+            return true;
+        }
+        catch (Win32Exception)
+        {
+            // Windows won't start it: an antivirus holds it.
+            LauncherUpdater.Undo(updater.Executable!);
+            throw;
+        }
+    }
+
+    private async Task WorkAsync(Func<Task> work, CancellationToken cancellation)
+    {
+        try
+        {
+            await work();
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (IsFailure(exception, cancellation))
+        {
+            Fail(exception);
+        }
+        finally
+        {
+            Leave();
+        }
+    }
+
+    private bool Stopped() => InUse() || Occupied?.Invoke() == true;
+
+    private static bool IsFailure(Exception exception, CancellationToken cancellation) =>
+        exception is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception
+        || (exception is OperationCanceledException && !cancellation.IsCancellationRequested);
+
+    private void Fail(Exception exception)
+    {
+        _prepared = null;
+        _failed = updater.Available?.Tag;
+        Problem = Explain.Why(exception);
+        log($"Launcher update failed: {exception.Message}");
+        Set(OwnUpdateStage.Failed);
+    }
+
+    private bool Take()
+    {
+        lock (_gate)
+        {
+            return !_working && (_working = true);
+        }
+    }
+
+    private void Leave()
+    {
+        lock (_gate)
+        {
+            _working = false;
+            _background = null;
+        }
+    }
+
+    private void Set(OwnUpdateStage stage)
+    {
+        if (Stage != stage)
+        {
+            Stage = stage;
+            Changed?.Invoke();
+        }
+    }
+}

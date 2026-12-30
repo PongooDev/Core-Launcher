@@ -46,7 +46,7 @@
                 <StackPanel DockPanel.Dock="Bottom" Margin="10,0,10,12">
                     <!-- In the menu: the top bar has no room for it beside the buttons of Logs and Islands. -->
                     <Button x:Name="UpdateButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,0,0,10" Command="{Binding UpdateLauncherCommand}"
-                            Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" ToolTip="{Binding UpdateText}" AutomationProperties.Name="Update">
+                            Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" ToolTip="{Binding UpdateTip}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Update">
                         <DockPanel>
                             <local:PixelIcon Kind="Download" Margin="0,0,9,0" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding UpdateText}" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="50" />

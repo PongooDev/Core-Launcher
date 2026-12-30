@@ -328,6 +328,8 @@ public sealed class BackendAuthTests
 
         Assert.True(result.Result.Succeeded);
         Assert.Equal(id, handler.HardwareHeader);
+        Assert.Equal(Core.Launcher.Hosting.Components.LauncherUpdater.RunningVersion.ToString(3), handler.VersionHeader);
+        Assert.Matches(@"^\d+\.\d+\.\d+$", handler.VersionHeader!);
     }
 
     [Fact]
@@ -364,6 +366,7 @@ public sealed class BackendAuthTests
         public HttpStatusCode TokenStatusCode { get; init; } = HttpStatusCode.OK;
         public string TokenResponse { get; init; } = "{}";
         public string? HardwareHeader { get; private set; }
+        public string? VersionHeader { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -385,6 +388,7 @@ public sealed class BackendAuthTests
             }
             if (path == BackendAuthClient.OAuthTokenPath)
             {
+                VersionHeader = request.Headers.TryGetValues("X-Core-Launcher-Version", out var versions) ? versions.Single() : null;
                 HardwareHeader = request.Headers.TryGetValues(HardwareId.HeaderName, out var values) ? values.Single() : null;
                 return Task.FromResult(new HttpResponseMessage(TokenStatusCode)
                 {

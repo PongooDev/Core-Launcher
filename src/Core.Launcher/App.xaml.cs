@@ -90,8 +90,15 @@ public partial class App : Application
             return;
         }
 
+        host.Update.UpdatedTo = Option("--updated");
+        host.Update.Restart = (executable, tag) => Dispatcher.InvokeAsync(() => RestartAfterUpdate(executable, tag)).Task;
         host.Start();
         var window = new MainWindow(new MainViewModel(host));
+        if (_args.Contains("--minimized", StringComparer.OrdinalIgnoreCase))
+        {
+            window.WindowState = WindowState.Minimized;
+        }
+
         window.Closed += (_, _) => Shutdown();
         MainWindow = window;
         window.Show();
@@ -101,20 +108,29 @@ public partial class App : Application
 
     /// <summary>
     /// Starts the updated exe and closes this one. The new launcher gets <c>--after &lt;pid&gt;</c> and waits for this
-    /// process to exit, so the backend's port and the game processes are free before it starts its own.
+    /// process to exit, so the backend's port and the game processes are free before it starts its own;
+    /// <c>--updated &lt;tag&gt;</c> keeps it from installing the same release once more, and <c>--minimized</c> from coming
+    /// up over what the player does meanwhile.
     /// </summary>
-    public void RestartAfterUpdate(string executable)
+    private void RestartAfterUpdate(string executable, string tag)
     {
         _single?.ReleaseMutex();
         _single?.Dispose();
         _single = null;
 
         var info = new ProcessStartInfo(executable) { UseShellExecute = false };
-        foreach (var argument in WithoutOption(_args, "--after"))
+        foreach (var argument in WithoutOption([.. WithoutOption(_args, "--after")], "--updated").Where(argument => !argument.Equals("--minimized", StringComparison.OrdinalIgnoreCase)))
         {
             info.ArgumentList.Add(argument);
         }
 
+        if (MainWindow.WindowState == WindowState.Minimized)
+        {
+            info.ArgumentList.Add("--minimized");
+        }
+
+        info.ArgumentList.Add("--updated");
+        info.ArgumentList.Add(tag);
         info.ArgumentList.Add("--after");
         info.ArgumentList.Add(Environment.ProcessId.ToString());
         try

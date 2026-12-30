@@ -161,7 +161,7 @@ public static class Snapshots
             (model.CurrentPage, model.PlayerName) = (LauncherPage.Logs, "A rather long player name");
             Settle(content, 1180, 820);
             // After the refresh that the name asked for, which would take the update away again.
-            (model.HasUpdate, model.UpdateText) = (true, "Core Launcher v10.10.10 is available.");
+            (model.HasUpdate, model.UpdateText) = (true, "Core 10.10.10 installs when no match runs");
             Settle(content, 1180, 820);
             Settle(content, 1060, 595);
             corey.Clock.Skip(1100);

@@ -66,7 +66,8 @@ public sealed class LauncherHost : IAsyncDisposable
     private readonly ServerLogRelay _serverLogRelay;
 
     /// <param name="http">For the downloads; the tests give their own.</param>
-    public LauncherHost(LauncherPaths paths, HttpClient? http = null)
+    /// <param name="updater">The launcher's own updater, for tests; by default the published exe's.</param>
+    public LauncherHost(LauncherPaths paths, HttpClient? http = null, Func<GitHubClient, LauncherUpdater>? updater = null)
     {
         _http = http ?? GitHubClient.CreateHttpClient();
         Paths = paths;
@@ -93,7 +94,9 @@ public sealed class LauncherHost : IAsyncDisposable
         Node = new NodeRuntime(paths, _http, Log.Write);
         BackendPackage = new BackendPackage(paths, github, Node, Log.Write, () => Backend is { Running: true, Target: { Start: true } target } ? target.Folder : null,
             () => Settings.Backend.DataFolder);
-        Updater = new LauncherUpdater(github, LauncherUpdater.RunningVersion, LauncherUpdater.PublishedExecutable(typeof(LauncherHost).Assembly), Log.Write);
+        Updater = updater?.Invoke(github) ?? new LauncherUpdater(github, LauncherUpdater.RunningVersion, LauncherUpdater.PublishedExecutable(typeof(LauncherHost).Assembly), Log.Write);
+        Update = new OwnUpdate(Updater, TimeProvider.System, Log.Write) { InUse = () => InUse };
+        Update.Changed += OnChanged;
         Backend = new BackendHost(_job, BackendLog, Log);
         _serverLogRelay = new ServerLogRelay(RemoteAdminHttp, () => Backend.LocalEndpoint);
         _decryptor = new BuildDecryptor(Log.Write);
@@ -115,6 +118,14 @@ public sealed class LauncherHost : IAsyncDisposable
         };
         Servers.Changed += OnChanged;
         Servers.Ticked += SwitchIdleServer;
+        Servers.Ticked += () =>
+        {
+            // A check installs the backend and the DLLs: the restart waits for it.
+            if (!CheckingForUpdates && !_shutdown.IsCancellationRequested)
+            {
+                Update.Tick(_shutdown.Token);
+            }
+        };
         ServerAssets.Checked += Servers.Tick;
         ServerAssets.ProgressChanged += OnChanged;
         _decryptor.Changed += OnChanged;
@@ -135,6 +146,9 @@ public sealed class LauncherHost : IAsyncDisposable
     public BackendPackage BackendPackage { get; }
 
     public LauncherUpdater Updater { get; }
+
+    /// <summary>Puts <see cref="Updater"/>'s newer release in without asking.</summary>
+    public OwnUpdate Update { get; }
 
     public BackendHost Backend { get; }
 
@@ -187,6 +201,24 @@ public sealed class LauncherHost : IAsyncDisposable
     public string? BackendUpdateReady { get; private set; }
 
     public bool GamesRunning => Clients.Count > 0 || Servers.Slots.Any(slot => slot.ProcessId is not null);
+
+    /// <summary>
+    /// What an update of the launcher itself would end: a game or a press on Play, a server that starts or has players (or
+    /// whose backend doesn't say), a match of somebody else's server on this PC's backend, and a download of server assets.
+    /// </summary>
+    private bool InUse
+    {
+        get
+        {
+            if (Clients.Count > 0 || PlayStep is not null || ServerAssets.Progress.Active
+                || Servers.Slots.Any(slot => slot.State == ServerState.Ready ? ServerPlayers(slot) is not { Current: 0 } : slot.ProcessId is not null))
+            {
+                return true;
+            }
+
+            return Backend is { ProcessId: not null, LocalEndpoint: { } own } && _sessions.AnyPlayers(own);
+        }
+    }
 
     public bool AnythingRunning => GamesRunning || Backend.ProcessId is not null;
 
@@ -307,6 +339,8 @@ public sealed class LauncherHost : IAsyncDisposable
                     }
 
                     var started = false;
+                    var updatesItself = startBackend && first && Update.ByItself;
+                    var launcherUnanswered = false;
                     void BackendDone()
                     {
                         if (!_shutdown.IsCancellationRequested && (startBackend || BackendInstalledSinceItFailed))
@@ -320,7 +354,21 @@ public sealed class LauncherHost : IAsyncDisposable
                     {
                         // At the start only: a player who asks for a check gets an answer to it.
                         var patience = startBackend && EverythingInstalled ? StartPatience : (TimeSpan?)null;
-                        await UpdateComponentsAsync(null, checkLauncher: true, _shutdown.Token, patience, BackendDone);
+                        if (updatesItself)
+                        {
+                            _github.Patience = StartPatience;
+                            _github.Unanswered = false;
+                            if (await Update.AtStartAsync(_shutdown.Token))
+                            {
+                                return;
+                            }
+
+                            launcherUnanswered = _github.Unanswered;
+                            // Not the same wait twice when GitHub doesn't answer at all.
+                            patience = launcherUnanswered && patience is not null ? TimeSpan.FromSeconds(1) : patience;
+                        }
+
+                        await UpdateComponentsAsync(null, checkLauncher: !updatesItself, _shutdown.Token, patience, BackendDone);
                     }
                     catch (OperationCanceledException)
                     {
@@ -341,7 +389,7 @@ public sealed class LauncherHost : IAsyncDisposable
                         BackendDone();
                     }
 
-                    if (_github.Unanswered && startBackend)
+                    if ((_github.Unanswered || launcherUnanswered) && startBackend)
                     {
                         Log.Write("GitHub didn't answer yet: starting with what is installed, and looking for updates in the background");
                         _ = CheckLaterAsync();
@@ -408,11 +456,11 @@ public sealed class LauncherHost : IAsyncDisposable
 
     /// <summary>
     /// Downloads the launcher's update ahead, so that Update only swaps the exe and restarts. Not while a game runs: the
-    /// match needs the connection more. Installing stays the player's choice.
+    /// match needs the connection more. For a launcher that doesn't put it in by itself (<see cref="OwnUpdate.ByItself"/>).
     /// </summary>
     private async Task FetchLauncherUpdateAsync()
     {
-        if (Updater is not { Available: { } release, Executable: not null } || GamesRunning)
+        if (Update.ByItself || Updater is not { Available: { } release, Executable: not null } || GamesRunning)
         {
             return;
         }
@@ -838,7 +886,13 @@ public sealed class LauncherHost : IAsyncDisposable
         if (CheckingForUpdates)
         {
             SetPlayStep("Checking for updates");
+            Update.GiveWay();
             await _updates;
+        }
+
+        if (Update.Stage == OwnUpdateStage.Restarting)
+        {
+            throw new InvalidOperationException("Core restarts with its new version. Press Play again in a moment");
         }
 
         if (!Backend.Running)
