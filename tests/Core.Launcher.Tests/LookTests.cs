@@ -38,6 +38,22 @@ public sealed class LookTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("\0\0\0\0")]
+    [InlineData("null")]
+    public void ABluescreenDoesntCostTheStreak(string left)
+    {
+        using var folder = new TempFolder();
+        var path = folder.Combine("look.json");
+        new LookStore(path).Change(look => (look.StreakDays, look.IntroSeen, look.Unlocked) = (29, true, ["streak14"]));
+        File.WriteAllText(path, left);
+
+        var look = new LookStore(path).Current;
+
+        Assert.Equal((29, true, "streak14"), (look.StreakDays, look.IntroSeen, Assert.Single(look.Unlocked)));
+    }
+
+    [Theory]
     [InlineData("#1A0A2E", "#2F0D45", "#4B206B", "#7C52A6", "#B00DCC", "#E845FF")]
     [InlineData("#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF")]
     [InlineData("#FFFF00", "#00FF00", "#00FFFF", "#FFA500", "#FFFF00", "#000000")]
