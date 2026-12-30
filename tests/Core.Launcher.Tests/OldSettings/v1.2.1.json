@@ -1,0 +1,153 @@
+{
+  "Version": 3,
+  "SetupComplete": true,
+  "PlayerName": "Jonesy",
+  "Password": "hunter-22",
+  "SelectedBuild": "Fortnite Release CL-9729458",
+  "Builds": [
+    {
+      "Name": "Fortnite 1.1 (Cert CL-3532353)",
+      "Path": "C:\\Fortnite\\3532353",
+      "Changelist": 3532353,
+      "Executable": "FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe",
+      "ClientArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck",
+      "ServerArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck -nullrhi -nosplash -nosound -McpRegion=NA",
+      "UseHttpProxy": true,
+      "ClientDlls": [
+        "Redirect",
+        "Client"
+      ],
+      "ServerDlls": [
+        "Redirect",
+        "Server"
+      ],
+      "CoreDefaultsAdded": false,
+      "ExtraServers": 0,
+      "ExecutablePath": "C:\\Fortnite\\3532353\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe"
+    },
+    {
+      "Name": "Fortnite 1.2 (CL-3541083)",
+      "Path": "C:\\Fortnite\\3541083",
+      "Changelist": 3541083,
+      "Executable": "FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe",
+      "ClientArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck",
+      "ServerArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck -nullrhi -nosplash -nosound -McpRegion=NA",
+      "UseHttpProxy": true,
+      "ClientDlls": [
+        "Redirect",
+        "Client"
+      ],
+      "ServerDlls": [
+        "Redirect",
+        "Server"
+      ],
+      "CoreDefaultsAdded": false,
+      "ExtraServers": 0,
+      "ExecutablePath": "C:\\Fortnite\\3541083\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe"
+    },
+    {
+      "Name": "My own name",
+      "Path": "C:\\Fortnite\\4442095",
+      "Changelist": 4442095,
+      "Executable": "FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe",
+      "ClientArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck -log -MyOwnSwitch=\u0022a b\u0022",
+      "ServerArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck -nullrhi -nosplash -nosound -McpRegion=NA",
+      "UseHttpProxy": true,
+      "ClientDlls": [
+        "Redirect",
+        "Client"
+      ],
+      "ServerDlls": [
+        "Redirect",
+        "Server"
+      ],
+      "CoreDefaultsAdded": false,
+      "ExtraServers": 0,
+      "ExecutablePath": "C:\\Fortnite\\4442095\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe"
+    },
+    {
+      "Name": "Fortnite Release CL-9729458",
+      "Path": "C:\\Fortnite\\9729458",
+      "Changelist": 9729458,
+      "Executable": "FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe",
+      "ClientArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck",
+      "ServerArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck -nullrhi -nosplash -nosound -McpRegion=NA",
+      "UseHttpProxy": true,
+      "ClientDlls": [
+        "Redirect",
+        "Client"
+      ],
+      "ServerDlls": [
+        "Redirect",
+        "Server"
+      ],
+      "CoreDefaultsAdded": true,
+      "ExtraServers": 0,
+      "ExecutablePath": "C:\\Fortnite\\9729458\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe"
+    },
+    {
+      "Name": "Fortnite Release CL-14786821",
+      "Path": "C:\\Fortnite\\14786821",
+      "Changelist": 14786821,
+      "Executable": "FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe",
+      "ClientArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck",
+      "ServerArguments": "-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck -nullrhi -nosplash -nosound -McpRegion=NA",
+      "UseHttpProxy": true,
+      "ClientDlls": [
+        "Redirect",
+        "Client"
+      ],
+      "ServerDlls": [
+        "Redirect",
+        "Server"
+      ],
+      "CoreDefaultsAdded": true,
+      "ExtraServers": 0,
+      "ExecutablePath": "C:\\Fortnite\\14786821\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe"
+    }
+  ],
+  "AllowUnsupportedBuilds": true,
+  "ShowEacSplash": true,
+  "DecryptPackedBuilds": true,
+  "DiscordRichPresence": false,
+  "AskToTrustLocalHttps": false,
+  "Dlls": {
+    "Source": "Local",
+    "Repository": "PongooDev/CoreV2-Fork",
+    "LocalFolder": "D:\\Dlls"
+  },
+  "Backend": {
+    "Source": "Folder",
+    "Repository": "PongooDev/Core-Backend-Fork",
+    "Folder": "D:\\Core-Backend",
+    "Node": "C:\\node\\node.exe",
+    "Port": 5790,
+    "DataFolder": "D:\\Core data",
+    "UseRemote": true,
+    "Remote": {
+      "Name": "Ann",
+      "Address": "203.0.113.7:5600"
+    },
+    "SavedRemotes": [
+      {
+        "Name": "Ann",
+        "Address": "203.0.113.7:5600"
+      },
+      {
+        "Name": "Bob",
+        "Address": "https://core.example.net"
+      }
+    ]
+  },
+  "Servers": {
+    "Enabled": true,
+    "Instances": 3,
+    "BattleRoyaleInstances": 4,
+    "HostTheCombine": true,
+    "DownloadServerAssets": false,
+    "SwitchIdleServers": true,
+    "ReadyTimeoutSeconds": 240,
+    "Login": "CoreServer{n}",
+    "RemoteName": "Attic"
+  }
+}
