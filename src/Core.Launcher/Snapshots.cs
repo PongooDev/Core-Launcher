@@ -29,7 +29,7 @@ public static class Snapshots
         (LauncherPage.Settings, "settings"),
     ];
 
-    private static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 1060, 595)];
+    internal static readonly (string Suffix, double Width, double Height)[] Sizes = [("", 1180, 820), ("-small", 1060, 595)];
 
     /// <param name="logFilter">What the Logs page's filter box holds while it is drawn, so the filter can be reviewed too.</param>
     /// <param name="hostingPreview">Also draw Servers as it looks hosting, from sample readings (nothing starts).</param>
@@ -350,7 +350,7 @@ public static class Snapshots
     }
 
     /// <summary>Lays the page out at one size and lets its bindings and templates run before it is drawn.</summary>
-    private static void Settle(FrameworkElement content, double width, double height)
+    internal static void Settle(FrameworkElement content, double width, double height)
     {
         content.Measure(new Size(width, height));
         content.Arrange(new Rect(0, 0, width, height));
@@ -368,7 +368,7 @@ public static class Snapshots
         timer.Stop();
     }
 
-    private static void Save(FrameworkElement content, string path, double width, double height)
+    internal static void Save(FrameworkElement content, string path, double width, double height)
     {
         var bitmap = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(content);
