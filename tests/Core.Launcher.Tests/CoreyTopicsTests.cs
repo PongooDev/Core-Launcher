@@ -42,7 +42,7 @@ public sealed class CoreyTopicsTests
         idea: i have a suggestion | feature request | i got an idea
         whichlog: which log do you need | where is the fortnitegame.log | what log should i send
         serverfail: why did my server stop | my server stopped by itself | my server shut down
-        registering: server stuck on registering | what does registring mean
+        registering: what does almost ready mean | server says almost ready | server stuck on registering | what does registring mean
         serverbyone: why does only one server start | servers start one after another
         readytimeout: ready timeout | server times out | how do i change the server timeout
         switchidle: switch idle servers | can the server change build by itself
