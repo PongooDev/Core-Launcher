@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Core.Launcher;
 
@@ -7,7 +8,7 @@ namespace Core.Launcher;
 /// Finds the answer a typed question is about: both are cut down to their word stems, with slang, synonyms and typos
 /// evened out, and compared by how rare the words they share are. No model, nothing leaves the PC.
 /// </summary>
-public sealed class HelpMatcher
+public sealed partial class HelpMatcher
 {
     /// <summary>From here on he answers; from <see cref="Maybe"/> on he asks back.</summary>
     public const double Sure = 0.56;
@@ -19,6 +20,8 @@ public sealed class HelpMatcher
     private readonly HashSet<string> _skip;
     /// <summary>By their first word, the longest first.</summary>
     private readonly Dictionary<string, List<(string[] From, string[] To)>> _swap;
+    private readonly List<(string[] From, string[] To)> _short;
+    private readonly List<(string Id, string Pattern)> _whole;
     private readonly Dictionary<string, string> _same = [];
     private readonly HashSet<string> _known = [];
     private readonly Dictionary<string, double> _weight = [];
@@ -31,6 +34,9 @@ public sealed class HelpMatcher
         _skip = [.. data.Skip.Split(' ')];
         _swap = data.Swap.Select(pair => (Split(pair.Key), Split(pair.Value))).GroupBy(pair => pair.Item1[0])
             .ToDictionary(pairs => pairs.Key, pairs => pairs.OrderByDescending(pair => pair.Item1.Length).ToList());
+        _short = [.. data.Short.Select(pair => (pair.Key.Split(' '), Split(pair.Value))).OrderByDescending(pair => pair.Item1.Length)];
+        _whole = [.. data.Answers.SelectMany(entry => (entry.Whole ?? []).Select(pattern => (entry.Id, $"^(?:{pattern})$")))];
+        _known.UnionWith(_whole.SelectMany(whole => Word().Matches(whole.Pattern).Select(word => word.Value)));
         foreach (var group in data.Same)
         {
             foreach (var word in group)
@@ -108,6 +114,16 @@ public sealed class HelpMatcher
         }
     }
 
+    /// <summary>The answer to a sentence as a whole, for the ones made of small words only, or null.</summary>
+    public string? Whole(string question)
+    {
+        var typed = Split(question).Select(Spell).ToList();
+        var words = Swap([.. typed], first => _short.Where(pair => pair.From[0] == first));
+        // "hey" alone is a greeting, before a question it says nothing.
+        var plain = string.Join(' ', words.Count > 0 ? words : typed);
+        return _whole.FirstOrDefault(whole => Regex.IsMatch(plain, whole.Pattern)).Id;
+    }
+
     /// <summary>Whether every word of <paramref name="name"/> is in the question.</summary>
     public bool Names(string question, string name)
     {
@@ -124,7 +140,7 @@ public sealed class HelpMatcher
         var typed = Split(text);
         var spelled = typed.Select(Spell).ToList();
         var guesses = spelled.Where((word, at) => word != typed[at] && typed[at].Length <= ShortWord).Select(Even).ToList();
-        var words = Swap(spelled);
+        var words = Swap(spelled, first => _swap.GetValueOrDefault(first) ?? []);
         var kept = words.Where(word => !_skip.Contains(word) && !word.All(char.IsDigit)).ToList();
         // "how are you" and the like are only small words: then those count.
         HashSet<string> all = [.. (kept.Count > 0 ? kept : words).Select(Even)];
@@ -135,16 +151,12 @@ public sealed class HelpMatcher
     /// <summary>One word for all its synonyms and endings.</summary>
     private string Even(string word) => _same.GetValueOrDefault(word) ?? _same.GetValueOrDefault(Stem(word)) ?? Stem(word);
 
-    private List<string> Swap(List<string> words)
+    /// <param name="swaps">What may start with a word, the longest first.</param>
+    private static List<string> Swap(List<string> words, Func<string, IEnumerable<(string[] From, string[] To)>> swaps)
     {
         for (var at = 0; at < words.Count; ++at)
         {
-            if (!_swap.TryGetValue(words[at], out var swaps))
-            {
-                continue;
-            }
-
-            foreach (var (from, to) in swaps)
+            foreach (var (from, to) in swaps(words[at]))
             {
                 if (at + from.Length <= words.Count && !from.Where((word, index) => words[at + index] != word).Any())
                 {
@@ -248,4 +260,7 @@ public sealed class HelpMatcher
 
         return word.Length > 3 && word[^1] == 'e' ? word[..^1] : word;
     }
+
+    [GeneratedRegex("[a-z]{4,}")]
+    private static partial Regex Word();
 }

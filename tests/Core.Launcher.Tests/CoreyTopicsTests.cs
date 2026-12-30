@@ -204,10 +204,40 @@ public sealed class CoreyTopicsTests
         islands: how do i share my island | export island
         """;
 
+    // What somebody types first who doesn't know what to ask.
+    private const string Vague = """
+        topics: what can u help me with | what can you help with | wat can u help wit | what can you do | what do you know | what can i ask you | what can i ask | help | help me | help me pls | hlep me | can u help | i need help | how do you work | hey can you help me out | what r u able to do | what kind of questions can i ask | tell me what you can do | what else can you do | anything else | options | what features are there | what can i do here | any tips | faq | menu | info | how can u help | ? | anyone here
+        askaway: i have a question | can i ask you something | im confused | i dont get it | i dont understand | i dont know what to do | idk what im doing | im lost
+        play: what do i do now | now what | where do i start | im new here | i am new | im a noob | how do i use this | how to use the launcher | what am i supposed to do | i just installed this what now | how do i play | first time here
+        whatiscore: what is this | what is this app | what does this do | how does this work | is this fortnite | what is core launcher | what does the launcher do
+        tour: show me around | explain this to me | give me a tour | tutorial
+        trouble: it doesnt work | nothing works | its broken | is everything ok | help it doesnt work | help something is broken | i have a problem | whats wrong | is something wrong
+        cantplay: can i play now | does it work
+        versions: which seasons can i play | what builds are there
+        whatisbuild: what is a build | whats a build
+        whatisserver: what is a server | what is hosting
+        wheresettings: settings | where are the settings
+        whoareyou: who r u | what are you | are you a bot
+        privacy: what do you know about me
+        bots: can you help me with bots | what do you know about bots
+        servers: help me with my server
+        crash: help my game crashed
+        cheats: how do i use cheats | commands
+        friend: how can i play with friends
+        epic: is this legal
+        antivirus: is this safe
+        free: is it free
+        news: what is new
+        fact: tell me something
+        ok: ok
+        yes: it works
+        hi: hi | hey corey | hello
+        """;
+
     public static TheoryData<string, string> Asked()
     {
         var asked = new TheoryData<string, string>();
-        foreach (var line in Sentences.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var line in (Sentences + "\n" + Vague).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var (id, sentences) = (line[..line.IndexOf(':')], line[(line.IndexOf(':') + 1)..]);
             foreach (var sentence in sentences.Split('|', StringSplitOptions.TrimEntries))
@@ -223,6 +253,12 @@ public sealed class CoreyTopicsTests
     [MemberData(nameof(Asked))]
     public void FindsTheTopic(string id, string sentence)
     {
+        if (Matcher.Whole(sentence) is { } whole)
+        {
+            Assert.Equal(id, whole);
+            return;
+        }
+
         var hits = Matcher.Find(sentence);
         Assert.NotEmpty(hits);
         Assert.Equal(id, hits[0].Id);
@@ -280,6 +316,19 @@ public sealed class CoreyTopicsTests
         var answer = await CoreyHelpTests.Corey(new State()).AskAsync(question, CancellationToken.None);
         Assert.False(answer.Known, answer.Text);
         Assert.Contains("Discord", answer.Text);
+    }
+
+    [Theory]
+    [InlineData("what can u help me with")]
+    [InlineData("help")]
+    public async Task AGeneralQuestionGetsTheTopicsAndNoTrouble(string question)
+    {
+        var state = new State { UpdateProblem = "GitHub refused to answer (x)", LauncherLog = ["[20:00:00.000] Server 1: exited with 0xC0000005; next start in 5 s"] };
+        var answer = await CoreyHelpTests.Corey(state).AskAsync(question, CancellationToken.None);
+        Assert.Equal(["Getting started", "Play with a friend", "Bots", "Live events", "Admin panel", "Quiz me"], answer.Actions.Select(action => action.Label));
+        Assert.DoesNotContain("crash", answer.Text);
+        Assert.DoesNotContain("updates", answer.Text);
+        Assert.Contains("Pick your build", (await answer.Actions[0].Reply!()).Text);
     }
 
     [Fact]

@@ -24,7 +24,7 @@ public interface IHelpDoors
 /// <summary>
 /// Corey's answers from answers.json. He looks at the launcher's real state before he speaks, remembers the last topic and
 /// what he said, and changes nothing himself: that takes a click on a button that says what it does.
-/// Buttons ("do"): go:Page, settings:tab, panel:#/page, ask:id, change:setting, fix, or a name of "doing".
+/// Buttons ("do"): go:Page, settings:tab, panel:#/page, ask:id or ask:id=Label, change:setting, fix, or a name of "doing".
 /// </summary>
 public sealed partial class CoreyHelp : IHelp
 {
@@ -54,7 +54,7 @@ public sealed partial class CoreyHelp : IHelp
     }
 
     internal static HelpMatcher Matcher(HelpData data) =>
-        new(data, data.Answers.SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase)))
+        new(data, data.Answers.Where(entry => entry.Whole is null || entry.Also is not null).SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase)))
             .Concat(data.Events.SelectMany(live => live.Words.SelectMany(word => new[] { word, $"start {word}", $"start {word} event" }).Select(phrase => (EventId(live), phrase))))
             .Concat(data.Commands.SelectMany(command => command.Words.Prepend("cheat " + command.Name).Select(phrase => (CommandId(command), phrase)))));
 
@@ -78,6 +78,10 @@ public sealed partial class CoreyHelp : IHelp
         if (_data.Answers.FirstOrDefault(entry => string.Equals(entry.Ask, question.Trim(), StringComparison.OrdinalIgnoreCase)) is { } picked)
         {
             hits = [(picked.Id, 1)];
+        }
+        else if (_matcher.Value.Whole(question) is { } whole)
+        {
+            hits = [(whole, 1)];
         }
 
         if (hits.Count == 0 || hits[0].Score < HelpMatcher.Maybe)
@@ -298,7 +302,7 @@ public sealed partial class CoreyHelp : IHelp
                 "settings" => new HelpAction("Open Settings", Now(() => _doors.OpenSettings(int.Parse(rest)))),
                 "panel" when _state is { OwnBackend: true, CanOpenAdminPanel: true } =>
                     new HelpAction(rest == "#/dashboard" ? "Open admin panel" : $"Admin panel: {char.ToUpperInvariant(rest[2])}{rest[3..]}", Now(() => _doors.OpenPanel(rest))),
-                "ask" => Ask(rest),
+                "ask" => rest.Split('=') is [var id, var label] ? Ask(id, label) : Ask(rest),
                 "fix" when _state is { NeedsFix: true, FixLabel.Length: > 0 } => new HelpAction(_state.FixLabel, _state.FixAsync),
                 _ when _data.Doing.TryGetValue(kind, out var label) && _doors.Can(kind) => new HelpAction(label, () => _doors.DoAsync(kind)),
                 _ => null,
@@ -313,7 +317,7 @@ public sealed partial class CoreyHelp : IHelp
 
         HelpAction Go(LauncherPage page) => new(page == LauncherPage.Profile ? "Open Move profile" : $"Open {page}", Now(() => _doors.Open(page)));
 
-        HelpAction? Ask(string id) => _entries.GetValueOrDefault(id) is { } entry ? new HelpAction(entry.Ask, () => Task.CompletedTask, () => AnswerAsync(id, entry.Ask, CancellationToken.None))
+        HelpAction? Ask(string id, string? label = null) => _entries.GetValueOrDefault(id) is { } entry ? new HelpAction(label ?? entry.Ask, () => Task.CompletedTask, () => AnswerAsync(id, entry.Ask, CancellationToken.None))
             : _data.Events.FirstOrDefault(live => EventId(live) == id) is { } live ? new HelpAction(live.Name, () => Task.CompletedTask, () => AnswerAsync(id, live.Name, CancellationToken.None))
             : null;
 
