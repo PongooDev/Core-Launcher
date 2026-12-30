@@ -52,11 +52,11 @@
         <TextBlock Text="Colours" Style="{StaticResource Heading}" Margin="0,20,0,8" />
         <WrapPanel x:Name="Choices" Margin="-4,0,0,0" />
         <StackPanel x:Name="Own" Orientation="Horizontal" Margin="0,4,0,8" />
-        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+        <StackPanel Orientation="Horizontal" Margin="0,6,0,12">
             <TextBox x:Name="Code" Width="350" FontFamily="{StaticResource MonoFont}" MaxLength="80" TextChanged="OnCodeChanged" KeyDown="OnCodeKey" AutomationProperties.Name="Colour code of this theme" />
             <Button x:Name="CodeButton" Content="Copy code" Margin="8,0,0,0" Click="OnCode" />
         </StackPanel>
-        <TextBlock x:Name="Said" Style="{StaticResource Muted}" Margin="0,8,0,0" Visibility="Collapsed" />
+        <TextBlock x:Name="Said" Style="{StaticResource Muted}" Margin="0,0,0,12" Visibility="Collapsed" />
         <Popup x:Name="PickerPopup" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
             <Border Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
                 <local:ColorPicker x:Name="Picker" />
