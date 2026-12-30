@@ -36,6 +36,7 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
 
     private readonly Lock _gate = new();
     private CancellationTokenSource? _background;
+    private CancellationTokenSource? _asked;
     private bool _working;
     private bool _loading;
     private string? _prepared;
@@ -58,6 +59,11 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
     /// <summary>Starts the new exe (its path, the release's tag) and closes this launcher; set by the app, and without it nothing updates by itself.</summary>
     public Func<string, string, Task>? Restart { get; set; }
 
+    /// <summary>
+    /// Waits until the player has seen that the launcher closes for an update; set by the window. The new exe goes in only after it.
+    /// </summary>
+    public Func<Task>? Shown { get; set; }
+
     /// <summary>The release this launcher was just restarted for: not again, or a release whose exe says another version would restart it forever.</summary>
     public string? UpdatedTo { get; set; }
 
@@ -67,6 +73,18 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
     public string? Problem { get; private set; }
 
     public event Action? Changed;
+
+    /// <summary>The version that goes in, as people read it: "2.0.1". Empty when there is none.</summary>
+    public string NewVersion => updater.Available is { } release ? Name(release) : "";
+
+    /// <summary>How much of the download is here, 0 to 100; null when that isn't known, or nothing downloads.</summary>
+    public int? Percent { get; private set; }
+
+    /// <summary>The download is what everything waits for, and <see cref="GiveWay"/> ends that wait.</summary>
+    public bool CanGiveWay => _loading && Stage == OwnUpdateStage.Updating;
+
+    /// <summary><see cref="Percent"/> changed. Apart from <see cref="Changed"/>, which makes the whole window look at everything again.</summary>
+    public event Action? Progressed;
 
     public bool ByItself => updater.Executable is not null && Restart is not null;
 
@@ -147,8 +165,12 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
         }
     }
 
-    /// <summary>Play was pressed: the game goes first, and the update waits until it is over.</summary>
-    public void GiveWay() => _background?.Cancel();
+    /// <summary>Play was pressed, or the player wants to go on: the update waits until nothing runs, its download goes on beside.</summary>
+    public void GiveWay()
+    {
+        _background?.Cancel();
+        _asked?.Cancel();
+    }
 
     /// <summary>Looks at it again; called about once a second while the launcher is open, and never waits.</summary>
     public void Tick(CancellationToken cancellation)
@@ -231,7 +253,18 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
         {
             _failed = null;
             Set(OwnUpdateStage.Updating);
-            await PrepareAsync(release, cancellation);
+            // Not _background, which Tick cancels while a game runs: here the player said yes to that.
+            var asked = _asked = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            try
+            {
+                await PrepareAsync(release, asked.Token);
+            }
+            catch (OperationCanceledException) when (asked.IsCancellationRequested && !cancellation.IsCancellationRequested)
+            {
+                Set(OwnUpdateStage.Waiting);
+                return false;
+            }
+
             return await PutInAsync(release, asked: true, cancellation, evenInUse);
         }
         catch (Exception exception) when (IsFailure(exception, cancellation))
@@ -261,29 +294,53 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
     private async Task PrepareAsync(Release release, CancellationToken cancellation)
     {
         _loading = true;
+        Percent = null;
         Changed?.Invoke();
         try
         {
-            await updater.PrepareAsync(release, null, cancellation);
+            await updater.PrepareAsync(release, null, cancellation, Received);
             _prepared = release.Tag;
         }
         finally
         {
             _loading = false;
+            Percent = null;
             Changed?.Invoke();
+        }
+    }
+
+    private void Received(long bytes, long? size)
+    {
+        int? percent = size is > 0 ? (int)Math.Clamp(bytes * 100 / size.Value, 0, 100) : null;
+        if (percent != Percent)
+        {
+            Percent = percent;
+            Progressed?.Invoke();
         }
     }
 
     private async Task<bool> PutInAsync(Release release, bool asked, CancellationToken cancellation, bool evenInUse = false)
     {
         // The download took a while: Play may have been pressed since.
-        if ((!evenInUse && InUse()) || (!asked && Occupied?.Invoke() == true))
+        bool Interrupted() => (!evenInUse && InUse()) || (!asked && Occupied?.Invoke() == true);
+        if (Interrupted())
         {
             Set(OwnUpdateStage.Waiting);
             return false;
         }
 
         Set(OwnUpdateStage.Updating);
+        if (Shown is { } shown)
+        {
+            await shown();
+            // Seconds later: somebody may have joined a server.
+            if (Interrupted())
+            {
+                Set(OwnUpdateStage.Waiting);
+                return false;
+            }
+        }
+
         await updater.InstallAsync(release, null, cancellation);
         Set(OwnUpdateStage.Restarting);
         try
@@ -347,6 +404,7 @@ public sealed class OwnUpdate(LauncherUpdater updater, TimeProvider time, Action
         {
             _working = false;
             _background = null;
+            _asked = null;
         }
     }
 

@@ -189,8 +189,9 @@ public sealed class GitHubClient
 
     /// <summary>Downloads a release asset, refusing it unless its size and (when GitHub gives one) SHA-256 match.</summary>
     /// <param name="attempts">How many times to try; with a SHA-256 to check, each goes on where the one before broke off.</param>
-    public Task DownloadAssetAsync(ReleaseAsset asset, string destination, IProgress<string>? progress, CancellationToken cancellation, int attempts = 1) =>
-        Downloads.FileAsync(_http, asset.DownloadUrl, destination, asset.Size, asset.Sha256, progress, cancellation, attempts: attempts);
+    /// <param name="received">As <see cref="DownloadOptions.Received"/>.</param>
+    public Task DownloadAssetAsync(ReleaseAsset asset, string destination, IProgress<string>? progress, CancellationToken cancellation, int attempts = 1, Action<long, long?>? received = null) =>
+        Downloads.FileAsync(_http, asset.DownloadUrl, destination, asset.Size, asset.Sha256, progress, cancellation, attempts: attempts, received: received);
 
     // The game data is JSON, which gzip makes ten times smaller. Asked for here only: a compressed answer has no known length,
     // which the other downloads show and check.

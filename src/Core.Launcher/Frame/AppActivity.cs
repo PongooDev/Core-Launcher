@@ -32,6 +32,9 @@ public sealed class AppActivity
 
     public bool Minimized { get; private set; }
 
+    /// <summary>The update's notice lies over everything (<see cref="UpdateCover"/>): what moves behind it stops.</summary>
+    public bool Covered { get; private set; }
+
     /// <summary>A game was started here and has no window yet (<see cref="GameWindows"/>). The player is still at the launcher.</summary>
     public bool GameLoading { get; private set; }
 
@@ -41,8 +44,8 @@ public sealed class AppActivity
     /// <summary>Somebody can be looking: not minimized, and during a game only while the player is back on the launcher.</summary>
     public bool Awake => !Minimized && (!GameRunning || Focused);
 
-    /// <summary>Things may move: awake, on in Settings, and Windows' own "animation effects" is on.</summary>
-    public bool Animate => Awake && _look.Current.Animations && SystemParameters.ClientAreaAnimation;
+    /// <summary>Things may move: awake, not covered, on in Settings, and Windows' own "animation effects" is on.</summary>
+    public bool Animate => Awake && !Covered && _look.Current.Animations && SystemParameters.ClientAreaAnimation;
 
     /// <summary>Any of the above changed.</summary>
     public event Action? Changed;
@@ -63,6 +66,12 @@ public sealed class AppActivity
     public void SetMinimized(bool minimized)
     {
         Minimized = minimized;
+        Announce();
+    }
+
+    public void SetCovered(bool covered)
+    {
+        Covered = covered;
         Announce();
     }
 

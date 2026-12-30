@@ -89,14 +89,14 @@ public static class Downloads
     /// size or SHA-256 given doesn't match. Progress reports "12.3 / 30.1 MB". With a SHA-256, a download that breaks off
     /// stays (<see cref="PartialPath"/>) and the next try, also a later start's, goes on from there.
     /// </summary>
-    public static async Task FileAsync(HttpClient http, string url, string destination, long? size, string? sha256, IProgress<string>? progress, CancellationToken cancellation, TimeSpan? stallTimeout = null, int attempts = 1)
+    public static async Task FileAsync(HttpClient http, string url, string destination, long? size, string? sha256, IProgress<string>? progress, CancellationToken cancellation, TimeSpan? stallTimeout = null, int attempts = 1, Action<long, long?>? received = null)
     {
         var temporary = sha256 is null ? destination + ".download" : PartialPath(destination, sha256);
         var keep = false;
         try
         {
             await VerifiedAsync(http, url, temporary, Path.GetFileName(destination), size, sha256, progress, cancellation,
-                new DownloadOptions { StallTimeout = stallTimeout ?? StallTimeout, Resume = sha256 is not null, Attempts = attempts });
+                new DownloadOptions { StallTimeout = stallTimeout ?? StallTimeout, Resume = sha256 is not null, Attempts = attempts, Received = received });
             File.Move(temporary, destination, true);
         }
         catch (Exception exception) when ((exception is OperationCanceledException || IsTransient(exception)) && !Explain.IsDiskFull(exception))

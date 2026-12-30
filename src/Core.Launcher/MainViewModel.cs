@@ -924,7 +924,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public void TryPromptLocalHttps()
     {
-        if (_localHttpsPrompted || PromptLocalHttps is not { } prompt || !LocalHttpsPromptPolicy.ShouldPrompt(_host.Settings, _host.LocalHttps))
+        if (_host.Update.Stage is OwnUpdateStage.Updating or OwnUpdateStage.Restarting || _localHttpsPrompted || PromptLocalHttps is not { } prompt || !LocalHttpsPromptPolicy.ShouldPrompt(_host.Settings, _host.LocalHttps))
         {
             return;
         }
@@ -974,7 +974,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void TryPromptFirewall()
     {
         var status = _host.Firewall;
-        if (PromptFirewall is not { } prompt || !HostingFirewall.ShouldOffer(_host.Settings.AskToOpenFirewall, status, _firewallOffered))
+        if (_host.Update.Stage is OwnUpdateStage.Updating or OwnUpdateStage.Restarting || PromptFirewall is not { } prompt || !HostingFirewall.ShouldOffer(_host.Settings.AskToOpenFirewall, status, _firewallOffered))
         {
             return;
         }

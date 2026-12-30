@@ -61,14 +61,14 @@ public sealed class LauncherUpdater
     /// Does nothing when it is already there; one that was cancelled goes on where it stopped. An install cancels it and
     /// takes the download over, so that the player sees its progress.
     /// </summary>
-    public async Task PrepareAsync(Release release, IProgress<string>? progress, CancellationToken cancellation)
+    public async Task PrepareAsync(Release release, IProgress<string>? progress, CancellationToken cancellation, Action<long, long?>? received = null)
     {
         await _preparing.WaitAsync(cancellation);
         var ahead = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         _ahead = ahead;
         try
         {
-            await DownloadAsync(release, progress, ahead.Token);
+            await DownloadAsync(release, progress, ahead.Token, received);
         }
         finally
         {
@@ -78,14 +78,14 @@ public sealed class LauncherUpdater
         }
     }
 
-    private async Task<string> DownloadAsync(Release release, IProgress<string>? progress, CancellationToken cancellation)
+    private async Task<string> DownloadAsync(Release release, IProgress<string>? progress, CancellationToken cancellation, Action<long, long?>? received = null)
     {
         var executable = Executable ?? throw new InvalidOperationException("Only a published CoreLauncher.exe can update itself");
         var asset = release.Asset(Asset) ?? throw new InvalidOperationException($"Release {release.Tag} has no {Asset}");
         var downloaded = executable + ".new";
         if (asset.Sha256 is null || !File.Exists(downloaded) || await Downloads.Sha256Async(downloaded, cancellation) != asset.Sha256)
         {
-            await _github.DownloadAssetAsync(asset, downloaded, progress, cancellation, DownloadAttempts);
+            await _github.DownloadAssetAsync(asset, downloaded, progress, cancellation, DownloadAttempts, received);
             Downloads.DeletePartials(downloaded, TimeSpan.Zero);
         }
 

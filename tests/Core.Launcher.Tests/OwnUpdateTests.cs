@@ -275,6 +275,69 @@ public sealed class OwnUpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task TheNewExeGoesInOnlyAfterPeopleHaveReadThatTheLauncherCloses()
+    {
+        Released("v2.0.1");
+        var update = Create();
+        var read = new TaskCompletionSource();
+        var shown = new TaskCompletionSource();
+        update.Shown = () =>
+        {
+            shown.SetResult();
+            return read.Task;
+        };
+        var percents = new List<int?>();
+        update.Progressed += () => percents.Add(update.Percent);
+        var start = update.AtStartAsync(Token);
+        await shown.Task.WaitAsync(TimeSpan.FromSeconds(20), Token);
+        Assert.Equal((OwnUpdateStage.Updating, "2.0.1", false), (update.Stage, update.NewVersion, update.CanGiveWay));
+        Assert.Equal(100, percents[^1]);
+        Assert.Equal("old", File.ReadAllText(_executable));
+        Assert.Empty(_restarts);
+        read.SetResult();
+        Assert.True(await start.WaitAsync(TimeSpan.FromSeconds(20), Token));
+        Assert.Single(_restarts);
+    }
+
+    [Fact]
+    public async Task AMatchThatBeginsWhileTheyReadStopsTheUpdate()
+    {
+        Released("v2.0.1");
+        var update = Create();
+        update.Shown = () =>
+        {
+            _inUse = true;
+            return Task.CompletedTask;
+        };
+        Assert.False(await update.AtStartAsync(Token));
+        Assert.Equal(OwnUpdateStage.Waiting, update.Stage);
+        Assert.Equal("old", File.ReadAllText(_executable));
+        Assert.True(await update.NowAsync(Token, evenInUse: true));
+    }
+
+    [Fact]
+    public async Task NotNowLetsThePlayerGoOnAndTheUpdateComesLater()
+    {
+        Released("v2.0.1");
+        var update = Create();
+        _github.ExeStatus = HttpStatusCode.NotFound;
+        await update.AtStartAsync(Token);
+        (_github.ExeStatus, _github.Hangs) = (HttpStatusCode.OK, true);
+        var now = update.NowAsync(Token);
+        for (var tries = 0; !update.CanGiveWay && tries < 500; ++tries)
+        {
+            await Task.Delay(10, Token);
+        }
+
+        Assert.True(update.CanGiveWay);
+        update.GiveWay();
+        Assert.False(await now.WaitAsync(TimeSpan.FromSeconds(20), Token));
+        Assert.Equal(OwnUpdateStage.Waiting, update.Stage);
+        _github.Hangs = false;
+        await TickUntilAsync(update, () => _restarts.Count > 0);
+    }
+
+    [Fact]
     public async Task ACopyThatIsNotAPublishedExeNeverUpdatesItself()
     {
         Released("v2.0.1");

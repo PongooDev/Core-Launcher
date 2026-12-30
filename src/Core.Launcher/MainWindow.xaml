@@ -13,112 +13,117 @@
         <WindowChrome CaptionHeight="56" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
-    <Grid x:Name="Root">
-        <ContentPresenter x:Name="BackdropPlace" />
+    <Grid>
+        <Grid x:Name="Root">
+            <ContentPresenter x:Name="BackdropPlace" />
 
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="184" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="184" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-            <DockPanel Background="{DynamicResource SidebarBrush}" LastChildFill="False">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="56" Margin="20,8,0,10">
-                    <Image Source="{StaticResource LogoImage}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
-                    <TextBlock Text="Core" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="11,0,0,2" />
-                </StackPanel>
+                <DockPanel Background="{DynamicResource SidebarBrush}" LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="56" Margin="20,8,0,10">
+                        <Image Source="{StaticResource LogoImage}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
+                        <TextBlock Text="Core" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="11,0,0,2" />
+                    </StackPanel>
 
-                <StackPanel DockPanel.Dock="Top" Margin="10,0">
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Home" Content="Home" GroupName="Menu"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Home}" />
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Servers" Content="Servers" GroupName="Menu" local:Spot.Tour="servers"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers}" />
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Islands" Content="Islands" GroupName="Menu"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Islands}" />
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Profile" Content="{Binding Profile.NavText}" GroupName="Menu"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Profile}" />
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Logs" Content="Logs" GroupName="Menu"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs}" />
-                    <RadioButton x:Name="CoreyItem" Style="{StaticResource NavItem}" Tag="Corey" Content="Ask Corey" GroupName="Menu" local:Spot.Tour="corey"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Corey}" />
-                </StackPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="10,0">
+                        <RadioButton Style="{StaticResource NavItem}" Tag="Home" Content="Home" GroupName="Menu"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Home}" />
+                        <RadioButton Style="{StaticResource NavItem}" Tag="Servers" Content="Servers" GroupName="Menu" local:Spot.Tour="servers"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers}" />
+                        <RadioButton Style="{StaticResource NavItem}" Tag="Islands" Content="Islands" GroupName="Menu"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Islands}" />
+                        <RadioButton Style="{StaticResource NavItem}" Tag="Profile" Content="{Binding Profile.NavText}" GroupName="Menu"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Profile}" />
+                        <RadioButton Style="{StaticResource NavItem}" Tag="Logs" Content="Logs" GroupName="Menu"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs}" />
+                        <RadioButton x:Name="CoreyItem" Style="{StaticResource NavItem}" Tag="Corey" Content="Ask Corey" GroupName="Menu" local:Spot.Tour="corey"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Corey}" />
+                    </StackPanel>
 
-                <StackPanel DockPanel.Dock="Bottom" Margin="10,0,10,12">
-                    <!-- In the menu: the top bar has no room for it beside the buttons of Logs and Islands. -->
-                    <Button x:Name="UpdateButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,0,0,10" Command="{Binding UpdateLauncherCommand}"
-                            Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" ToolTip="{Binding UpdateTip}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Update">
-                        <DockPanel>
-                            <local:PixelIcon Kind="Download" Margin="0,0,9,0" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding UpdateText}" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="50" />
-                        </DockPanel>
-                    </Button>
-                    <Button Style="{StaticResource NavLink}" Tag="Admin" Content="Admin panel" Command="{Binding OpenAdminPanelCommand}" local:Spot.Tour="admin"
-                            IsEnabled="{Binding CanOpenAdminPanel}" ToolTip="{Binding AdminPanelHint}" ToolTipService.ShowOnDisabled="True" />
-                    <Button Style="{StaticResource NavLink}" Tag="Discord" Content="Discord" Command="{Binding OpenLinkCommand}"
-                            CommandParameter="{x:Static local:MainViewModel.DiscordUrl}" ToolTip="Join the Core Discord" />
-                    <Button Style="{StaticResource NavAction}" Tag="Bug" Content="Report a bug" Command="{Binding ReportBugCommand}" ToolTip="Tell us what is broken, or your idea" />
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Settings" Content="Settings" GroupName="Menu"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Settings}" />
-                    <DockPanel Margin="12,10,4,0">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="6" Command="{Binding OpenLinkCommand}"
-                                CommandParameter="{x:Static local:MainViewModel.GitHubUrl}" ToolTip="Core Launcher on GitHub" AutomationProperties.Name="GitHub">
-                            <local:PixelIcon Kind="GitHub" />
+                    <StackPanel DockPanel.Dock="Bottom" Margin="10,0,10,12">
+                        <!-- In the menu: the top bar has no room for it beside the buttons of Logs and Islands. -->
+                        <Button x:Name="UpdateButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" Padding="10,8" Margin="0,0,0,10" Command="{Binding UpdateLauncherCommand}"
+                                Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" ToolTip="{Binding UpdateTip}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Update">
+                            <DockPanel>
+                                <local:PixelIcon Kind="Download" Margin="0,0,9,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding UpdateText}" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="50" />
+                            </DockPanel>
                         </Button>
-                        <StackPanel VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" ToolTip="{Binding ServersDetail}" Background="Transparent">
-                                <Rectangle Style="{StaticResource Dot}" Width="6" Height="6" Fill="{Binding ServersBrush}" Margin="0,1,7,0" />
-                                <TextBlock Text="{Binding HostingLine}" Style="{StaticResource Subtle}" FontSize="11" />
+                        <Button Style="{StaticResource NavLink}" Tag="Admin" Content="Admin panel" Command="{Binding OpenAdminPanelCommand}" local:Spot.Tour="admin"
+                                IsEnabled="{Binding CanOpenAdminPanel}" ToolTip="{Binding AdminPanelHint}" ToolTipService.ShowOnDisabled="True" />
+                        <Button Style="{StaticResource NavLink}" Tag="Discord" Content="Discord" Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{x:Static local:MainViewModel.DiscordUrl}" ToolTip="Join the Core Discord" />
+                        <Button Style="{StaticResource NavAction}" Tag="Bug" Content="Report a bug" Command="{Binding ReportBugCommand}" ToolTip="Tell us what is broken, or your idea" />
+                        <RadioButton Style="{StaticResource NavItem}" Tag="Settings" Content="Settings" GroupName="Menu"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Settings}" />
+                        <DockPanel Margin="12,10,4,0">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="6" Command="{Binding OpenLinkCommand}"
+                                    CommandParameter="{x:Static local:MainViewModel.GitHubUrl}" ToolTip="Core Launcher on GitHub" AutomationProperties.Name="GitHub">
+                                <local:PixelIcon Kind="GitHub" />
+                            </Button>
+                            <StackPanel VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" ToolTip="{Binding ServersDetail}" Background="Transparent">
+                                    <Rectangle Style="{StaticResource Dot}" Width="6" Height="6" Fill="{Binding ServersBrush}" Margin="0,1,7,0" />
+                                    <TextBlock Text="{Binding HostingLine}" Style="{StaticResource Subtle}" FontSize="11" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Version}" Style="{StaticResource Subtle}" FontSize="11" Margin="13,2,0,0" />
                             </StackPanel>
-                            <TextBlock Text="{Binding Version}" Style="{StaticResource Subtle}" FontSize="11" Margin="13,2,0,0" />
-                        </StackPanel>
-                    </DockPanel>
-                </StackPanel>
-            </DockPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </DockPanel>
 
-            <Grid Grid.Column="1" Margin="28,10,28,22">
-                <local:HomePage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Home}" />
-                <local:ServersPage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers}" />
-                <local:IslandsPage local:Appear.From="0,8" DataContext="{Binding Islands}"
-                                   Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Islands}" />
-                <local:ProfileTransferPage local:Appear.From="0,8" DataContext="{Binding Profile}"
-                                   Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Profile}" />
-                <local:LogsPage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs}" />
-                <local:AskCoreyPage x:Name="AskCorey" local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Corey}" />
-                <local:SettingsPage local:Appear.From="0,8" DataContext="{Binding Settings}"
-                                    Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Settings}" />
+                <Grid Grid.Column="1" Margin="28,10,28,22">
+                    <local:HomePage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Home}" />
+                    <local:ServersPage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers}" />
+                    <local:IslandsPage local:Appear.From="0,8" DataContext="{Binding Islands}"
+                                       Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Islands}" />
+                    <local:ProfileTransferPage local:Appear.From="0,8" DataContext="{Binding Profile}"
+                                       Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Profile}" />
+                    <local:LogsPage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs}" />
+                    <local:AskCoreyPage x:Name="AskCorey" local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Corey}" />
+                    <local:SettingsPage local:Appear.From="0,8" DataContext="{Binding Settings}"
+                                        Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Settings}" />
+                </Grid>
+
+                <!-- The top bar's right end, over every page. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0">
+                    <local:MusicButton x:Name="Music" WindowChrome.IsHitTestVisibleInChrome="True" local:Spot.Tour="music" />
+                    <local:AccountButton x:Name="Account" WindowChrome.IsHitTestVisibleInChrome="True" Margin="4,0,14,0" />
+                    <Button Style="{StaticResource CaptionButton}" Click="OnMinimize" ToolTip="Minimize" AutomationProperties.Name="Minimize">
+                        <local:PixelIcon Kind="Minimize" Size="12" />
+                    </Button>
+                    <Button Style="{StaticResource CaptionButton}" Click="OnMaximize" ToolTip="Maximize" AutomationProperties.Name="Maximize">
+                        <local:PixelIcon x:Name="MaximizeIcon" Kind="Maximize" Size="12" />
+                    </Button>
+                    <Button Style="{StaticResource CaptionButton}" Background="#C42B4A" Click="OnClose" ToolTip="Close" AutomationProperties.Name="Close">
+                        <local:PixelIcon Kind="Close" Size="12" />
+                    </Button>
+                </StackPanel>
+
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,112" IsHitTestVisible="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource PopupBrush}" CornerRadius="8" Padding="14,10,16,11" Margin="0,8,0,0" MaxWidth="420" HorizontalAlignment="Right" local:Appear.From="24,0">
+                                <DockPanel>
+                                    <Rectangle Style="{StaticResource Dot}" Fill="{Binding Brush}" Margin="0,5,11,0" VerticalAlignment="Top" />
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Grid>
 
-            <!-- The top bar's right end, over every page. -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0">
-                <local:MusicButton x:Name="Music" WindowChrome.IsHitTestVisibleInChrome="True" local:Spot.Tour="music" />
-                <local:AccountButton x:Name="Account" WindowChrome.IsHitTestVisibleInChrome="True" Margin="4,0,14,0" />
-                <Button Style="{StaticResource CaptionButton}" Click="OnMinimize" ToolTip="Minimize" AutomationProperties.Name="Minimize">
-                    <local:PixelIcon Kind="Minimize" Size="12" />
-                </Button>
-                <Button Style="{StaticResource CaptionButton}" Click="OnMaximize" ToolTip="Maximize" AutomationProperties.Name="Maximize">
-                    <local:PixelIcon x:Name="MaximizeIcon" Kind="Maximize" Size="12" />
-                </Button>
-                <Button Style="{StaticResource CaptionButton}" Background="#C42B4A" Click="OnClose" ToolTip="Close" AutomationProperties.Name="Close">
-                    <local:PixelIcon Kind="Close" Size="12" />
-                </Button>
-            </StackPanel>
-
-            <ItemsControl Grid.Column="1" ItemsSource="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,112" IsHitTestVisible="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Background="{DynamicResource PopupBrush}" CornerRadius="8" Padding="14,10,16,11" Margin="0,8,0,0" MaxWidth="420" HorizontalAlignment="Right" local:Appear.From="24,0">
-                            <DockPanel>
-                                <Rectangle Style="{StaticResource Dot}" Fill="{Binding Brush}" Margin="0,5,11,0" VerticalAlignment="Top" />
-                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                            </DockPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- Corey's. No background, so clicks beside him reach the pages. -->
+            <local:NewsPanel x:Name="News" Margin="184,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Canvas x:Name="CoreyStage" ClipToBounds="True" />
         </Grid>
 
-        <!-- Corey's. No background, so clicks beside him reach the pages. -->
-        <local:NewsPanel x:Name="News" Margin="184,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        <Canvas x:Name="CoreyStage" ClipToBounds="True" />
+        <!-- Last, so it lies over everything, the intro and the tour too: they are put into Root. -->
+        <local:UpdateCover x:Name="Cover" />
     </Grid>
 </Window>

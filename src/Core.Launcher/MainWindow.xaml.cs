@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Servers;
@@ -31,6 +32,7 @@ public partial class MainWindow : Window
         AskCorey.Attach(Parts);
         Parts.Corey.Attach(CoreyStage, Parts, model);
         Parts.Welcome.Attach(this, Root, CoreyStage);
+        Cover.Attach(model.Host.Update, Parts, Root);
         Parts.Look.Changed += NameHelp;
         NameHelp();
         Activated += (_, _) => Parts.Activity.SetFocused(true);
@@ -78,6 +80,13 @@ public partial class MainWindow : Window
         var maximized = WindowState == WindowState.Maximized;
         Root.Margin = maximized ? new Thickness(7) : default;
         MaximizeIcon.Kind = maximized ? "RestoreDown" : "Maximize";
+    }
+
+    /// <summary>Before anything else gets the key: the tour and the intro listen on the window.</summary>
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        e.Handled |= Cover.Keeps(e.Key);
     }
 
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
