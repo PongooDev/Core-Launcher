@@ -202,16 +202,17 @@ public sealed class CoreyHelpTests
     public async Task EveryQuestionOfTheFileFindsItsOwnAnswer()
     {
         var data = HelpData.Load();
-        var corey = new HelpMatcher(data, data.Answers.SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase))));
+        var corey = CoreyHelp.Matcher(data);
         var wrong = data.Answers.SelectMany(entry => (entry.Also ?? []).Prepend(entry.Ask).Select(phrase => (entry.Id, phrase, hits: corey.Find(phrase))))
             .Where(asked => asked.hits.Count == 0 || !asked.hits.TakeWhile(hit => hit.Score > 0.999).Any(hit => hit.Id == asked.Id)).Select(asked => $"{asked.Id}: {asked.phrase}").ToList();
         Assert.Empty(wrong);
         // Every button and condition of the file is one the code knows, in every state.
-        foreach (var state in (State[])[new(), new() { OwnBackend = false }, new() { Hosting = true, BackendRunning = false, NeedsFix = true, FixLabel = "x" }, new() { Build = null, BuildVersion = null, UpdateAvailable = true, StreakDays = 3, GameRunning = true }])
+        foreach (var state in (State[])[new(), new() { OwnBackend = false }, new() { Hosting = true, BackendRunning = false, NeedsFix = true, FixLabel = "x" }, new() { Build = null, BuildVersion = null, UpdateAvailable = true, StreakDays = 3, GameRunning = true, ServerFailed = true, JustPlayed = true, JustUpdated = true }])
         {
+            var asked = Corey(state);
             foreach (var entry in data.Answers)
             {
-                var answer = await Corey(state).AskAsync(entry.Ask, CancellationToken.None);
+                var answer = await asked.AskAsync(entry.Ask, CancellationToken.None);
                 Assert.True(answer.Known, entry.Ask);
                 Assert.NotEmpty(answer.Text);
                 Assert.DoesNotMatch(new Regex(@"\{\w+\}"), answer.Text);
@@ -219,10 +220,10 @@ public sealed class CoreyHelpTests
         }
 
         Assert.All(data.Answers.SelectMany(entry => (entry.Do ?? []).Concat(entry.When?.SelectMany(when => when.Do ?? []) ?? [])), name =>
-            Assert.True(name.Contains(':') ? name.Split(':')[0] is not "ask" || data.Answers.Any(entry => entry.Id == name[4..]) : name == "fix" || data.Doing.ContainsKey(name), name));
+            Assert.True(name.Contains(':') ? name.Split(':')[0] is not "ask" || data.Answers.Any(entry => entry.Id == name[4..]) || data.Events.Any(live => "event." + live.Id == name[4..]) : name == "fix" || data.Doing.ContainsKey(name), name));
     }
 
-    private static CoreyHelp Corey(State state, Doors? doors = null, IAdminActions? admin = null) => new(state, admin ?? new NoAdminActions(), doors ?? new Doors(), random: new Random(5));
+    internal static CoreyHelp Corey(State state, Doors? doors = null, IAdminActions? admin = null) => new(state, admin ?? new NoAdminActions(), doors ?? new Doors(), random: new Random(5));
 
     private sealed class NoAdminActions : IAdminActions
     {
@@ -271,6 +272,9 @@ public sealed class CoreyHelpTests
         public int Fixed { get; private set; }
         public string Error { get; init; } = "";
         public bool UpdateAvailable { get; init; }
+        public bool ServerFailed { get; init; }
+        public bool JustPlayed { get; init; }
+        public bool JustUpdated { get; init; }
         public int StreakDays { get; init; }
         public string Support => "Fortnite 1.1 to 15.00";
         public IReadOnlyList<string> NewestLogLines { get; init; } = [];

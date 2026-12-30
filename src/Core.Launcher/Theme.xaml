@@ -23,6 +23,18 @@
     <SolidColorBrush x:Key="SubtleBrush" Color="#B097CA" />
     <SolidColorBrush x:Key="AccentBrush" Color="#B00DCC" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#C421DE" />
+    <LinearGradientBrush x:Key="PlayBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="#B81FD6" />
+        <GradientStop Offset="1" Color="#7C52A6" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="PlayHoverBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="#C128DE" />
+        <GradientStop Offset="1" Color="#8F66B8" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="PlayPressedBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="#951AB1" />
+        <GradientStop Offset="1" Color="#66428B" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="AccentPressedBrush" Color="#830C9D" />
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#4DB00DCC" />
     <SolidColorBrush x:Key="BoltBrush" Color="#E845FF" />
@@ -158,50 +170,64 @@
     </Style>
 
     <!-- Play: Corey's outline round the only bright fill in the launcher. It lifts under the mouse and goes down when pressed. -->
+    <!-- Everything of the big button is here. Flat (disabled, or a Background of its own) has no glow. -->
     <Style x:Key="PlayButton" TargetType="{x:Type Button}">
         <Setter Property="Foreground" Value="White" />
-        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PlayBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
         <Setter Property="FontSize" Value="22" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,4" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
-                    <Grid Background="Transparent">
-                        <local:PixelFrame x:Name="Frame" Fill="{TemplateBinding Background}" Cell="3">
-                            <local:PixelFrame.RenderTransform>
-                                <TranslateTransform x:Name="Lift" />
-                            </local:PixelFrame.RenderTransform>
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </local:PixelFrame>
+                    <Grid x:Name="All">
+                        <Border x:Name="Glow" CornerRadius="8" Background="{DynamicResource PlayBrush}" Opacity="0" IsHitTestVisible="False">
+                            <Border.Effect>
+                                <BlurEffect Radius="22" />
+                            </Border.Effect>
+                        </Border>
+                        <Border CornerRadius="8" Background="{TemplateBinding Background}" />
+                        <Border x:Name="Edge" CornerRadius="8" BorderThickness="0,1,0,0" BorderBrush="#48FFFFFF" IsHitTestVisible="False" />
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border x:Name="Ring" CornerRadius="11" BorderThickness="2" BorderBrush="White" Margin="-4" Visibility="Collapsed" IsHitTestVisible="False" />
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
-                            <Trigger.EnterActions>
-                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="-3" Duration="0:0:0.1" /></Storyboard></BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.16" /></Storyboard></BeginStoryboard>
-                            </Trigger.ExitActions>
-                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="Tag" Value="{x:Null}" />
+                            </MultiTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource PlayHoverBrush}" />
+                            <Setter TargetName="Glow" Property="Opacity" Value="0.6" />
+                        </MultiTrigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Frame" Property="Ring" Value="White" />
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
-                            <Setter TargetName="Frame" Property="Margin" Value="0,3,0,-3" />
+                            <Setter Property="Background" Value="{DynamicResource PlayPressedBrush}" />
+                            <Setter TargetName="All" Property="Margin" Value="0,1,0,-1" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Background" Value="{DynamicResource RaisedBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                            <Setter TargetName="Edge" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <!-- Its smooth triangle; the line around it rounds the corners. -->
+    <Style x:Key="PlaySign" TargetType="{x:Type Path}">
+        <Setter Property="Data" Value="M2,2 L2,15 L13,8.5 Z" />
+        <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+        <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+        <Setter Property="StrokeThickness" Value="3.5" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- A reading that opens its page: flat until the mouse is on it. -->

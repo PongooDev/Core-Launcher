@@ -23,7 +23,8 @@ public static class WelcomePictures
             welcome.Flow.Open();
             // Its clock stands still, so each picture shows its own moment.
             window.Parts.Activity.SetMinimized(true);
-            foreach (var ms in new[] { 300, 880, 1500, 1720, 1850, 2400, 3000, 3300, 3700, 4600, 5400, 6500, 7850 })
+            // The big size as a film, a picture every 150 ms.
+            foreach (var ms in suffix.Length == 0 ? [.. Enumerable.Range(1, 62).Select(step => step * 150)] : new[] { 2600, 3600, 4350, 5100, 6600, 8000, 8700, 9000 })
             {
                 welcome.Intro!.Show(ms);
                 Snapshots.Settle(content, width, height);

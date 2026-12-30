@@ -139,6 +139,13 @@ public static class Snapshots
             Settle(content, 1060, 595);
             Save(content, Path.Combine(folder, "profile-moving-small.png"), 1060, 595);
             WriteHelp(window, model, content, folder);
+
+            // An update waiting and a long name, on the page with the most buttons beside them.
+            var name = model.PlayerName;
+            (model.CurrentPage, model.PlayerName, model.HasUpdate, model.UpdateText) = (LauncherPage.Logs, "A rather long player name", true, "Core Launcher v10.10.10 is available.");
+            Settle(content, 1060, 595);
+            Save(content, Path.Combine(folder, "logs-update-small.png"), 1060, 595);
+            (model.PlayerName, model.HasUpdate) = (name, false);
         }
     }
 
@@ -146,7 +153,7 @@ public static class Snapshots
     private static void WriteHelp(MainWindow window, MainViewModel model, FrameworkElement content, string folder)
     {
         model.CurrentPage = LauncherPage.Corey;
-        foreach (var question in (string[])["hi", "hwo do i turn on bots", "tell me a joke", "how do i start the live event", "whats the capital of france"])
+        foreach (var question in (string[])["hi", "hwo do i turn on bots", "tell me a joke", "how do i start the live event", "whats the capital of france", "how do i spawn henchmen", "quiz me"])
         {
             _ = window.AskCorey.AskAsync(question);
             Settle(content, 1180, 1100);
@@ -440,6 +447,14 @@ public static class Snapshots
         var content = (FrameworkElement)window.Content;
         var look = window.Parts.Look;
         model.CurrentPage = LauncherPage.Home;
+        // Home on every picture, for how the lines and the texts read on each.
+        for (var picture = 0; picture < Pictures.Names.Count; ++picture)
+        {
+            Settle(content, 1180, 820);
+            Save(content, Path.Combine(folder, $"home-{Path.GetFileNameWithoutExtension(look.Current.LastPicture ?? "storm")}-{picture}.png"), 1180, 820);
+            window.Parts.Backdrop.Next();
+        }
+
         foreach (var preset in GradientTheme.Presets)
         {
             look.Change(settings => (settings.Pictures, settings.Theme) = (false, preset.Id));

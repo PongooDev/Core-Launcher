@@ -18,6 +18,9 @@ public sealed record HelpData(
     HelpEntry[] Answers,
     EventAnswers EventAnswers,
     HelpEvent[] Events,
+    CommandAnswers CommandAnswers,
+    HelpCommand[] Commands,
+    QuizData Quiz,
     HelpTrouble[] Troubles,
     Dictionary<string, string> Doing)
 {
@@ -57,6 +60,18 @@ public sealed record HelpEntry(
 public sealed record HelpWhen(string If, [property: JsonConverter(typeof(OneOrMore))] string[] Say, string[]? Do);
 
 public sealed record EventAnswers(string How, string None, string Several, string Off);
+
+/// <param name="Br">Added for a command only Battle Royale has.</param>
+/// <param name="Stw">The same for Save the World.</param>
+/// <param name="Friend">Added on a friend's backend.</param>
+public sealed record CommandAnswers(string How, string Br, string Stw, string Friend);
+
+/// <summary>A cheat command typed in a match's console. Corey only tells how to type it.</summary>
+/// <param name="Words">Ways to ask for what it does.</param>
+/// <param name="Mode">"br" or "stw", or null for both.</param>
+/// <param name="Type">What comes after "cheat".</param>
+/// <param name="Say">What it does, after "It".</param>
+public sealed record HelpCommand(string Name, string[] Words, string? Mode, string? Builds, string Type, string Say);
 
 /// <param name="Panel">Its name on the admin panel's Events page.</param>
 /// <param name="Game">What to do in the game.</param>

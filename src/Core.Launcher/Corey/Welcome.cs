@@ -79,7 +79,14 @@ public sealed class Welcome
         }
     }
 
-    public void PlayIntro() => Flow.PlayIntro();
+    /// <summary>On Home: that is where it ends.</summary>
+    public void PlayIntro()
+    {
+        if (ToHome())
+        {
+            Flow.PlayIntro();
+        }
+    }
 
     public void StartTour()
     {
@@ -156,6 +163,7 @@ public sealed class Welcome
         if (Flow.Step != WelcomeStep.Intro && _intro is { } intro)
         {
             _intro = null;
+            intro.Stop();
             _root.Children.Remove(intro);
             foreach (var action in _afterIntro.ToArray())
             {
@@ -179,7 +187,11 @@ public sealed class Welcome
         if (Flow.Step == WelcomeStep.Intro && _intro is null)
         {
             _focusBefore = Keyboard.FocusedElement;
-            _intro = new IntroView(_parts.Activity, () => _model.OpenLinkCommand.Execute(MainViewModel.DiscordUrl), Flow.IntroOver);
+            _intro = new IntroView(_parts.Activity, _parts.Wardrobe.Pieces, () => _parts.Music.ToBeat, () => _model.OpenLinkCommand.Execute(MainViewModel.DiscordUrl), landed =>
+            {
+                Feet = landed ? Landing() : Feet;
+                Flow.IntroOver();
+            }) { Landing = Landing };
             Add(_intro);
             _intro.Start();
         }
@@ -225,6 +237,9 @@ public sealed class Welcome
         var room = Spot.GetRoom(bar);
         return new Rect(bounds.Left + bounds.Width * room.X, bounds.Top, bounds.Width * (room.Y - room.X), bounds.Height);
     }
+
+    /// <summary>Where the intro's leap ends; null when he isn't to be seen.</summary>
+    private Point? Landing() => _parts.Look.Current.Corey && Home() is { } home ? new Point(Math.Round(home.Left + home.Width / 2), home.Top) : null;
 
     private Rect? Bounds(FrameworkElement element) => element is { ActualWidth: > 0, ActualHeight: > 0 }
         ? element.TransformToAncestor(_root!).TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight))

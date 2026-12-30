@@ -62,12 +62,30 @@ public static class Themes
             ["SubtleBrush"] = Solid(subtle),
             ["AccentBrush"] = Solid(glow),
             ["AccentHoverBrush"] = Solid(AtMost(Mix(glow, bolt, 0.35), 0.19)),
+            ["PlayBrush"] = Play(PlayFrom(theme), PlayTo(theme)),
+            ["PlayHoverBrush"] = Play(AtMost(AtLeast(PlayFrom(theme), 0.172), White45), AtMost(AtLeast(PlayTo(theme), 0.172), White45)),
+            ["PlayPressedBrush"] = Play(Mix(PlayFrom(theme), night, 0.22), Mix(PlayTo(theme), night, 0.22)),
             ["AccentPressedBrush"] = Solid(Mix(glow, night, 0.3)),
             ["AccentSoftBrush"] = Solid(Alpha(glow, 0.3)),
             ["BoltBrush"] = Solid(bolt),
             ["LinkBrush"] = Solid(Mix(bolt, Colors.White, 0.45)),
         };
         return brushes;
+    }
+
+    /// <summary>The lightest a colour may be under white text at 4.5:1.</summary>
+    private const double White45 = 0.1833;
+
+    // Play: the storm across the button, from the lit corner to the fog. The Storm theme's are about #B81FD6 and #7C52A6.
+    private static Color PlayFrom(GradientTheme theme) => AtMost(Mix(theme.Glow, theme.Bolt, 0.17), 0.175);
+
+    private static Color PlayTo(GradientTheme theme) => AtMost(theme.Fog, 0.16);
+
+    private static LinearGradientBrush Play(Color from, Color to)
+    {
+        var brush = new LinearGradientBrush(from, to, new Point(0, 0), new Point(1, 1));
+        brush.Freeze();
+        return brush;
     }
 
     internal static Color Mix(Color from, Color to, double part) => Color.FromRgb(

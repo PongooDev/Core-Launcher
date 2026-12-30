@@ -29,6 +29,17 @@ public sealed record GradientTheme(string Id, string Name, Color Night, Color Sh
     /// <summary>In the order they are saved, shown and shared: darkest to lightest, then the two accents.</summary>
     public IReadOnlyList<Color> Colors => [Night, Shadow, Cloud, Fog, Glow, Bolt];
 
+    /// <summary>For the fine lines over the background: the fog, lit up. The Storm's is about #CF9EFF.</summary>
+    public Color Lines
+    {
+        get
+        {
+            var top = Math.Max((byte)1, Math.Max(Fog.R, Math.Max(Fog.G, Fog.B)));
+            byte Lit(byte part) => (byte)(part * 255 / top);
+            return Themes.Mix(Color.FromRgb(Lit(Fog.R), Lit(Fog.G), Lit(Fog.B)), System.Windows.Media.Colors.White, 0.25);
+        }
+    }
+
     public List<string> ToHex() => [.. Colors.Select(Hex)];
 
     /// <summary>The theme the settings name; the storm when they name nothing usable.</summary>

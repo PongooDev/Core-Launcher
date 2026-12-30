@@ -38,6 +38,22 @@ public sealed class LookTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("\0\0\0\0")]
+    [InlineData("null")]
+    public void ABluescreenDoesntCostTheStreak(string left)
+    {
+        using var folder = new TempFolder();
+        var path = folder.Combine("look.json");
+        new LookStore(path).Change(look => (look.StreakDays, look.IntroSeen, look.Unlocked) = (29, true, ["streak14"]));
+        File.WriteAllText(path, left);
+
+        var look = new LookStore(path).Current;
+
+        Assert.Equal((29, true, "streak14"), (look.StreakDays, look.IntroSeen, Assert.Single(look.Unlocked)));
+    }
+
+    [Theory]
     [InlineData("#1A0A2E", "#2F0D45", "#4B206B", "#7C52A6", "#B00DCC", "#E845FF")]
     [InlineData("#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF")]
     [InlineData("#FFFF00", "#00FF00", "#00FFFF", "#FFA500", "#FFFF00", "#000000")]
@@ -53,6 +69,15 @@ public sealed class LookTests
             foreach (var text in new[] { "TextBrush", "MutedBrush", "SubtleBrush", "LinkBrush" })
             {
                 Assert.True(Contrast(Of(text), Of(surface)) >= 4.5, $"{text} on {surface}: {Contrast(Of(text), Of(surface)):0.0}");
+            }
+        }
+
+        foreach (var fill in new[] { "PlayBrush", "PlayHoverBrush", "PlayPressedBrush" })
+        {
+            var stops = ((LinearGradientBrush)brushes[fill]).GradientStops;
+            for (var part = 0d; part <= 1; part += 0.1)
+            {
+                Assert.True(Contrast(Colors.White, Themes.Mix(stops[0].Color, stops[^1].Color, part)) >= 4.5, $"Play on {fill} at {part:0.0}");
             }
         }
 

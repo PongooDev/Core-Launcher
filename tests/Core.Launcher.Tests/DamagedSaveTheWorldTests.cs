@@ -186,16 +186,20 @@ public sealed class DamagedSaveTheWorldTests
         Put(paks, Main, Content(ContentEnd, ContentEnd));
         var executable = Path.Combine(folder.Path, "waits.exe");
         File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), executable);
-        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executable, "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
-        try
+        // Many times: what a process says of itself in its first moments differs from start to start.
+        for (var start = 0; start < 20; ++start)
         {
-            Assert.Empty(DamagedSaveTheWorld.Delete(Build(folder.Path)));
-            Assert.Equal(Files(Main), Left(paks));
-        }
-        finally
-        {
-            process.Kill();
-            process.WaitForExit();
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executable, "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+            try
+            {
+                Assert.Empty(DamagedSaveTheWorld.Delete(Build(folder.Path)));
+                Assert.Equal(Files(Main), Left(paks));
+            }
+            finally
+            {
+                process.Kill();
+                process.WaitForExit();
+            }
         }
 
         Assert.Single(DamagedSaveTheWorld.Delete(Build(folder.Path)));

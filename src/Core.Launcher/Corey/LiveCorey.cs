@@ -408,10 +408,16 @@ public sealed partial class LiveCorey : ICorey, IActor
     /// <summary>Animations are off: he stands on the page and changes only when something happens. No timer runs for that.</summary>
     private double UpdateStill(double now)
     {
-        if (_ledge is null && _held == 0 && _moving != Moving.Carried)
+        if ((_ledge is null || _stale) && _held == 0 && _moving != Moving.Carried)
         {
+            if (_ledge is not null && now - _lookedAt <= 500)
+            {
+                return _lookedAt + 501;
+            }
+
+            // The page may have changed under him: a list that came in, a smaller window.
             Look();
-            if (_ledges.Count > 0 || View.Opacity > 0)
+            if (_ledge is null && (_ledges.Count > 0 || View.Opacity > 0))
             {
                 Appear();
             }
@@ -542,7 +548,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         if (!_stale)
         {
             _stale = true;
-            if (Shown && _held == 0 && _ledge is null && _moving == Moving.No)
+            if (Shown && _held == 0 && (_ledge is null || !Animate) && _moving == Moving.No)
             {
                 Clock.Update();
             }
