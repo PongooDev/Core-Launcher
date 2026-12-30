@@ -97,7 +97,7 @@ public sealed partial class LiveCorey : ICorey, IActor
     public void Attach(Canvas stage, LauncherParts parts, MainViewModel model)
     {
         (_stage, _parts, _model) = (stage, parts, model);
-        View = new SpriteView { Visibility = Visibility.Hidden, Cursor = Cursors.Hand };
+        View = new SpriteView { Visibility = Visibility.Hidden, Opacity = 0, IsHitTestVisible = false, Cursor = Cursors.Hand };
         _confetti = new Confetti(_random);
         Bubble = new CoreyBubble();
         System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(View, true);
@@ -114,6 +114,8 @@ public sealed partial class LiveCorey : ICorey, IActor
         View.MouseMove += OnMove;
         View.MouseLeftButtonUp += OnUp;
         View.LostMouseCapture += (_, _) => Drop();
+        // Its real size is known only once it is laid out.
+        Bubble.SizeChanged += (_, _) => PlaceBubble();
         Bubble.MouseEnter += (_, _) => OnOver(true);
         Bubble.MouseLeave += (_, _) => OnOver(false);
 
@@ -364,6 +366,11 @@ public sealed partial class LiveCorey : ICorey, IActor
             }
         }
 
+        if (_ledge is null && _stale && _held == 0)
+        {
+            return now + 500;
+        }
+
         if (now >= _until)
         {
             View.Play("idle", now);
@@ -427,14 +434,21 @@ public sealed partial class LiveCorey : ICorey, IActor
 
     private void Look()
     {
-        if (!_stale || _stage.ActualWidth <= 0)
+        if (!_stale)
         {
+            return;
+        }
+
+        _lookedAt = Now;
+        if (_stage.ActualWidth <= 0)
+        {
+            // Not laid out yet.
             return;
         }
 
         _root ??= (Visual?)VisualTreeHelper.GetParent(_stage) ?? _stage;
         (_ledges, _taken) = CoreyPlaces.Look(_root, _stage);
-        (_stale, _lookedAt) = (false, Now);
+        _stale = false;
         if (_ledge is not null)
         {
             // The same edge as it is now: it may have got shorter, or have gone.
@@ -629,6 +643,23 @@ public sealed partial class LiveCorey : ICorey, IActor
     // ---- Party
 
     internal void ClickForPicture() => OnClick();
+
+    internal void LetGoForPicture(Point foot)
+    {
+        _moving = Moving.Carried;
+        View.Play("carried", Now, again: true);
+        Place(foot);
+        Drop();
+    }
+
+    /// <summary>What he stands in front of right now that matters; for the check behind the pictures.</summary>
+    internal Rect? Covers()
+    {
+        _stale = true;
+        Look();
+        var body = View.Body;
+        return View.Opacity > 0 ? _taken.Where(body.IntersectsWith).Select(box => (Rect?)box).FirstOrDefault() : null;
+    }
 
     private void OnClick()
     {
@@ -865,7 +896,7 @@ public sealed partial class LiveCorey : ICorey, IActor
 
         var body = View.Body;
         var hat = View.Pieces.Any(piece => CoreySheet.Shared.Pieces.TryGetValue(piece, out var it) && it.Slot == "head") ? 12 * View.Unit : View.Unit;
-        Bubble.PlaceAt(CoreyBubble.Place(Bubble.DesiredSize, body, hat, new Size(_stage.ActualWidth, _stage.ActualHeight), _taken), body);
+        Bubble.PlaceAt(CoreyBubble.Place(Bubble.ActualHeight > 0 ? Bubble.RenderSize : Bubble.DesiredSize, body, hat, new Size(_stage.ActualWidth, _stage.ActualHeight), _taken), body);
     }
 
     // ---- The launcher around him
