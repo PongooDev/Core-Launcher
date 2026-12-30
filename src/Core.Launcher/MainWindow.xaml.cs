@@ -54,6 +54,8 @@ public partial class MainWindow : Window
         model.Profile.ConfirmReplace = (question, message) => ReplaceProfilePrompt.Ask(this, question, message);
         model.AskUnsaved = () => UnsavedChangesPrompt.Ask(this);
         Loaded += OnLoaded;
+        Loaded += (_, _) => News.ShowUnseen(Parts.Look, model.Host.Updater.Current);
+        Parts.Activity.GameEnded += () => _ = model.Stats.RefreshAsync(again: true);
     }
 
     /// <summary>Background, music, Corey and the rest around the pages.</summary>

@@ -121,6 +121,11 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
+                <StackPanel DockPanel.Dock="Top" Margin="8,0">
+                    <Rectangle Height="1" Fill="{DynamicResource BorderBrush}" Margin="0,10,0,10" />
+                    <local:StatsCard DataContext="{Binding Stats}" />
+                </StackPanel>
+
                 <DockPanel Visibility="{Binding HasActivity, Converter={StaticResource Visible}}">
                     <Rectangle DockPanel.Dock="Top" Height="1" Fill="{DynamicResource BorderBrush}" Margin="8,10,8,6" />
                     <DockPanel DockPanel.Dock="Top" Margin="8,0,0,4">

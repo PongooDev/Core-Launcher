@@ -112,6 +112,12 @@
                             <TextBlock Text="Restart all" />
                         </StackPanel>
                     </Button>
+                    <Button DockPanel.Dock="Right" Margin="0,0,6,0" ToolTip="Copies what a friend needs to join you" Command="{Binding InviteFriendCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <local:PixelIcon Kind="Friend" Margin="0,0,8,0" />
+                            <TextBlock Text="Invite a friend" />
+                        </StackPanel>
+                    </Button>
                     <Button DockPanel.Dock="Right" Margin="0,0,6,0" Command="{Binding CopyPortsCommand}" Visibility="{Binding HasAnyPorts, Converter={StaticResource Visible}}"
                             ToolTip="Copy the game's UDP ports, to forward on your router">
                         <StackPanel Orientation="Horizontal">
