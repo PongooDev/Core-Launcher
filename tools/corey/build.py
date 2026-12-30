@@ -12,6 +12,7 @@ from extras import E
 from icons import ICONS, cells, geometry
 from pieces import LOOKS, P
 from seasons import A
+import intro
 import pastimes
 import trips
 import storm
@@ -114,6 +115,7 @@ def main():
             f.write(f'    <Geometry x:Key="Icon.{n}">{geometry(cells(n))}</Geometry>\n')
         f.write('</ResourceDictionary>\n')
     storm.build(OUT)
+    intro.build(OUT)
     print(len(sheet), 'cells,', len(palette) - 1, 'colours,', len(data['anims']), 'animations,', len(P), 'pieces,', len(LOOKS), 'looks,', len(ICONS), 'icons')
     for n in sorted(os.listdir(OUT)):
         print(f'{os.path.getsize(os.path.join(OUT, n)):8d}  {n}')

@@ -10,9 +10,9 @@ namespace Core.Launcher;
 /// <summary>Corey as he is on the sheet, three times his size: he waves once when he is shown, then stands still. For setup, which has no Corey stage.</summary>
 public sealed class WavingCorey : Grid
 {
-    private const int Scale = 3;
+    private const int Size = 3;
 
-    private readonly Image _corey = new() { Stretch = Stretch.Fill };
+    private readonly PixelImage _corey = new() { Unit = Size };
 
     public WavingCorey()
     {
@@ -25,15 +25,15 @@ public sealed class WavingCorey : Grid
         var picture = Load("corey.png");
         BitmapSource Cell(int number) => new CroppedBitmap(picture, new Int32Rect(number % columns * cell, number / columns * cell, cell, cell));
 
-        (Width, Height) = (cell * Scale, cell * Scale);
-        var glowSize = sheet.GetProperty("glowSize").GetDouble() * Scale;
+        var unit = SpriteView.UnitFor(Size, VisualTreeHelper.GetDpi(this).DpiScaleX);
+        (Width, Height) = (cell * unit, cell * unit);
+        var glowSize = sheet.GetProperty("glowSize").GetDouble() * unit;
         var center = sheet.GetProperty("glowCenter");
         Children.Add(new Image
         {
             Source = Load("glow.png"), Width = glowSize, Height = glowSize, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(center[0].GetDouble() * Scale - glowSize / 2, center[1].GetDouble() * Scale - glowSize / 2, -glowSize, -glowSize),
+            Margin = new Thickness(center[0].GetDouble() * unit - glowSize / 2, center[1].GetDouble() * unit - glowSize / 2, -glowSize, -glowSize),
         });
-        RenderOptions.SetBitmapScalingMode(_corey, BitmapScalingMode.NearestNeighbor);
         _corey.Source = Cell(0);
         Children.Add(_corey);
         if (!SystemParameters.ClientAreaAnimation)
@@ -50,7 +50,7 @@ public sealed class WavingCorey : Grid
         }
 
         wave.Duration = time;
-        Loaded += (_, _) => _corey.BeginAnimation(Image.SourceProperty, wave);
+        Loaded += (_, _) => _corey.BeginAnimation(PixelImage.SourceProperty, wave);
     }
 
     private static BitmapImage Load(string name) => new(new Uri($"pack://application:,,,/CoreLauncher;component/Assets/Corey/{name}"));

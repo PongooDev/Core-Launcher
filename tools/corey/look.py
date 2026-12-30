@@ -3,6 +3,7 @@ import sys
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from seasons import A
 from extras import E
+import intro
 from look_pieces import *
 from pieces import LOOKS
 k, look = int(sys.argv[2]), sys.argv[4]
