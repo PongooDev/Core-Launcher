@@ -50,6 +50,11 @@ public sealed class SettingRow : HeaderedContentControl
         {
             NameContent(control);
             Cursor = control is ToggleButton ? Cursors.Hand : null;
+            if (control is ToggleButton { Content: null })
+            {
+                // The switch keeps room for its own text, which the row has: without it the switch ends where the row does.
+                control.Margin = new Thickness(0, 0, -10, 0);
+            }
         }
     }
 

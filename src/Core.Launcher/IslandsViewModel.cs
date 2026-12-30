@@ -336,16 +336,16 @@ public sealed partial class IslandRowViewModel : ObservableObject
         var parts = new List<string>();
         if (island.Saved)
         {
-            parts.Add(BackendIslands.FormatBytes(island.Size));
             if (island.Updated is { } updated)
             {
-                parts.Add($"saved {Ago(updated)}");
+                parts.Add($"Saved {Ago(updated)}");
             }
 
             if (island.BuildVersion is { } version)
             {
                 parts.Add($"on {version}");
             }
+
         }
         else
         {
@@ -354,10 +354,14 @@ public sealed partial class IslandRowViewModel : ObservableObject
 
         if (island.Imported)
         {
-            parts.Add("imported");
+            parts.Add("Imported");
         }
 
-        Details = string.Join(" · ", parts);
+        Details = string.Join(" · ", parts).Replace(" · on ", " on ", StringComparison.Ordinal);
+        if (island.Saved)
+        {
+            Details = $"{Details}\n{BackendIslands.FormatBytes(island.Size)}".Trim();
+        }
         Note = island.LoadsOnBuild == false ? "Saved on a newer build than the selected one: it won't load there."
             : island.Deleted ? "In the Island Select's Deleted Islands: restore it in game before it is lost."
             : island.Published is { } code ? $"Published as {code}{(island.PublishedVersion is { } newest ? $" (version {newest})" : "")}"

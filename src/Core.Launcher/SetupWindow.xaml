@@ -40,123 +40,127 @@
                 <TextBlock Text="{Binding Message}" Style="{StaticResource Problem}" VerticalAlignment="Center" Margin="0,0,16,0" />
             </DockPanel>
 
-            <Border Style="{StaticResource Sheet}">
-                <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <Grid IsEnabled="{Binding Editable}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="1" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="1" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Margin="22,20">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                    <TextBlock Text="1" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
-                                    <TextBlock Text="Your player name" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
-                                </StackPanel>
-                                <TextBox Text="{Binding PlayerName, UpdateSourceTrigger=PropertyChanged}" FontSize="15" AutomationProperties.Name="Your player name" ToolTip="The name other players see" />
-                                <TextBlock Text="Password (optional)" Style="{StaticResource FieldLabel}" Margin="1,14,0,5" />
-                                <PasswordBox x:Name="SetupPassword" FontSize="15" PasswordChanged="OnPasswordChanged" AutomationProperties.Name="Password" ToolTip="Without one, the launcher signs in with Core's own" />
-                                <TextBlock Text="Your account is made the first time you play." Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="1,12,0,0" />
-                                <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Or register one now" Command="{Binding RegisterCommand}" Margin="-7,2,0,0" HorizontalAlignment="Left" />
-                            </StackPanel>
-
-                            <Rectangle Grid.Column="1" Fill="{DynamicResource BorderBrush}" Margin="0,20" />
-                            <StackPanel Grid.Column="2" Margin="22,20">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                    <TextBlock Text="2" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
-                                    <TextBlock Text="Your Fortnite build" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
-                                </StackPanel>
-                                <TextBox Text="{Binding BuildFolder, UpdateSourceTrigger=PropertyChanged}" FontSize="15" AutomationProperties.Name="Your Fortnite build's folder" />
-                                <Button Command="{Binding BrowseBuildCommand}" Margin="0,8,0,0" HorizontalAlignment="Left">
-                                    <local:IconLabel Kind="Folder" Text="Browse…" />
-                                </Button>
-                                <TextBlock Text="{Binding BuildStatus}" Foreground="{Binding BuildStatusBrush}" Margin="1,12,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
-
-                            <Rectangle Grid.Column="3" Fill="{DynamicResource BorderBrush}" Margin="0,20" />
-                            <StackPanel Grid.Column="4" Margin="22,20">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                    <TextBlock Text="3" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
-                                    <TextBlock Text="Whose backend" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
-                                </StackPanel>
-                                <RadioButton Style="{StaticResource Choice}" Content="My own" Tag="This PC runs Core-Backend" IsChecked="{Binding UseOwnBackend}" GroupName="SetupBackend" />
-                                <RadioButton Style="{StaticResource Choice}" Content="A friend's" Tag="You join theirs" IsChecked="{Binding UseFriendBackend}" GroupName="SetupBackend" Margin="0,8,0,0" />
-                                <StackPanel Margin="0,14,0,0" Visibility="{Binding UseFriendBackend, Converter={StaticResource Visible}}">
-                                    <TextBlock Text="Address" Style="{StaticResource FieldLabel}" />
-                                    <DockPanel>
-                                        <Button Content="Test" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding TestFriendCommand}" ToolTip="See whether it answers" />
-                                        <TextBox Text="{Binding FriendAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Your friend's address" ToolTip="e.g. 203.0.113.7:5595 or https://core.example.com" />
-                                    </DockPanel>
-                                    <TextBlock Text="{Binding FriendStatus}" Foreground="{Binding FriendStatusBrush}" Margin="1,6,0,0" TextWrapping="Wrap" />
-                                    <TextBlock Text="Your friend turns on remote access in their admin panel (Friends) and gives you it. You need the same Fortnite build as them." Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="1,4,0,0"
-                                               ToolTip="You can change this later in Settings, Backend" />
-                                    <TextBlock Text="Their name (optional)" Style="{StaticResource FieldLabel}" Margin="1,12,0,5" />
-                                    <TextBox Text="{Binding FriendName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Your friend's name" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- What is being installed, one bar beside each part's name. -->
-                        <ItemsControl x:Name="Progress" ItemsSource="{Binding Steps}" Focusable="False" Margin="22,0,22,12">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,11">
-                                        <DockPanel>
-                                            <Rectangle Style="{StaticResource Dot}" Fill="{Binding StateBrush}" Margin="1,0,13,0" />
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Width="120" VerticalAlignment="Center" />
-                                            <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding Working}" Width="240" Margin="16,0,0,0" VerticalAlignment="Center" Visibility="{Binding Working, Converter={StaticResource Visible}}" />
-                                            <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <Expander Margin="22,0,22,18" IsEnabled="{Binding Editable}">
-                            <Expander.Style>
-                                <Style TargetType="{x:Type Expander}" BasedOn="{StaticResource {x:Type Expander}}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Editable}" Value="False">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding Installed}" Value="True">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Expander.Style>
-                            <Expander.Header>
-                                <TextBlock Text="For developers" Style="{StaticResource Muted}" />
-                            </Expander.Header>
-                            <Grid Margin="0,14,0,0">
+            <Grid>
+                <Border Style="{StaticResource Sheet}" VerticalAlignment="Top">
+                    <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Grid IsEnabled="{Binding Editable}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="28" />
+                                    <ColumnDefinition Width="1" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="1" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <CheckBox Style="{StaticResource Switch}" Content="Use my own Core-Backend folder" IsChecked="{Binding UseLocalBackend}" IsEnabled="{Binding UseOwnBackend}" Margin="0,0,0,8" />
-                                    <Grid IsEnabled="{Binding UseLocalBackend}"><DockPanel>
-                                        <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseBackendCommand}" />
-                                        <TextBox Text="{Binding BackendFolder, UpdateSourceTrigger=PropertyChanged}" />
-                                    </DockPanel></Grid>
+    
+                                <StackPanel Margin="22,20">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <TextBlock Text="1" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
+                                        <TextBlock Text="Your player name" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <TextBox Text="{Binding PlayerName, UpdateSourceTrigger=PropertyChanged}" FontSize="15" AutomationProperties.Name="Your player name" ToolTip="The name other players see" />
+                                    <TextBlock Text="Password (optional)" Style="{StaticResource FieldLabel}" Margin="1,14,0,5" />
+                                    <PasswordBox x:Name="SetupPassword" FontSize="15" PasswordChanged="OnPasswordChanged" AutomationProperties.Name="Password" ToolTip="Without one, the launcher signs in with Core's own" />
+                                    <TextBlock Text="Your account is made the first time you play." Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="1,12,0,0" />
+                                    <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Or register one now" Command="{Binding RegisterCommand}" Margin="-7,2,0,0" HorizontalAlignment="Left" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <CheckBox Style="{StaticResource Switch}" Content="Use my own Core DLL folder" IsChecked="{Binding UseLocalDlls}" Margin="0,0,0,8" />
-                                    <Grid IsEnabled="{Binding UseLocalDlls}"><DockPanel>
-                                        <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseDllsCommand}" />
-                                        <TextBox Text="{Binding DllFolder, UpdateSourceTrigger=PropertyChanged}" />
-                                    </DockPanel></Grid>
+    
+                                <Rectangle Grid.Column="1" Fill="{DynamicResource BorderBrush}" Margin="0,20" />
+                                <StackPanel Grid.Column="2" Margin="22,20">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <TextBlock Text="2" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
+                                        <TextBlock Text="Your Fortnite build" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <TextBox Text="{Binding BuildFolder, UpdateSourceTrigger=PropertyChanged}" FontSize="15" AutomationProperties.Name="Your Fortnite build's folder" />
+                                    <Button Command="{Binding BrowseBuildCommand}" Margin="0,8,0,0" HorizontalAlignment="Left">
+                                        <local:IconLabel Kind="Folder" Text="Browse…" />
+                                    </Button>
+                                    <TextBlock Text="{Binding BuildStatus}" Foreground="{Binding BuildStatusBrush}" Margin="1,12,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+    
+                                <Rectangle Grid.Column="3" Fill="{DynamicResource BorderBrush}" Margin="0,20" />
+                                <StackPanel Grid.Column="4" Margin="22,20">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <TextBlock Text="3" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource BoltBrush}" Margin="0,-8,12,-4" />
+                                        <TextBlock Text="Whose backend" Style="{StaticResource SectionTitle}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <RadioButton Style="{StaticResource Choice}" Content="My own" Tag="This PC runs Core-Backend" IsChecked="{Binding UseOwnBackend}" GroupName="SetupBackend" />
+                                    <RadioButton Style="{StaticResource Choice}" Content="A friend's" Tag="You join theirs" IsChecked="{Binding UseFriendBackend}" GroupName="SetupBackend" Margin="0,8,0,0" />
+                                    <StackPanel Margin="0,14,0,0" Visibility="{Binding UseFriendBackend, Converter={StaticResource Visible}}">
+                                        <TextBlock Text="Address" Style="{StaticResource FieldLabel}" />
+                                        <DockPanel>
+                                            <Button Content="Test" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding TestFriendCommand}" ToolTip="See whether it answers" />
+                                            <TextBox Text="{Binding FriendAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Your friend's address" ToolTip="e.g. 203.0.113.7:5595 or https://core.example.com" />
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding FriendStatus}" Foreground="{Binding FriendStatusBrush}" Margin="1,6,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="Your friend turns on remote access in their admin panel (Friends) and gives you it. You need the same Fortnite build as them." Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="1,4,0,0"
+                                                   ToolTip="You can change this later in Settings, Backend" />
+                                        <TextBlock Text="Their name (optional)" Style="{StaticResource FieldLabel}" Margin="1,12,0,5" />
+                                        <TextBox Text="{Binding FriendName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Your friend's name" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Grid>
-                        </Expander>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
+    
+                            <!-- What is being installed, one bar beside each part's name. -->
+                            <ItemsControl x:Name="Progress" ItemsSource="{Binding Steps}" Focusable="False" Margin="22,0,22,12">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,11">
+                                            <DockPanel>
+                                                <Rectangle Style="{StaticResource Dot}" Fill="{Binding StateBrush}" Margin="1,0,13,0" />
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Width="120" VerticalAlignment="Center" />
+                                                <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding Working}" Width="240" Margin="16,0,0,0" VerticalAlignment="Center" Visibility="{Binding Working, Converter={StaticResource Visible}}" />
+                                                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+    
+                            <Expander Margin="22,0,22,18" IsEnabled="{Binding Editable}">
+                                <Expander.Style>
+                                    <Style TargetType="{x:Type Expander}" BasedOn="{StaticResource {x:Type Expander}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Editable}" Value="False">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Installed}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Expander.Style>
+                                <Expander.Header>
+                                    <TextBlock Text="For developers" Style="{StaticResource Muted}" />
+                                </Expander.Header>
+                                <Grid Margin="0,14,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="28" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <CheckBox Style="{StaticResource Switch}" Content="Use my own Core-Backend folder" IsChecked="{Binding UseLocalBackend}" IsEnabled="{Binding UseOwnBackend}" Margin="0,0,0,8" />
+                                        <Grid IsEnabled="{Binding UseLocalBackend}"><DockPanel>
+                                            <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseBackendCommand}" />
+                                            <TextBox Text="{Binding BackendFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                        </DockPanel></Grid>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <CheckBox Style="{StaticResource Switch}" Content="Use my own Core DLL folder" IsChecked="{Binding UseLocalDlls}" Margin="0,0,0,8" />
+                                        <Grid IsEnabled="{Binding UseLocalDlls}"><DockPanel>
+                                            <Button Content="Browse…" DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseDllsCommand}" />
+                                            <TextBox Text="{Binding DllFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                        </DockPanel></Grid>
+                                    </StackPanel>
+                                </Grid>
+                            </Expander>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+                <!-- Corey stands on the sheet's edge: row 54 of his 64, three pixels each, is his ground. -->
+                <Canvas x:Name="CoreyPlace" Width="192" Height="192" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-162,130,0" IsHitTestVisible="False" />
+            </Grid>
         </DockPanel>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0">

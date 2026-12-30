@@ -41,6 +41,7 @@ public sealed class PagePictures
                 new LookStore(host.Paths.Look).Change(look => look.Animations = false);
                 var model = new MainViewModel(host);
                 Snapshots.Write(new MainWindow(model), model, Path.GetFullPath(target!), hostingPreview: true);
+                CheckDialogWindow();
             }
             catch (Exception exception)
             {
@@ -51,5 +52,26 @@ public sealed class PagePictures
         ui.Start();
         ui.Join();
         Assert.Null(failure);
+    }
+
+    /// <summary>A real dialog window, off the screen: as high as what is in it, its owner dark while it is open, and gone with its close button.</summary>
+    private static void CheckDialogWindow()
+    {
+        var owner = new Window { Content = new System.Windows.Controls.Grid(), Left = -20000, Top = -20000, Width = 300, Height = 200, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
+        owner.Show();
+        var behind = (System.Windows.Controls.Grid)owner.Content;
+        var dialog = new MessageDialog("Close the launcher?", "This stops the game, the servers and the backend.", "Close", "Cancel", "Warning", bad: false) { Owner = owner, ShowActivated = false };
+        var (height, wanted, shades) = (0d, 0d, 0);
+        dialog.ContentRendered += (_, _) =>
+        {
+            var face = (FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(dialog, 0);
+            (height, wanted, shades) = (face.ActualHeight, face.DesiredSize.Height, behind.Children.Count);
+            SystemCommands.CloseWindowCommand.Execute(null, dialog);
+        };
+        Assert.NotEqual(true, dialog.ShowDialog());
+        owner.Close();
+        Assert.True(wanted > 100 && Math.Abs(height - wanted) < 2, $"The dialog is {height} high, its content {wanted}");
+        Assert.Equal(1, shades);
+        Assert.Empty(behind.Children);
     }
 }
