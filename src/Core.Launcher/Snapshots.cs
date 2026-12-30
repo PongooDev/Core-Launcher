@@ -212,6 +212,7 @@ public static class Snapshots
             {
                 Settle(content, width, height);
                 corey.Clock.Skip(1500);
+                File.AppendAllText(Path.Combine(folder, "corey-places.txt"), $"{name}{suffix}: {corey.PlacesNow()}{Environment.NewLine}");
                 for (var moment = 0; moment < 40; ++moment)
                 {
                     corey.Clock.Skip(1700);
@@ -223,6 +224,77 @@ public static class Snapshots
 
                 Settle(content, width, height);
                 Save(content, Path.Combine(folder, $"corey-on-{name}{suffix}.png"), width, height);
+            }
+        }
+
+        model.CurrentPage = LauncherPage.Servers;
+        Settle(content, 1180, 820);
+        corey.Clock.Skip(1500);
+        if (corey.SitForPicture())
+        {
+            Strip("corey-sit", 16, 150);
+        }
+
+        // Other screen scales: the same layout, drawn with more pixels.
+        model.CurrentPage = LauncherPage.Home;
+        foreach (var scale in new[] { 1.25, 1.5 })
+        {
+            VisualTreeHelper.SetRootDpi(content, new DpiScale(scale, scale));
+            Settle(content, 1060, 595);
+            corey.Clock.Skip(3000);
+            corey.ClickForPicture();
+            corey.Clock.Skip(700);
+            Settle(content, 1060, 595);
+            if (corey.Covers() is { } covered)
+            {
+                throw new InvalidOperationException($"Corey covers {covered} at {scale}");
+            }
+
+            File.AppendAllText(Path.Combine(folder, "corey-places.txt"), $"scale {scale}: unit {corey.View.Unit:0.###}, {corey.PlacesNow()}{Environment.NewLine}");
+            var bitmap = new RenderTargetBitmap((int)(1060 * scale), (int)(595 * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            bitmap.Render(content);
+            var body = corey.View.Body;
+            var part = new Int32Rect((int)Math.Clamp((body.Left - 60) * scale, 0, (1060 - 220) * scale), (int)((body.Top - 60) * scale), (int)(200 * scale), (int)(140 * scale));
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(new CroppedBitmap(bitmap, part)));
+            using var file = File.Create(Path.Combine(folder, $"corey-scale-{scale * 100:0}.png"));
+            encoder.Save(file);
+        }
+
+        VisualTreeHelper.SetRootDpi(content, new DpiScale(1, 1));
+        Measure();
+
+        // What he costs: the process' own processor time while the real timer runs. No window, so without the drawing on the screen.
+        void Measure()
+        {
+            var process = System.Diagnostics.Process.GetCurrentProcess();
+            Settle(content, 1180, 820);
+            corey.Clock.Skip(20000);
+            Pump(12000); // What the pictures left behind settles first.
+            Phase("off", () => model.Parts.Look.Change(look => look.Corey = false));
+            Phase("idle", () => model.Parts.Look.Change(look => look.Corey = true));
+            Phase("party", corey.ClickForPicture);
+            Phase("minimised", () => model.Parts.Activity.SetMinimized(true));
+            Phase("still minimised", () => { });
+            model.Parts.Activity.SetMinimized(false);
+
+            // All his work is on the window's thread; the rest of the process (compiling, the host) would blur it.
+            TimeSpan UiThread()
+            {
+                process.Refresh();
+                var id = GetCurrentThreadId();
+                return process.Threads.Cast<System.Diagnostics.ProcessThread>().First(thread => thread.Id == id).TotalProcessorTime;
+            }
+
+            void Phase(string name, Action start)
+            {
+                start();
+                process.Refresh();
+                var (time, watch, updates) = (UiThread(), System.Diagnostics.Stopwatch.StartNew(), corey.Clock.Updates);
+                Pump(15000);
+                process.Refresh();
+                File.AppendAllText(Path.Combine(folder, "corey-cost.txt"), FormattableString.Invariant(
+                    $"{name}: {(UiThread() - time).TotalMilliseconds / watch.Elapsed.TotalMilliseconds * 100:0.00} % of one core on the window's thread, {corey.Clock.Updates - updates} timer updates in 15 s, {process.PrivateMemorySize64 / 1048576} MB private, {GC.GetTotalMemory(true) / 1048576.0:0.0} MB managed, timer {(corey.Clock.Ticking ? "on" : "off")}{Environment.NewLine}"));
             }
         }
 
@@ -397,6 +469,9 @@ public static class Snapshots
         Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         content.UpdateLayout();
     }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern int GetCurrentThreadId();
 
     /// <summary>Gives the switches the time to slide to where they are.</summary>
     private static void Pump(int milliseconds)

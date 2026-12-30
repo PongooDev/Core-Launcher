@@ -25,6 +25,7 @@ public sealed class SpriteView : FrameworkElement
     private double _due;
     private double _wornSince;
     private bool _mirror;
+    private double _scale;
 
     /// <param name="size">Units for one of his pixels, before it is rounded to the screen's.</param>
     public SpriteView(double size = 3, bool glow = true)
@@ -46,6 +47,12 @@ public sealed class SpriteView : FrameworkElement
     }
 
     public bool HasGlow { get; }
+
+    /// <summary>How wide he is to the right of his feet, the farther side, and how high, in his own pixels.</summary>
+    public const int Reach = 13, Tall = 23;
+
+    /// <summary>Units for one drawn pixel at a screen scale: a whole number of the screen's, or his pixels would differ in width.</summary>
+    public static double UnitFor(double size, double scale) => Math.Max(1, Math.Round(size * scale)) / scale;
 
     public double Size { get; private set; }
 
@@ -85,6 +92,12 @@ public sealed class SpriteView : FrameworkElement
     {
         Foot = foot;
         var dpi = VisualTreeHelper.GetDpi(this);
+        if (dpi.DpiScaleX != _scale)
+        {
+            // The window's first scale comes without OnDpiChanged.
+            Lay();
+        }
+
         _place.X = Math.Round(foot.X * dpi.DpiScaleX) / dpi.DpiScaleX;
         _place.Y = Math.Round(foot.Y * dpi.DpiScaleY) / dpi.DpiScaleY;
     }
@@ -198,8 +211,8 @@ public sealed class SpriteView : FrameworkElement
 
     private void Lay()
     {
-        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        Unit = Math.Max(1, Math.Round(Size * dpi)) / dpi;
+        _scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        Unit = UnitFor(Size, _scale);
         var cell = _sheet.Cell * Unit;
         using (var drawing = _body.RenderOpen())
         {

@@ -83,11 +83,13 @@ public sealed class Confetti : FrameworkElement, IActor
         }
 
         _pictures ??= Cut();
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var size = SpriteView.UnitFor(2, scale) * 8;
         foreach (var paper in _papers)
         {
             var frames = _pictures[paper.Kind];
             var picture = frames[(int)((_last + paper.Turn) / 90) % frames.Length];
-            drawing.DrawImage(picture, new Rect(Math.Round(paper.At.X) - 8, Math.Round(paper.At.Y) - 8, 16, 16));
+            drawing.DrawImage(picture, new Rect(Math.Round(paper.At.X * scale) / scale, Math.Round(paper.At.Y * scale) / scale, size, size));
         }
     }
 
