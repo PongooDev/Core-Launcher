@@ -7,13 +7,13 @@ namespace Core.Launcher.Tests;
 
 /// <summary>
 /// Corey by kind of question: CoreyBench.txt is worked with, CoreyHeldBack.txt is frozen, and only its totals are ever shown.
-/// Sending somebody to the Discord counts as a miss of its own. CORE_COREY_BENCH names a file for the numbers, CORE_COREY_HELD=1 adds the frozen part.
+/// CoreyServers.txt is about gameservers, a third of it held back. Sending somebody to the Discord counts as a miss of its own. CORE_COREY_BENCH names a file for the numbers, CORE_COREY_HELD=1 adds the frozen part.
 /// </summary>
 public sealed class CoreyBenchTests
 {
     private enum Outcome { Right, AskedBack, AskedOther, Discord, Wrong }
 
-    private static readonly string[] Groups = ["howto", "indepth", "followup", "chat", "order", "offtopic"];
+    private static readonly string[] Groups = ["howto", "indepth", "followup", "chat", "order", "offtopic", "server"];
 
     /// <summary>These really are about people.</summary>
     private static readonly string[] People = ["discord", "whomade", "reportbug", "idea"];
@@ -28,6 +28,8 @@ public sealed class CoreyBenchTests
         var report = new List<string> { FormattableString.Invariant($"answers.json {typeof(HelpData).Assembly.GetManifestResourceStream("Core.Launcher.Help.answers.json")!.Length / 1024.0:0} KB, {data.Answers.Length} answers, {(GC.GetTotalMemory(forceFullCollection: true) - before) / 1048576.0:0.0} MB in memory") };
         GC.KeepAlive(matcher);
         var bench = await MeasureAsync("CoreyBench.txt", report, misses: true);
+        var servers = await MeasureAsync("CoreyServers.txt", report, misses: true, at => at % 3 != 2);
+        var held = await MeasureAsync("CoreyServers.txt", report, misses: false, at => at % 3 == 2);
         // Looked at once before a round of answers and once after it, not in between.
         if (Environment.GetEnvironmentVariable("CORE_COREY_HELD") is { Length: > 0 })
         {
@@ -39,14 +41,15 @@ public sealed class CoreyBenchTests
             await File.WriteAllLinesAsync(file, report, TestContext.Current.CancellationToken);
         }
 
-        // 95.4 and 1.0 on 2026-12-30, less a small margin.
-        Assert.True(bench.Right >= 92 && bench.Wrong <= 3, string.Join('\n', report));
+        // 95.4 and 1.0, 93.0 and 1.8, 78.6 and 14.3 (28 questions) on 2026-12-31, less a small margin.
+        Assert.True(bench.Right >= 92 && bench.Wrong <= 3 && servers.Right >= 90 && servers.Wrong <= 4 && held.Right >= 74 && held.Wrong <= 18, string.Join('\n', report));
     }
 
-    private static async Task<(double Right, double Wrong)> MeasureAsync(string file, List<string> report, bool misses)
+    private static async Task<(double Right, double Wrong)> MeasureAsync(string file, List<string> report, bool misses, Func<int, bool>? which = null)
     {
         using var reader = new StreamReader(typeof(CoreyBenchTests).Assembly.GetManifestResourceStream(file)!);
-        var lines = (await reader.ReadToEndAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(line => line[0] != '#').Select(line => line.Split('|', StringSplitOptions.TrimEntries)).ToList();
+        var lines = (await reader.ReadToEndAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(line => line[0] != '#').Where((_, at) => which?.Invoke(at) ?? true)
+            .Select(line => line.Split('|', StringSplitOptions.TrimEntries)).ToList();
         var results = new List<(string Group, Outcome Outcome, string Line)>();
         using var panel = new CoreyOrdersTests.Panel();
         using var http = new HttpClient(panel);
@@ -68,6 +71,11 @@ public sealed class CoreyBenchTests
         foreach (var group in Groups.Append("all"))
         {
             var those = results.Where(result => group == "all" || result.Group == group).ToList();
+            if (those.Count == 0)
+            {
+                continue;
+            }
+
             double Share(Outcome outcome) => 100.0 * those.Count(result => result.Outcome == outcome) / those.Count;
             report.Add(FormattableString.Invariant($"{file} {group,-8} {those.Count,3}: right {Share(Outcome.Right),5:0.0}  asked back, right one there {Share(Outcome.AskedBack),5:0.0}  asked back without it {Share(Outcome.AskedOther),5:0.0}  Discord or don't know {Share(Outcome.Discord),5:0.0}  wrong {Share(Outcome.Wrong),5:0.0}"));
         }

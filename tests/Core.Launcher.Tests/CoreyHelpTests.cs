@@ -197,6 +197,21 @@ public sealed class CoreyHelpTests
         Assert.DoesNotContain("Why can't I press Play?", Corey(new State()).Suggestions);
     }
 
+    [Theory]
+    [InlineData("my server exited with 0xC0000409, next start in 5 s", "[Fatal]")]
+    [InlineData("0xC0000005 at FortniteClient-Win64-Shipping.exe+0x14FA3", "A real crash")]
+    [InlineData("exited with 0x1", "no crash")]
+    [InlineData("exit code 3 on my sever", "end of its log")]
+    [InlineData("what does 0xC0000374 mean", "Others I'd have to guess")]
+    [InlineData("the log says Finder: AFortQuickBars not found", "Mostly harmless")]
+    [InlineData("can i play 16.00", "in development")]
+    public async Task KnowsWhatServersSay(string question, string part)
+    {
+        var answer = await Corey(new State { Hosting = true }).AskAsync(question, CancellationToken.None);
+        Assert.True(answer.Known, answer.Text);
+        Assert.Contains(part, answer.Text);
+    }
+
     [Fact]
     public async Task EveryQuestionOfTheFileFindsItsOwnAnswer()
     {

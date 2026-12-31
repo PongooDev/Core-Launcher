@@ -17,6 +17,7 @@ public sealed partial class HelpMatcher
 
     /// <summary>Up to this many letters a word is one slip away from too many others.</summary>
     private const int ShortWord = 5;
+    private const string ExitCode = "exitcode";
 
     private readonly HashSet<string> _skip;
     /// <summary>Words that alone say it is about Core or Fortnite: "vbucks" is, "install" isn't.</summary>
@@ -215,7 +216,8 @@ public sealed partial class HelpMatcher
     /// <param name="guessed">Gets the ones that are only a guess: short words that were no known ones.</param>
     internal HashSet<string> Words(string text, HashSet<string>? guessed = null)
     {
-        var typed = Split(text);
+        // Exit codes with an answer of their own are known words; any other one still says that it is one.
+        var typed = Split(text).Select(word => word.StartsWith("0x", StringComparison.Ordinal) && !_known.Contains(word) && _known.Contains(ExitCode) ? ExitCode : word).ToArray();
         var spelled = typed.Select(Spell).ToList();
         var guesses = spelled.Where((word, at) => word != typed[at] && typed[at].Length <= ShortWord).Select(Even).ToList();
         var words = Swap(spelled, first => _swap.GetValueOrDefault(first) ?? []);
