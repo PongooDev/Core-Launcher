@@ -214,6 +214,18 @@ public sealed class CoreyHelpTests
     }
 
     [Theory]
+    [InlineData("how do i play the Zero Crisis event")]
+    [InlineData("start the zero crisis finale")]
+    [InlineData("zero crises event doesnt start")]
+    [InlineData("can i play the season 16 event")]
+    public async Task KnowsHowToPlayTheZeroCrisis(string question)
+    {
+        var on = await Corey(new State { Build = "Fortnite 16.00", BuildVersion = new(16, 0), Hosting = true }).AskAsync(question, CancellationToken.None);
+        Assert.Contains("Wait until that server says Ready, and only then start Fortnite", on.Text);
+        Assert.Contains("It's for 16.00", (await Corey(new State { Hosting = true }).AskAsync("how do i play the zero crisis event", CancellationToken.None)).Text);
+    }
+
+    [Theory]
     [InlineData("the pump shotgun doesnt reload after i swim", "Game")]
     [InlineData("when i build a ramp it's invisible, the wall too", null)]
     [InlineData("my ramps are invisible", "Game")]

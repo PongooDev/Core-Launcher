@@ -1,6 +1,11 @@
 # What's new, shown once after an update. A version on its own line, then up to three short lines about what players notice.
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
+2.0.17
+The music fades softly between tracks and around your games.
+Ask Corey knows a lot more about your servers, down to exit codes and logs.
+When a server or game breaks, Corey helps, and can fill in a report for you.
+
 2.0.16
 16.00: turn on Zero Crisis Finale under Servers to play the story mission.
 
