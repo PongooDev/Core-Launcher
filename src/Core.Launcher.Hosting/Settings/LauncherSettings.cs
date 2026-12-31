@@ -236,13 +236,13 @@ public sealed class ServerSettings
 {
     public bool Enabled { get; set; } = true;
 
-    public int Instances { get; set; } = 2;
+    public int Instances { get; set; } = 1;
 
     /// <summary>
     /// On a build with Battle Royale, how many servers host it, on top of <see cref="Instances"/> (which host Save the
     /// World). Each Battle Royale match takes a server of its own.
     /// </summary>
-    public int BattleRoyaleInstances { get; set; } = 2;
+    public int BattleRoyaleInstances { get; set; } = 1;
 
     /// <summary>
     /// On 10.40 and later, one more Battle Royale server, started on The Combine's own map, that hosts only The Combine

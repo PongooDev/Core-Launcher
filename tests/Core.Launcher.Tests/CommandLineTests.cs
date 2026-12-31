@@ -330,12 +330,12 @@ public sealed partial class CommandLineTests
         Assert.Contains("-CoreMode=BattleRoyale", Split("x.exe " + LaunchArguments.Server(build, 5595, "CoreServer3", battleRoyale: true)));
         Assert.DoesNotContain("-CoreMode=BattleRoyale", Split("x.exe " + LaunchArguments.Server(build, 5595, "CoreServer1")));
 
-        // By default 1.7.2 keeps two Save the World servers and two Battle Royale ones, which come after them; 1.2 two.
+        // By default 1.7.2 keeps one Save the World server and one Battle Royale one, which comes after it; 1.2 one.
         var servers = new ServerSettings();
-        Assert.Equal(4, KnownBuilds.ServerCount(servers, build));
-        Assert.Equal(2, KnownBuilds.ServerCount(servers, Cert()));
-        Assert.False(servers.HostsBattleRoyale(2));
-        Assert.True(servers.HostsBattleRoyale(3));
+        Assert.Equal(2, KnownBuilds.ServerCount(servers, build));
+        Assert.Equal(1, KnownBuilds.ServerCount(servers, Cert()));
+        Assert.False(servers.HostsBattleRoyale(1));
+        Assert.True(servers.HostsBattleRoyale(2));
     }
 
     [Fact]

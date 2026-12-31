@@ -105,8 +105,8 @@ public class SettingsIni
         SetDefault("Server", "BuildPath", "");
         SetDefault("Server", "BackendUrl", "http://127.0.0.1:5595");
         SetDefault("Server", "Region", "NA");
-        SetDefault("Server", "StandardServers", "2");
-        SetDefault("Server", "BattleRoyaleServers", "2");
+        SetDefault("Server", "StandardServers", "1");
+        SetDefault("Server", "BattleRoyaleServers", "1");
         SetDefault("Server", "ServerLogin", "CoreServer{n}");
         SetDefault("Server", "PcName", "");
         SetDefault("Server", "ReadyTimeout", "180");
@@ -145,10 +145,10 @@ public class SettingsIni
         Region=NA
 
         ; Number of standard / Save the World server instances to keep running
-        StandardServers=2
+        StandardServers=1
 
         ; Number of Battle Royale server instances to keep running (Fortnite 1.7.2+)
-        BattleRoyaleServers=2
+        BattleRoyaleServers=1
 
         ; Server login name pattern; {n} is replaced with the server instance number
         ; Default: CoreServer{n} (e.g. CoreServer1, CoreServer2). You can change this to any pattern like MyHost_{n}
@@ -217,11 +217,11 @@ public class SettingsIni
         builder.AppendLine();
 
         builder.AppendLine("; Number of standard / Save the World server instances to keep running");
-        builder.AppendLine($"StandardServers={Get("Server", "StandardServers") ?? "2"}");
+        builder.AppendLine($"StandardServers={Get("Server", "StandardServers") ?? "1"}");
         builder.AppendLine();
 
         builder.AppendLine("; Number of Battle Royale server instances to keep running (Fortnite 1.7.2+)");
-        builder.AppendLine($"BattleRoyaleServers={Get("Server", "BattleRoyaleServers") ?? "2"}");
+        builder.AppendLine($"BattleRoyaleServers={Get("Server", "BattleRoyaleServers") ?? "1"}");
         builder.AppendLine();
 
         builder.AppendLine("; Server login name pattern; {n} is replaced with the server instance number");

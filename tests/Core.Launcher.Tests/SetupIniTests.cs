@@ -104,8 +104,8 @@ public sealed class SetupIniTests
         Assert.Equal("", ini.Get("Server", "BuildPath"));
         Assert.Equal("http://127.0.0.1:5595", ini.Get("Server", "BackendUrl"));
         Assert.Equal("NA", ini.Get("Server", "Region"));
-        Assert.Equal("2", ini.Get("Server", "StandardServers"));
-        Assert.Equal("2", ini.Get("Server", "BattleRoyaleServers"));
+        Assert.Equal("1", ini.Get("Server", "StandardServers"));
+        Assert.Equal("1", ini.Get("Server", "BattleRoyaleServers"));
         Assert.Equal("CoreServer{n}", ini.Get("Server", "ServerLogin"));
         Assert.Equal("180", ini.Get("Server", "ReadyTimeout"));
         Assert.Equal("false", ini.Get("Server", "AllowUnsupportedBuilds"));

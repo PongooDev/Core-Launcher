@@ -8,8 +8,8 @@ public sealed record ServerHostConfig
     public string BuildPath { get; init; } = "";
     public string BackendUrl { get; init; } = "http://127.0.0.1:5595";
     public string Region { get; init; } = "NA";
-    public int StandardServers { get; set; } = 2;
-    public int BattleRoyaleServers { get; set; } = 2;
+    public int StandardServers { get; set; } = 1;
+    public int BattleRoyaleServers { get; set; } = 1;
     public string ServerLogin { get; init; } = "CoreServer{n}";
     public string PcName { get; init; } = "";
     public int ReadyTimeoutSeconds { get; init; } = 180;
@@ -26,8 +26,8 @@ public sealed record ServerHostConfig
         var buildPath = ini.Get("Server", "BuildPath") ?? "";
         var backendUrl = ini.Get("Server", "BackendUrl") ?? "http://127.0.0.1:5595";
         var region = ini.Get("Server", "Region") ?? "NA";
-        var standard = int.TryParse(ini.Get("Server", "StandardServers"), out var std) ? Math.Max(0, std) : 2;
-        var br = int.TryParse(ini.Get("Server", "BattleRoyaleServers"), out var brVal) ? Math.Max(0, brVal) : 2;
+        var standard = int.TryParse(ini.Get("Server", "StandardServers"), out var std) ? Math.Max(0, std) : 1;
+        var br = int.TryParse(ini.Get("Server", "BattleRoyaleServers"), out var brVal) ? Math.Max(0, brVal) : 1;
         var serverLogin = ini.Get("Server", "ServerLogin") ?? ini.Get("Server", "Login") ?? "CoreServer{n}";
         var pcName = ini.Get("Server", "PcName") ?? "";
         var timeout = int.TryParse(ini.Get("Server", "ReadyTimeout"), out var t) ? Math.Max(0, t) : 180;

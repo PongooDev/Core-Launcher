@@ -23,8 +23,8 @@ public sealed record ServerHostStatus(
     SystemSnapshot SystemMetrics,
     TotalProcessSnapshot ProcessMetrics,
     IReadOnlyList<string> RecentEvents,
-    int StandardServers = 2,
-    int BattleRoyaleServers = 2,
+    int StandardServers = 1,
+    int BattleRoyaleServers = 1,
     IReadOnlyDictionary<int, string>? SlotTypes = null,
     ServerAssetsProgress? ServerAssets = null);
 

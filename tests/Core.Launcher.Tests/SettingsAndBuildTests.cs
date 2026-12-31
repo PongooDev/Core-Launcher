@@ -27,7 +27,8 @@ public sealed class SettingsAndBuildTests
         var settings = new SettingsStore(folder.Combine("settings.json")).Load();
 
         Assert.Equal(5595, settings.Backend.Port);
-        Assert.Equal(2, settings.Servers.Instances);
+        Assert.Equal(1, settings.Servers.Instances);
+        Assert.Equal(1, settings.Servers.BattleRoyaleInstances);
         Assert.Equal(180, settings.Servers.ReadyTimeoutSeconds);
         Assert.Equal(DllSource.Release, settings.Dlls.Source);
         Assert.Equal("PongooDev/CoreV2", settings.Dlls.Repository);
