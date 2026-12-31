@@ -27,6 +27,9 @@ public interface IMusic
     /// <summary>Fades to Corey's song for <see cref="PartyTime"/>, then back. Silent when the music is off or waiting for a click; a second call during a party does nothing.</summary>
     void Party();
 
+    /// <summary>The launcher closes: a short fade out, over after 0.3 s at most, and nothing plays from then on. Over at once when nothing is heard.</summary>
+    Task CloseAsync();
+
     event Action? Changed;
 }
 
@@ -68,6 +71,8 @@ public sealed class SilentMusic : IMusic
     public void Party()
     {
     }
+
+    public Task CloseAsync() => Task.CompletedTask;
 
     public event Action? Changed;
 }

@@ -48,8 +48,8 @@ public sealed class JukeboxTests : IDisposable
     }
 
     [Theory]
-    [InlineData(144, 129, 137)]
-    [InlineData(57, 52, 56)]
+    [InlineData(144, 138.5, 140.5)]
+    [InlineData(57, 51.5, 53.5)]
     public void ATrackGivesWayToTheNextBeforeItEnds(double length, double begins, double over)
     {
         _tracks.Length = TimeSpan.FromSeconds(length);
@@ -86,7 +86,7 @@ public sealed class JukeboxTests : IDisposable
         _activity.SetGameRunning(true);
         _clock.Turn(2);
         Assert.InRange(Assert.Single(Heard).Volume, 0.3, 0.9);
-        _clock.Turn(3);
+        _clock.Turn(2.1);
         Assert.Empty(Heard);
         Assert.True(_sounds.All(sound => sound.Closed));
         Assert.Equal(0, _clock.Waiting);
@@ -205,6 +205,148 @@ public sealed class JukeboxTests : IDisposable
     }
 
     [Fact]
+    public void AFadeStartsAndEndsSoftlyAndTwoThatCrossAreAsLoudAsOne()
+    {
+        Assert.Equal(0, Jukebox.Loudness(0), 6);
+        Assert.Equal(1, Jukebox.Loudness(1), 6);
+        for (var part = 0.01; part <= 1; part += 0.01)
+        {
+            var step = Jukebox.Loudness(part) - Jukebox.Loudness(part - 0.01);
+            Assert.InRange(step, 0, 0.025);
+            Assert.Equal(1, Math.Pow(Jukebox.Loudness(part), 2) + Math.Pow(Jukebox.Loudness(1 - part), 2), 6);
+        }
+
+        Assert.True(Jukebox.Loudness(0.05) < 0.02 && Jukebox.Loudness(0.95) > 0.98);
+    }
+
+    /// <summary>No two moments are far apart in loudness, whatever happens in the middle of a fade.</summary>
+    [Fact]
+    public void WhateverInterruptsAFadeGoesOnFromWhatIsHeard()
+    {
+        _clock.Turn(10);
+        var track = Assert.Single(Heard);
+        var before = track.Volume;
+        void Listen(double seconds, double most)
+        {
+            for (var at = 0.0; at < seconds; at += 0.01)
+            {
+                _clock.Turn(0.01);
+                Assert.InRange(Math.Abs(track.Volume - before), 0, most);
+                before = track.Volume;
+            }
+        }
+
+        // The switch, off and on again and again before it is quiet.
+        foreach (var on in new[] { false, true, false, true })
+        {
+            _music.On = on;
+            Listen(0.2, 0.18);
+            Assert.InRange(track.Volume, 0.01, 0.999);
+        }
+
+        Listen(1, 0.18);
+        Assert.Equal(1, track.Volume, 3);
+
+        // The game's start, and a click on the launcher before it has gone: the same track swells again.
+        _activity.SetGameRunning(true);
+        Listen(2.5, 0.05);
+        Assert.InRange(track.Volume, 0.1, 0.7);
+        _activity.SetFocused(false);
+        _activity.SetFocused(true);
+        _music.Clicked();
+        Listen(3, 0.05);
+        Assert.Same(track, Assert.Single(Heard));
+        Assert.Equal(1, track.Volume, 3);
+
+        // Minimized and back, and a game after all.
+        _activity.SetMinimized(true);
+        Listen(0.5, 0.08);
+        _activity.SetMinimized(false);
+        Listen(0.5, 0.08);
+        _activity.SetFocused(false);
+        Listen(4.1, 0.08);
+        Assert.Empty(Heard);
+        Assert.True(track.Closed);
+        Assert.Equal(0, _clock.Waiting);
+    }
+
+    [Fact]
+    public void BetweenFadesNothingRunsButTheTracksEnd()
+    {
+        _clock.Turn(10);
+        Assert.Equal(1, _clock.Waiting);
+        _music.On = false;
+        _clock.Turn(0.5);
+        Assert.Equal(0, _clock.Waiting);
+    }
+
+    /// <summary>Windows takes a moment to open a file: the track before goes only once the next is there, and neither starts half-way in.</summary>
+    [Fact]
+    public void AChangeWaitsForTheNextTrackToOpen()
+    {
+        _tracks.OpensAfter = 0.8;
+        _clock.Turn(1.45);
+        Assert.Empty(Heard);
+        _clock.Turn(0.25);
+        Assert.InRange(Assert.Single(Heard).Volume, 0.001, 0.05);
+        var first = Assert.Single(Heard);
+        _clock.Turn(180 - 5.5 + 0.3);
+        Assert.Equal(1, Assert.Single(Heard).Volume, 3);
+        _clock.Turn(1.2);
+        Assert.Equal(2, Heard.Length);
+        Assert.InRange(Heard.Sum(sound => sound.Volume * sound.Volume), 0.95, 1.05);
+
+        // A next track that is no longer wanted by the time it opens is never heard.
+        _clock.Turn(180 - 5.5 - 0.9);
+        _music.On = false;
+        _clock.Turn(3);
+        Assert.Empty(Heard);
+        Assert.True(first.Closed);
+        Assert.True(_sounds.Count(sound => !sound.Closed) <= 1);
+    }
+
+    [Fact]
+    public void ALateStepDoesNotJump()
+    {
+        _clock.Turn(10);
+        var track = Assert.Single(Heard);
+        _activity.SetGameRunning(true);
+        _clock.Turn(1);
+        var before = track.Volume;
+        // The window was busy for a second.
+        _clock.Skip(1);
+        Assert.InRange(before - track.Volume, 0, 0.08);
+        _clock.Turn(4);
+        Assert.Empty(Heard);
+    }
+
+    [Fact]
+    public void ClosingFadesQuicklyAndNothingComesBack()
+    {
+        _clock.Turn(10);
+        var closing = _music.CloseAsync();
+        _clock.Turn(0.1);
+        Assert.InRange(Assert.Single(Heard).Volume, 0.05, 0.95);
+        Assert.False(closing.IsCompleted);
+        _clock.Turn(0.2);
+        Assert.True(closing.IsCompleted);
+        Assert.True(_sounds.All(sound => sound.Closed));
+        _look.Change(look => look.Pictures = false);
+        _music.Clicked();
+        _clock.Turn(10);
+        Assert.Empty(Heard);
+        Assert.Equal(0, _clock.Waiting);
+    }
+
+    [Fact]
+    public void ClosingWaitsForNothingWhenNothingIsHeard()
+    {
+        _music.On = false;
+        _clock.Turn(5);
+        Assert.True(_music.CloseAsync().IsCompleted);
+    }
+
+    [Fact]
     public void FilesThatDontPlayAreSkippedAndNotTriedForever()
     {
         _tracks.Missing.Add("a");
@@ -279,6 +421,9 @@ public sealed class JukeboxTests : IDisposable
     {
         public TimeSpan Length { get; set; } = TimeSpan.FromMinutes(3);
 
+        /// <summary>Seconds until a sound is open.</summary>
+        public double OpensAfter { get; set; }
+
         public HashSet<string> Missing { get; } = [];
 
         public string? Party => Song;
@@ -299,7 +444,9 @@ public sealed class JukeboxTests : IDisposable
 
         public bool Closed { get; private set; }
 
-        public TimeSpan? Length => tracks.Length;
+        private bool _open;
+
+        public TimeSpan? Length => _open ? tracks.Length : null;
 
         public TimeSpan Position => Playing ? _before + clock.Now - _since : _before;
 
@@ -310,7 +457,25 @@ public sealed class JukeboxTests : IDisposable
         public void Play()
         {
             (_since, Playing) = (Playing ? _since : clock.Now, true);
-            Opened?.Invoke();
+            if (_open)
+            {
+                return;
+            }
+
+            if (tracks.OpensAfter > 0)
+            {
+                clock.After(TimeSpan.FromSeconds(tracks.OpensAfter), Open);
+            }
+            else
+            {
+                Open();
+            }
+
+            void Open()
+            {
+                (_open, _since) = (true, clock.Now);
+                Opened?.Invoke();
+            }
         }
 
         public void Pause() => (_before, Playing) = (Position, false);

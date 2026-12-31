@@ -29,6 +29,17 @@ internal sealed class FakeClock : IUiClock
         Now = end;
     }
 
+    /// <summary>Nothing runs for so long; then what became due, once.</summary>
+    public void Skip(double seconds)
+    {
+        Now += TimeSpan.FromSeconds(seconds);
+        foreach (var due in _shots.Where(shot => shot.Due <= Now).ToArray())
+        {
+            _shots.Remove(due);
+            due.Action();
+        }
+    }
+
     private sealed record Shot(FakeClock Clock, TimeSpan Due, Action Action) : IDisposable
     {
         public void Dispose() => Clock._shots.Remove(this);

@@ -233,9 +233,11 @@ public partial class MainWindow : Window
         _model.Host.SaveWindowSize(width, height, maximized);
         IsEnabled = false;
         Title = "Core Launcher (stopping…)";
+        var music = Parts.Music.CloseAsync();
         try
         {
             await _model.Host.DisposeAsync();
+            await music;
         }
         finally
         {

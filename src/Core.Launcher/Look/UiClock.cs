@@ -12,21 +12,22 @@ public interface IUiClock
     IDisposable After(TimeSpan wait, Action action);
 }
 
-public sealed class UiClock : IUiClock
+/// <param name="priority">Background gives way to drawing and input, which suits all but the music's fades: those would stutter.</param>
+public sealed class UiClock(DispatcherPriority priority = DispatcherPriority.Background) : IUiClock
 {
     private readonly Stopwatch _watch = Stopwatch.StartNew();
 
     public TimeSpan Now => _watch.Elapsed;
 
-    public IDisposable After(TimeSpan wait, Action action) => new Shot(wait, action);
+    public IDisposable After(TimeSpan wait, Action action) => new Shot(wait, action, priority);
 
     private sealed class Shot : IDisposable
     {
         private readonly DispatcherTimer _timer;
 
-        public Shot(TimeSpan wait, Action action)
+        public Shot(TimeSpan wait, Action action, DispatcherPriority priority)
         {
-            _timer = new DispatcherTimer { Interval = wait > TimeSpan.Zero ? wait : TimeSpan.Zero };
+            _timer = new DispatcherTimer(priority) { Interval = wait > TimeSpan.Zero ? wait : TimeSpan.Zero };
             _timer.Tick += (_, _) =>
             {
                 _timer.Stop();
