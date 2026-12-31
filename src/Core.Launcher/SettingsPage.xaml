@@ -395,7 +395,7 @@
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostPartyRoyale}" />
                             </local:SettingRow>
                             <local:SettingRow Header="Battle Royale island (Creative)" Hint="13.00 and later, a server of its own"
-                                                                  More="The whole Battle Royale map as a Creative island: with 13.00 or later selected, one more server hosts only that, one player's island at a time. Players only have the island while Unreleased Creative Islands is on in the admin panel (Settings, Gameplay, STW &amp; Cosmetics). With the Creative server on too, players can land on either one, and each loads only its own kind of island: turn Creative off to always get this one.">
+                                                                  More="The whole Battle Royale map as a Creative island: with 13.00 or later selected, one more server hosts only that, one player's island at a time. Players only have the island while Unreleased Creative Islands is on in the admin panel (Settings, Gameplay, STW &amp; Cosmetics). With the Creative server on too, a party goes to the server of the island its leader used last, and waits while that one is in a match. With one of the two on, it takes every Creative party.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostBattleRoyaleIsland}" />
                             </local:SettingRow>
                             <local:SettingRow Header="Switch idle servers to the builds players are on"
