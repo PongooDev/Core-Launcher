@@ -218,20 +218,6 @@ hat('bounty', 22, 24, '''
 ...OoO..............
 ....OO..............
 ''')
-hat('furhood', 22, 24, '''
-...nn.........nn...
-..nnnn.......nnnn..
-..ncCnn.....nnCcn..
-..ncCnnnnnnnnnCcn..
-...nnnnNnnnNnnnn...
-..nnnnnnnNnnnnnnn..
-..nnNnnnnnnnnNnnn..
-.cccccccccccccccccc
-.CcCccCccCccCccCcCc
-cC................C
-CC.................
-C..................
-''')
 
 # ---- on his face, round his neck, on his body ----
 piece('shades', 'face', 'face', 58, text('''
@@ -315,6 +301,37 @@ for _n, _c in (('cape', (RED, (186, 40, 58), (255, 130, 120))), ('herocape', (BL
     piece(_n, 'back', 'body', 20, *[(170, _cape(i, *_c)) for i in range(4)])
 piece('capeclasp', 'neck', 'body', 55, _body(lambda x, y: {(0, 7): RED, (1, 7): RED, (2, 7): RED, (3, 7): YELLOW, (0, 6): RED, (1, 6): RED}.get((x, y))))
 piece('heroclasp', 'neck', 'body', 55, _body(lambda x, y: YELLOW if y == 13 and x not in (6, 7) else (W if y == 13 else {(0, 7): BLUE, (1, 7): BLUE, (2, 7): BLUE, (3, 7): YELLOW, (0, 6): BLUE, (1, 6): BLUE}.get((x, y)))))
+
+
+def _pelt(x, y):
+    """A fur over one shoulder and two stripes of paint on the cheek."""
+    if y in (4, 6) and 1 <= x <= 4 - (y == 6):
+        return RED
+    strap = 9 <= y < 14 and 0 <= x - (y - 9) // 2 <= 2
+    if not strap and y < 14:
+        return None
+    return BROWN2 if (x * 3 + y * 5) % 11 < 2 else (C['c'] if y == 14 and x > 4 else BROWN)
+
+
+# The hem hangs in rags over his legs; a tooth hangs on the strap.
+_hem = {(X0 + x, Y0 + 16 + j): (BROWN2 if x % 5 == 2 else BROWN) for x in range(1, 13) for j in range((2, 1, 2, 3, 1)[x % 5] if x not in (6, 7) else 1)}
+_tooth = {(X0 + 1, Y0 + 9): W, (X0 + 2, Y0 + 9): W, (X0 + 1, Y0 + 10): W, (X0 + 2, Y0 + 10): C['c'], (X0 + 2, Y0 + 11): W}
+piece('pelt', 'suit', 'body', 52, _body(_pelt) | _hem | _tooth)
+# Arrows over his shoulder, behind him.
+piece('quiver', 'back', 'body', 20, outlined(text('''
+r.r........
+rwr..r.r...
+.Y...rwr...
+.Y....Y....
+..Y...Y....
+..Y..Y.....
+.cccccc....
+.nnnnnnn...
+..nNnnnn...
+..nnnnnnn..
+...nnNnnn..
+...nnnnnnn.
+''', C, 18, 28), K, B))
 
 # ---- in his hand ----
 PICK = '''
@@ -615,5 +632,5 @@ LOOKS = {
     's13': ('Shark', 'season', {'season': 13}, ['swimring', 'shark_back', 'shark_front'], 'idle_s13'),
     's14': ('Hero', 'season', {'season': 14}, ['herocape', 'heroclasp'], 'idle_s14'),
     's15': ('Bounty hunter', 'season', {'season': 15}, ['bounty', 'coins'], 'idle_s15'),
-    's16': ('Wild', 'season', {'season': 16}, ['furhood', 'hen'], 'idle_s16'),
+    's16': ('Wild', 'season', {'season': 16}, ['quiver', 'pelt', 'hen'], 'idle_s16'),
 }
