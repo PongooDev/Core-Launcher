@@ -14,7 +14,21 @@ public sealed class BuildCheckTests
     {
         var path = Path.Combine(root, BuildDetector.ClientExecutable);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, "");
+        File.WriteAllBytes(path, Program(600));
+    }
+
+    /// <summary>The start of a program with one section of 100 bytes at 500.</summary>
+    internal static byte[] Program(int length)
+    {
+        var bytes = new byte[600];
+        "MZ"u8.CopyTo(bytes);
+        bytes[0x3C] = 0x80;
+        "PE"u8.CopyTo(bytes.AsSpan(0x80));
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(0x80 + 6), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(0x80 + 20), 16);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x80 + 24 + 16 + 16), 100);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x80 + 24 + 16 + 20), 500);
+        return bytes[..length];
     }
 
     private static void Pak(string root, string name, bool whole = true)
@@ -139,6 +153,113 @@ public sealed class BuildCheckTests
         Pak(folder.Path, "pakchunk11-WindowsClient.pak", whole: false);
         Assert.Null(BuildCheck.Problem(Build(folder.Path, KnownBuilds.Fortnite1300)));
         Assert.NotNull(BuildCheck.Problem(Build(folder.Path)));
+    }
+
+    [Fact]
+    public void FilesLeftHalfByAStoppedExtractionAreNamed()
+    {
+        using var folder = new TempFolder();
+        var build = Build(folder.Path, KnownBuilds.Fortnite1440);
+        var paks = folder.Combine("FortniteGame", "Content", "Paks");
+        var time = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        void File(string name, byte[] bytes)
+        {
+            System.IO.File.WriteAllBytes(Path.Combine(paks, name), bytes);
+            // A folder is only looked at again when its files changed; the clock may be too coarse for two writes in a row.
+            System.IO.File.SetLastWriteTimeUtc(Path.Combine(paks, name), time = time.AddMinutes(1));
+        }
+
+        void Set(string name)
+        {
+            Pak(folder.Path, name + ".pak");
+            File(name + ".utoc", Contents(3000));
+            File(name + ".ucas", new byte[3008]);
+            File(name + ".sig", new byte[600]);
+        }
+
+        Exe(folder.Path);
+        foreach (var name in new[] { "pakchunk0-WindowsClient", "pakchunk10-WindowsClient", "pakchunk10_s1-WindowsClient", "pakchunk10_s2-WindowsClient", "pakchunk10optional-WindowsClient", "global" })
+        {
+            Set(name);
+        }
+
+        System.IO.File.Delete(Path.Combine(paks, "global.pak"));
+        System.IO.File.Delete(Path.Combine(paks, "global.sig"));
+        // What Core takes away or adds itself: Save the World's damaged files, its own paks without all their parts.
+        File("pakchunk11_s1-WindowsClient.utoc", []);
+        File("pakchunkCoreServerAssets-WindowsClient_P.utoc", []);
+        Assert.Null(BuildCheck.Problem(build));
+
+        File("pakchunk10-WindowsClient.sig", []);
+        Assert.Contains("is damaged: pakchunk10-WindowsClient.sig in", BuildCheck.Problem(build));
+        File("pakchunk10-WindowsClient.sig", new byte[600]);
+        Assert.Null(BuildCheck.Problem(build));
+
+        System.IO.File.Delete(Path.Combine(paks, "pakchunk10-WindowsClient.sig"));
+        System.IO.File.Delete(Path.Combine(paks, "pakchunk0-WindowsClient.pak"));
+        Assert.Contains("isn't complete: pakchunk0-WindowsClient.pak, pakchunk10-WindowsClient.sig in", BuildCheck.Problem(build));
+        Set("pakchunk0-WindowsClient");
+        Set("pakchunk10-WindowsClient");
+        foreach (var part in new[] { ".pak", ".utoc", ".ucas", ".sig" })
+        {
+            System.IO.File.Delete(Path.Combine(paks, "pakchunk10_s1-WindowsClient" + part));
+        }
+
+        Assert.Contains("isn't complete: pakchunk10_s1-WindowsClient.utoc in", BuildCheck.Problem(build));
+        Set("pakchunk10_s1-WindowsClient");
+        File("pakchunk10_s2-WindowsClient.ucas", [1, .. new byte[2 << 20]]);
+        Assert.Contains("pakchunk10_s2-WindowsClient.ucas in", BuildCheck.Problem(build));
+        Assert.Contains("only extracted in part. Extract the build again", BuildCheck.Problem(build));
+    }
+
+    [Fact]
+    public void AnExeCutShortAndAPakWhoseIndexIsGoneAreNamed()
+    {
+        using var folder = new TempFolder();
+        var build = Build(folder.Path);
+        Exe(folder.Path);
+        Pak(folder.Path, "pakchunk0-WindowsClient.pak");
+        Pak(folder.Path, "pakchunk1-WindowsClient.pak");
+        Assert.Null(BuildCheck.Problem(build));
+
+        var pak = folder.Combine("FortniteGame", "Content", "Paks", "pakchunk1-WindowsClient.pak");
+        var bytes = File.ReadAllBytes(pak);
+        BinaryPrimitives.WriteInt64LittleEndian(bytes.AsSpan(300 - 36), 5000);
+        File.WriteAllBytes(pak, [0, .. bytes]);
+        Assert.Contains("pakchunk1-WindowsClient.pak in", BuildCheck.Problem(build));
+
+        foreach (var length in new[] { 0, 300, 599 })
+        {
+            File.WriteAllBytes(build.ExecutablePath, Program(length));
+            Assert.Contains("FortniteClient-Win64-Shipping.exe is empty or cut short", BuildCheck.Problem(build));
+        }
+    }
+
+    [Fact]
+    public void PartsOfASplitChunkHaveNoGaps()
+    {
+        Assert.Empty(BuildFiles.MissingParts(["pakchunk10-W.utoc", "pakchunk10_s1-W.utoc", "pakchunk10_s1optional-W.utoc", "pakchunk10optional-W.utoc", "pakChunkEarly-W.utoc", "global.utoc", "pakchunk5-W_P.utoc"]));
+        Assert.Equal(["pakchunk10-W.utoc", "pakchunk10_s2-W.utoc"], BuildFiles.MissingParts(["pakchunk10_s1-W.utoc", "pakchunk10_s3-W.utoc"]));
+        Assert.Equal(["pakchunk10_s1optional-W.utoc"], BuildFiles.MissingParts(["pakchunk10optional-W.utoc", "pakchunk10_s2optional-W.utoc"]));
+    }
+
+    /// <summary>Not a check of the code alone: whole builds on this PC, named in CORE_BUILDS (path=changelist;...), have no problem. Reads only.</summary>
+    [Fact]
+    public void GoodBuildsHaveNoProblem()
+    {
+        var builds = Environment.GetEnvironmentVariable("CORE_BUILDS");
+        Assert.SkipWhen(string.IsNullOrEmpty(builds), "CORE_BUILDS isn't set");
+        foreach (var parts in builds!.Split(';').Select(build => build.Split('=')))
+        {
+            var build = Build(parts[0], int.Parse(parts[1]));
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var problem = BuildCheck.Problem(build);
+            var first = clock.ElapsedMilliseconds;
+            clock.Restart();
+            _ = BuildCheck.Problem(build);
+            TestContext.Current.SendDiagnosticMessage($"{parts[0]}: {problem ?? "fine"}, {first} ms, again {clock.ElapsedMilliseconds} ms");
+            Assert.Null(problem);
+        }
     }
 
     [Fact]
