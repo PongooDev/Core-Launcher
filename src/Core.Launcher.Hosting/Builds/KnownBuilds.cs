@@ -686,7 +686,7 @@ public static partial class KnownBuilds
 
     /// <summary>
     /// How many servers the launcher keeps running for this build: Battle Royale's come on top of the others, and the
-    /// playlist servers (The Combine's, Creative's, Party Royale's) after them (<see cref="HostedPlaylistServers"/>).
+    /// playlist servers (The Combine's, Creative's, Party Royale's, the Battle Royale island's) after them (<see cref="HostedPlaylistServers"/>).
     /// </summary>
     public static int ServerCount(ServerSettings servers, BuildSettings? build) =>
         servers.Instances + (build is not null && HasBattleRoyale(build.Changelist) ? servers.BattleRoyaleInstances : 0)
@@ -723,24 +723,35 @@ public static partial class KnownBuilds
     public static readonly PlaylistServer PartyRoyale = new("Party Royale", "Playlist_Papaya", "/Game/Athena/Apollo/Maps/Special/Papaya/Apollo_Papaya?playlist=Playlist_Papaya");
 
     /// <summary>
+    /// Creative with the whole Battle Royale map as one island (BRIsland_Mega, in the builds from 13.00, CL-13649278, on). Not
+    /// something Epic ran. CoreV2 (7cca0fb17) makes a server started with this switch, on the build's Battle Royale map, serve
+    /// only Playlist_PlaygroundV2, one player's island at a time, and load no other island. Players have the island only while
+    /// Core-Backend's unreleasedIslands setting is on (a1aead5f). Its matchmaking knows both kinds by the playlist alone, so with
+    /// <see cref="Creative"/>'s server running too it sends a party to whichever free one registered first.
+    /// </summary>
+    public static readonly PlaylistServer BattleRoyaleIsland = new("Battle Royale island", "Playlist_PlaygroundV2", null, "-CoreCreativeBattleRoyaleIsland");
+
+    /// <summary>
     /// The playlists this build plays on servers of their own: <see cref="TheCombine"/> from 10.40 to 14.50, <see cref="Creative"/>
-    /// on 12.00 and later, <see cref="PartyRoyale"/> on 12.50 and later. Empty for an unsupported build.
+    /// on 12.00 and later, <see cref="PartyRoyale"/> on 12.50 and later, <see cref="BattleRoyaleIsland"/> on 13.00 and later. Empty for an unsupported build.
     /// </summary>
     public static IReadOnlyList<PlaylistServer> PlaylistServersOf(int changelist) =>
         Find(changelist) is not { BattleRoyale: true } build ? []
         : [.. changelist is >= Fortnite1040 and < Fortnite1460 ? [TheCombine] : Array.Empty<PlaylistServer>(),
            .. build.Creative && changelist >= Fortnite1200 ? [Creative] : Array.Empty<PlaylistServer>(),
-           .. changelist >= Fortnite1250 ? [PartyRoyale] : Array.Empty<PlaylistServer>()];
+           .. changelist >= Fortnite1250 ? [PartyRoyale] : Array.Empty<PlaylistServer>(),
+           .. build.Creative && changelist >= Fortnite1300 ? [BattleRoyaleIsland] : Array.Empty<PlaylistServer>()];
 
     /// <summary>
     /// The <see cref="PlaylistServersOf"/> servers the launcher runs for <paramref name="build"/>: each one whose switch is on
-    /// (<see cref="ServerSettings.HostTheCombine"/>, <see cref="ServerSettings.HostCreative"/>, <see cref="ServerSettings.HostPartyRoyale"/>).
+    /// (<see cref="ServerSettings.HostTheCombine"/>, <see cref="ServerSettings.HostCreative"/>, <see cref="ServerSettings.HostPartyRoyale"/>,
+    /// <see cref="ServerSettings.HostBattleRoyaleIsland"/>).
     /// </summary>
     public static IReadOnlyList<PlaylistServer> HostedPlaylistServers(ServerSettings servers, BuildSettings? build) =>
         build is null ? []
         : [.. PlaylistServersOf(build.Changelist).Where(playlist =>
             (playlist == TheCombine && servers.HostTheCombine) || (playlist == Creative && servers.HostCreative)
-            || (playlist == PartyRoyale && servers.HostPartyRoyale))];
+            || (playlist == PartyRoyale && servers.HostPartyRoyale) || (playlist == BattleRoyaleIsland && servers.HostBattleRoyaleIsland))];
 
     /// <summary>The known build's name ("Fortnite 1.2 (CL-3541083)"), or null for an unsupported changelist.</summary>
     public static string? NameOf(int changelist) => Find(changelist)?.Name;
@@ -1066,5 +1077,5 @@ public static partial class KnownBuilds
     private static partial Regex CopySuffix();
 }
 
-/// <summary>A playlist played on a map of its own, by a Battle Royale server started on <see cref="MapUrl"/> (-CoreMap).</summary>
-public sealed record PlaylistServer(string Name, string Playlist, string MapUrl);
+/// <summary>A playlist played on a map of its own, by a Battle Royale server started on <see cref="MapUrl"/> (-CoreMap), or on the build's own with <see cref="ServerSwitch"/>.</summary>
+public sealed record PlaylistServer(string Name, string Playlist, string? MapUrl, string? ServerSwitch = null);

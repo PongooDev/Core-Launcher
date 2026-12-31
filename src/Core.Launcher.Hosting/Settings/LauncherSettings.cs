@@ -268,6 +268,13 @@ public sealed class ServerSettings
     public bool HostPartyRoyale { get; set; }
 
     /// <summary>
+    /// On 13.00 and later, one more Battle Royale server that hosts only Creative, with the whole Battle Royale map as the
+    /// island (<see cref="Builds.KnownBuilds.BattleRoyaleIsland"/>). Off by default: it is one more game process, and players
+    /// have that island only with Unreleased Creative Islands on in the admin panel.
+    /// </summary>
+    public bool HostBattleRoyaleIsland { get; set; }
+
+    /// <summary>
     /// Before a build's servers start, install its server assets pak (server-only content the PC paks lack) from
     /// Core-ServerAssets into its Paks folder, verified by SHA-256 (<see cref="Components.ServerAssets"/>). Off removes Core's pak.
     /// </summary>

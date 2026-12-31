@@ -324,6 +324,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Host Creative's own server too (<see cref="ServerSettings.HostCreative"/>).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CreativeServersClash))]
     public partial bool HostCreative { get; set; }
 
     /// <summary>The selected build plays Party Royale on servers of its own (12.50 and later): the page offers to host one.</summary>
@@ -333,6 +334,21 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Host Party Royale's own server too (<see cref="ServerSettings.HostPartyRoyale"/>).</summary>
     [ObservableProperty]
     public partial bool HostPartyRoyale { get; set; }
+
+    /// <summary>The selected build has the Battle Royale map as a Creative island (13.00 and later): the page offers to host it.</summary>
+    [ObservableProperty]
+    public partial bool HasBattleRoyaleIsland { get; set; }
+
+    /// <summary>Host the Battle Royale island too (<see cref="ServerSettings.HostBattleRoyaleIsland"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CreativeServersClash))]
+    public partial bool HostBattleRoyaleIsland { get; set; }
+
+    /// <summary>Both kinds of Creative server are on: the backend can't tell them apart, so the page says what that means.</summary>
+    public bool CreativeServersClash => HostCreative && HostBattleRoyaleIsland;
+
+    /// <summary>Asks whether to turn on the admin panel's Unreleased Creative Islands with the server; set by the window.</summary>
+    public Func<bool>? AskUnreleasedIslands { get; set; }
 
     /// <summary>Some server hosts Battle Royale, the selected build's or another build's extra ones (Core-Launcher #18): the page shows them apart.</summary>
     [ObservableProperty]
@@ -631,6 +647,8 @@ public sealed partial class MainViewModel : ObservableObject
             HostCreative = settings.Servers.HostCreative;
             HasPartyRoyaleServer = playlistServers.Contains(KnownBuilds.PartyRoyale);
             HostPartyRoyale = settings.Servers.HostPartyRoyale;
+            HasBattleRoyaleIsland = playlistServers.Contains(KnownBuilds.BattleRoyaleIsland);
+            HostBattleRoyaleIsland = settings.Servers.HostBattleRoyaleIsland;
             UsingRemote = settings.Backend.UseRemote;
             HostingOffText = UsingRemote
                 ? $"You're playing on {_host.BackendDescription}. Turn on hosting to run matches for it from this PC: your friend adds this PC's public IP under Settings → Trusted Hosting IPs in their admin panel first."
@@ -1419,6 +1437,42 @@ public sealed partial class MainViewModel : ObservableObject
         Save(updated);
     }
 
+    partial void OnHostBattleRoyaleIslandChanged(bool value)
+    {
+        if (_syncing || value == _host.Settings.Servers.HostBattleRoyaleIsland)
+        {
+            return;
+        }
+
+        var updated = SettingsStore.Clone(_host.Settings);
+        updated.Servers.HostBattleRoyaleIsland = value;
+        Save(updated);
+        if (value && Parts?.Admin is { } admin && AskUnreleasedIslands is { } ask)
+        {
+            _ = TurnOnUnreleasedIslandsAsync(admin, ask);
+        }
+    }
+
+    private async Task TurnOnUnreleasedIslandsAsync(IAdminActions admin, Func<bool> ask)
+    {
+        if (await UnreleasedIslandsAsync(admin, ask, CancellationToken.None) is { } result)
+        {
+            Toast(result.Now, result.Done ? "GoodBrush" : "BadBrush");
+        }
+    }
+
+    /// <summary>
+    /// Turns on Unreleased Creative Islands, without which nobody has the Battle Royale island, after a yes. Null when there
+    /// is nothing to do or it was a no: it is on, or the backend is a friend's or isn't running (the page says where it is).
+    /// </summary>
+    internal static async Task<AdminResult?> UnreleasedIslandsAsync(IAdminActions admin, Func<bool> ask, CancellationToken cancel)
+    {
+        const string setting = "unreleasedislands";
+        return (await admin.OffersAsync([setting], "", cancel)).FirstOrDefault(offer => offer.Id == $"{setting}=on") is { } offer && ask()
+            ? await admin.DoAsync(offer, cancel)
+            : null;
+    }
+
     partial void OnDecryptPackedBuildsChanged(bool value)
     {
         if (_syncing || value == _host.Settings.DecryptPackedBuilds)
@@ -1513,6 +1567,8 @@ public sealed partial class MainViewModel : ObservableObject
             HasTheCombine = true;
             HasCreativeServer = true;
             HasPartyRoyaleServer = true;
+            HasBattleRoyaleIsland = true;
+            HostBattleRoyaleIsland = true;
             Instances = 2;
             BattleRoyaleInstances = 3;
             ServersSummary = "1 / 5 ready";
@@ -1625,7 +1681,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// The name of the build <paramref name="slot"/>'s server hosts when it isn't the selected build, and the playlist
-    /// it hosts alone (The Combine, Creative, Party Royale); otherwise null.
+    /// it hosts alone (The Combine, Creative, Party Royale, the Battle Royale island); otherwise null.
     /// </summary>
     private string? OtherBuild(ServerSlotView slot)
     {

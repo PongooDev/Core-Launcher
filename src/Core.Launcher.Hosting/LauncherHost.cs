@@ -1690,7 +1690,7 @@ public sealed class LauncherHost : IAsyncDisposable
             output.Write($"(launcher) {build.Name}, {(battleRoyale ? "Battle Royale" : "Save the World")}");
             if (playlist is not null)
             {
-                output.Write($"(launcher) {playlist.Name} only ({playlist.Playlist}), on its own map {playlist.MapUrl}");
+                output.Write($"(launcher) {playlist.Name} only ({playlist.Playlist}), {(playlist.MapUrl is { } map ? $"on its own map {map}" : $"with {playlist.ServerSwitch}")}");
             }
             if (settings.Backend.UseRemote)
             {

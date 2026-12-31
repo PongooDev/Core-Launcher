@@ -289,7 +289,7 @@ public sealed class RichPresence : IAsyncDisposable
         ServerAssignment? Own(string login) => slots.FirstOrDefault(slot => string.Equals(_host.ServerLogin(slot.Instance), login, StringComparison.OrdinalIgnoreCase)) is { } slot
             ? _host.ServerHosting(slot)
             : null;
-        var creativeInside = KnownBuilds.HasCreative(game.Session.Game.Build.Changelist) && !slots.Any(slot => _host.ServerHosting(slot)?.Playlist == KnownBuilds.Creative);
+        var creativeInside = KnownBuilds.HasCreative(game.Session.Game.Build.Changelist) && !slots.Any(slot => _host.ServerHosting(slot)?.Playlist?.Playlist == KnownBuilds.Creative.Playlist);
         return MatchMode.Of(sessions, Own, creativeInside);
     }
 

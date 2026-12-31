@@ -84,6 +84,30 @@ public sealed class BackendAdminActionsTests
     }
 
     [Fact]
+    public async Task TheBattleRoyaleIslandsServerOffersThePanelsSwitch()
+    {
+        var asked = 0;
+        Func<bool> Say(bool answer) => () => { ++asked; return answer; };
+        var actions = new BackendAdminActions(new HttpClient(_panel), () => BackendEndpoint.Local(5790), () => new Version(14, 60));
+
+        // A no changes nothing.
+        Assert.Null(await MainViewModel.UnreleasedIslandsAsync(actions, Say(false), CancellationToken.None));
+        Assert.Empty(_panel.Writes);
+
+        var result = await MainViewModel.UnreleasedIslandsAsync(actions, Say(true), CancellationToken.None);
+        Assert.True(result!.Done);
+        Assert.StartsWith("Done. Unreleased Creative Islands is on.", result.Now);
+        Assert.True(_panel.Settings["unreleasedIslands"]!.GetValue<bool>());
+        Assert.Equal(2, asked);
+
+        // It is on already, or the backend is a friend's or not running: no question.
+        Assert.Null(await MainViewModel.UnreleasedIslandsAsync(actions, Say(true), CancellationToken.None));
+        Assert.Null(await MainViewModel.UnreleasedIslandsAsync(new BackendAdminActions(new HttpClient(_panel), () => null, () => new Version(14, 60)), Say(true), CancellationToken.None));
+        Assert.Equal(2, asked);
+        Assert.Single(_panel.Writes);
+    }
+
+    [Fact]
     public async Task ARefusalIsSaidAndHasNoUndo()
     {
         var answer = await Corey().AskAsync("turn on bots", CancellationToken.None);
@@ -235,6 +259,8 @@ public sealed class BackendAdminActionsTests
 
         public JsonArray Playlists => _matchmaking["playlists"]!.AsArray();
 
+        public JsonObject Settings { get; } = new() { ["vivoxVoice"] = true, ["gifting"] = true, ["unreleasedIslands"] = false };
+
         public string? Refuse { get; set; }
 
         public List<string> Requests { get; } = [];
@@ -260,7 +286,7 @@ public sealed class BackendAdminActionsTests
 
             if (path == "/admin/api/settings")
             {
-                return Answer(HttpStatusCode.OK, new JsonObject { ["vivoxVoice"] = true, ["gifting"] = true });
+                return Answer(HttpStatusCode.OK, Settings);
             }
 
             return Answer(HttpStatusCode.OK, path.StartsWith("/admin/api/matchmaking/", StringComparison.Ordinal) ? _matchmaking : new JsonObject
@@ -283,6 +309,9 @@ public sealed class BackendAdminActionsTests
                         Playlists.First(mode => mode!["id"]!.ToString() == id)!["enabled"] = on!.DeepClone();
                     }
 
+                    break;
+                case "/admin/api/settings":
+                    Merge(Settings, body);
                     break;
                 case "/admin/api/events/schedule":
                     Assert.Equal("galactusEvent1460", body["event"]!.ToString());

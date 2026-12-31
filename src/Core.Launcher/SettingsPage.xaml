@@ -394,6 +394,10 @@
                                                                   More="Party Royale plays on an island of its own: with 12.50 or later selected, one more server starts on that island and hosts only Party Royale. The other servers never take its matches, so without it its queue waits.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostPartyRoyale}" />
                             </local:SettingRow>
+                            <local:SettingRow Header="Battle Royale island (Creative)" Hint="13.00 and later, a server of its own"
+                                                                  More="The whole Battle Royale map as a Creative island: with 13.00 or later selected, one more server hosts only that, one player's island at a time. Players only have the island while Unreleased Creative Islands is on in the admin panel (Settings, Gameplay, STW &amp; Cosmetics). With the Creative server on too, players can land on either one, and each loads only its own kind of island: turn Creative off to always get this one.">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostBattleRoyaleIsland}" />
+                            </local:SettingRow>
                             <local:SettingRow Header="Switch idle servers to the builds players are on"
                                                                   More="When players of one of your builds find no free server for it, a server that has been empty for 30 seconds restarts on their build. It stays there until players of another build need it. Needs a Core-Backend from November 2026 or later.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.SwitchIdleServers}" />

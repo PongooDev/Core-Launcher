@@ -166,6 +166,17 @@
                             <CheckBox Style="{StaticResource Switch}" Height="30" IsChecked="{Binding HostPartyRoyale}" AutomationProperties.Name="Host Party Royale" />
                         </StackPanel>
                     </UniformGrid>
+                    <DockPanel Margin="0,14,14,0" Visibility="{Binding HasBattleRoyaleIsland, Converter={StaticResource Visible}}"
+                               ToolTip="One more server that hosts only Creative, with the Battle Royale map as the island. Other islands don't load there, and this one loads on no other server. While it is busy or not ready, Creative parties go to another server.">
+                        <CheckBox Style="{StaticResource Switch}" Height="30" VerticalAlignment="Top" Margin="0,0,14,0" IsChecked="{Binding HostBattleRoyaleIsland}" AutomationProperties.Name="Host the Battle Royale island (Creative)" />
+                        <StackPanel>
+                            <TextBlock Text="Battle Royale island (Creative)" FontWeight="SemiBold" />
+                            <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       Text="The whole map as a Creative island, one player's at a time. Needs Unreleased Creative Islands on in the admin panel (Settings, Gameplay, STW &amp; Cosmetics)." />
+                            <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{StaticResource BusyBrush}" Visibility="{Binding CreativeServersClash, Converter={StaticResource Visible}}"
+                                       Text="Creative is on too, so players can land on either server. To always get this island, turn Creative off; to play other islands, turn this off." />
+                        </StackPanel>
+                    </DockPanel>
                     <TextBlock Text="{Binding PortsHint}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,14,14,0" Visibility="{Binding HasAnyPorts, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </Border>

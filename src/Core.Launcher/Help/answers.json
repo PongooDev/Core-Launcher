@@ -605,6 +605,13 @@
       "source": "Core-Launcher README and source, Servers"
     },
     {
+      "id": "brisland", "ask": "How do I play the Battle Royale map in Creative?", "also": ["battle royale island", "battle royale island creative", "whole map in creative", "br map creative", "full map creative island", "build on the battle royale map"], "builds": "13.00-",
+      "say": "On Servers, turn on Battle Royale island (Creative). Players also need Unreleased Creative Islands: panel, Settings, Gameplay, STW & Cosmetics. It holds one player's island at a time.",
+      "more": "Turn the Creative switch on Servers off, or you may land on the normal Creative server, where this island doesn't load. Then wait until the island's server says Ready, and log in again so you have the island.",
+      "do": ["go:Servers", "change:unreleasedislands", "panel:#/settings"],
+      "source": "CoreV2 7cca0fb17; Core-Backend a1aead5f and src/matchmaking/service.js; Servers page"
+    },
+    {
       "id": "arena", "ask": "How do I play Arena?", "also": ["enable arena"], "host": true,
       "say": "Arena and tournaments have their own pages in the panel, Arena and Tournaments, with points, bots and servers. Your build needs to have Arena in it.", "do": ["panel:#/arena", "panel:#/tournaments"],
       "source": "Core-Backend src/tournaments/arena.js; panel, Arena"

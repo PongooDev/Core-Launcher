@@ -34,7 +34,7 @@ public static class LaunchArguments
     /// <param name="region">The region it advertises (<see cref="ServerSettings.Region"/>); null keeps the build's arguments' own.</param>
     /// <param name="playlist">
     /// The playlist a Battle Royale server alone serves on its own map (<see cref="KnownBuilds.PlaylistServersOf"/>): CoreV2
-    /// starts it on -CoreMap's URL and registers it for that playlist only (CoreV2 #809, #1109).
+    /// starts it on -CoreMap's URL and registers it for that playlist only (CoreV2 #809, #1109). The Battle Royale island's keeps the build's map and has a switch instead.
     /// </param>
     public static string Server(BuildSettings build, int backendPort, string login, bool battleRoyale = false, string? region = null, PlaylistServer? playlist = null) =>
         Server(build, BackendEndpoint.Local(backendPort), login, battleRoyale, region, playlist);
@@ -43,7 +43,8 @@ public static class LaunchArguments
     public static string Server(BuildSettings build, BackendEndpoint backend, string login, bool battleRoyale = false, string? region = null, PlaylistServer? playlist = null) =>
         CommandLine.Join([.. Portal(build.ServerArguments), KnownBuilds.WithServerRegion(build.ServerArguments, region), .. Common(build, build.ServerDlls, backend, login),
             .. ServerSwitches.Where(name => !HasSwitch(build.ServerArguments, name)), .. battleRoyale ? [KnownBuilds.BattleRoyaleServerArguments] : Array.Empty<string>(),
-            .. battleRoyale && playlist is not null ? [CommandLine.Switch("CoreMap", playlist.MapUrl)] : Array.Empty<string>()]);
+            .. battleRoyale && playlist?.MapUrl is { } map ? [CommandLine.Switch("CoreMap", map)] : Array.Empty<string>(),
+            .. battleRoyale && playlist?.ServerSwitch is { } name ? [name] : Array.Empty<string>()]);
 
     /// <summary>
     /// -epicportal, for a build whose edited arguments have lost it: without it or -noepicportal the game opens the Epic

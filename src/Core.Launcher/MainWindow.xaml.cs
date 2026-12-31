@@ -57,6 +57,8 @@ public partial class MainWindow : Window
         model.Islands.PickOpenFile = PickIslandOpenFile;
         model.Profile.ConfirmReplace = (question, message) => ReplaceProfilePrompt.Ask(this, question, message);
         model.AskReport = report => new ReportPrompt(report) { Owner = this }.ShowDialog();
+        model.AskUnreleasedIslands = () => MessageDialog.Ask(this, "Give players the island too?",
+            "Players only have the Battle Royale island while Unreleased Creative Islands is on in the admin panel, and it is off now. It also gives them the build's other unreleased islands.\n\nYou can turn it off again in the panel: Settings, Gameplay, STW & Cosmetics.", "Turn it on", "Not now");
         model.AskUnsaved = () => UnsavedChangesPrompt.Ask(this);
         Loaded += OnLoaded;
         Loaded += (_, _) => News.ShowUnseen(Parts.Look, model.Host.Updater.Current);
