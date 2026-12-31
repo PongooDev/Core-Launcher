@@ -738,6 +738,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             var name = ServerName(slot);
             var crashed = NoteCrash(slot, name);
+            WatchServer(slot, name, crashed);
             _lastSlots.TryGetValue(slot.Instance, out var previous);
             if (slot.State == ServerState.Ready && previous != ServerState.Ready)
             {
@@ -877,7 +878,10 @@ public sealed partial class MainViewModel : ObservableObject
             else if (backend.State is BackendState.Failed or BackendState.Unreachable)
             {
                 Toast($"Core-Backend: {backend.Error}", "BadBrush");
-                Parts?.Corey.Tell(CoreyNews.Failed);
+                if (remote || !backend.OwnFault || !TellProblem(Problems.Backend(backend.Error ?? "", Around(null))))
+                {
+                    Parts?.Corey.Tell(CoreyNews.Failed);
+                }
             }
         }
 

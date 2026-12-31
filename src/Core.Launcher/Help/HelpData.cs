@@ -21,6 +21,11 @@ public sealed record HelpData(
     string FriendsPanel,
     string NotRunning,
     string WrongBuild,
+    BugWords Bug,
+    string BugSay,
+    string BugUpdate,
+    string BugBuild,
+    string BugSent,
     HelpEntry[] Answers,
     EventAnswers EventAnswers,
     HelpEvent[] Events,
@@ -66,6 +71,9 @@ public sealed record HelpEntry(
     string? ChipIf,
     bool Chat,
     string? Special);
+
+/// <summary>The words that make a sentence the description of a bug, and whose it is (<see cref="BugTalk"/>).</summary>
+public sealed record BugWords(string Broken, string Game, string Backend, string Launcher);
 
 public sealed record HelpWhen(string If, [property: JsonConverter(typeof(OneOrMore))] string[] Say, string[]? Do);
 

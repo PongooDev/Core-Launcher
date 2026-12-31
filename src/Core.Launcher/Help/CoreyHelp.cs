@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Core.Launcher.Hosting;
 using Core.Launcher.Hosting.Builds;
 
 namespace Core.Launcher;
@@ -20,6 +21,9 @@ public interface IHelpDoors
     bool Can(string what);
 
     Task DoAsync(string what);
+
+    /// <summary>Report a bug, with what the player said of it filled in.</summary>
+    void Report(string words, ReportAbout about);
 }
 
 /// <summary>
@@ -34,6 +38,8 @@ public sealed partial class CoreyHelp : IHelp
     /// <summary>How well an answer has to fit to be given although another one comes close (<see cref="IsSure"/>).</summary>
     private const double Clear = 0.9;
     private const double Likely = 0.72;
+    /// <summary>From here on an answer may be meant, so he asks back before he takes it for a bug nobody knows.</summary>
+    private const double Close = 0.55;
 
     private readonly HelpData _data;
     /// <summary>Made for the first question, not while the launcher starts.</summary>
@@ -54,6 +60,10 @@ public sealed partial class CoreyHelp : IHelp
     /// <summary>What a yes would do: the change he just asked about, and only until the next thing said.</summary>
     private Func<Task<HelpAnswer>>? _waiting;
 
+    private readonly BugTalk _bugs;
+    /// <summary>The bug the player just told of: a report has these words in it. Gone with the next thing said that isn't about it.</summary>
+    private (string Words, ReportAbout About)? _told;
+
     /// <summary>The ids his last answer was made of, and the ones he asked back about, for the tests.</summary>
     internal List<string> Answered { get; } = [];
     internal List<string> AskedBack { get; } = [];
@@ -65,6 +75,7 @@ public sealed partial class CoreyHelp : IHelp
         _random = random ?? new Random();
         _entries = _data.Answers.ToDictionary(entry => entry.Id);
         _matcher = new Lazy<HelpMatcher>(() => Matcher(_data));
+        _bugs = new BugTalk(_data.Bug);
         _quiz = new HelpQuiz(_data.Quiz, _random, Pick);
     }
 
@@ -88,6 +99,7 @@ public sealed partial class CoreyHelp : IHelp
         _asked = null;
         var waiting = _waiting;
         _waiting = null;
+        _told = _bugs.About(question) is { } about ? (question.Trim(), about) : Failed().IsMatch(question) || HostOrder.IsYes(question) ? _told : null;
         if (waiting is not null && HostOrder.IsYes(question))
         {
             return await waiting();
@@ -121,6 +133,11 @@ public sealed partial class CoreyHelp : IHelp
             return await AnswerAsync(hits[0].Id, question, cancel);
         }
 
+        if (_told is { } told && told.Words == question.Trim() && (hits.Count == 0 || hits[0].Score < Close))
+        {
+            return Bug();
+        }
+
         var close = hits.Count > 0 && hits[0].Score >= HelpMatcher.Maybe ? Asks(hits.Where(hit => hit.Score > hits[0].Score * 0.75)) : [];
         if (close.Length > 0)
         {
@@ -135,6 +152,36 @@ public sealed partial class CoreyHelp : IHelp
             string[] asks = [.. ids.Where(hit => _entries.GetValueOrDefault(hit.Id) is not { Chat: true } && !hit.Id.StartsWith("cheat.", StringComparison.Ordinal)).Take(3).Select(hit => hit.Id)];
             AskedBack.AddRange(asks);
             return [.. asks.Select(id => "ask:" + id)];
+        }
+    }
+
+    /// <summary>A bug nobody has an answer for: what may help first, and only then the report.</summary>
+    private HelpAnswer Bug()
+    {
+        Answered.Add("bug");
+        if (Build is { } build && KnownBuilds.SupportOf(build) == BuildSupport.Unsupported)
+        {
+            return new HelpAnswer(Fill(_data.BugBuild), Buttons(["go:Home"], ""));
+        }
+
+        if (_state.UpdateAvailable)
+        {
+            return new HelpAnswer(_data.BugUpdate, Buttons(["update"], ""));
+        }
+
+        _waiting = () =>
+        {
+            Report();
+            return Task.FromResult(new HelpAnswer(_data.BugSent, []));
+        };
+        return new HelpAnswer(_data.BugSay, Buttons(["report"], ""));
+    }
+
+    private void Report()
+    {
+        if (_told is { } told)
+        {
+            _doors.Report(told.Words, told.About);
         }
     }
 
@@ -535,6 +582,7 @@ public sealed partial class CoreyHelp : IHelp
                     new HelpAction(rest == "#/dashboard" ? "Open admin panel" : $"Admin panel: {char.ToUpperInvariant(rest[2])}{rest[3..]}", Now(() => _doors.OpenPanel(rest))),
                 "ask" => rest.Split('=') is [var id, var label] ? Ask(id, label) : Ask(rest),
                 "fix" when _state is { NeedsFix: true, FixLabel.Length: > 0 } => new HelpAction(_state.FixLabel, _state.FixAsync),
+                "report" when _told is not null => new HelpAction(_data.Doing[kind], Now(Report)),
                 _ when _data.Doing.TryGetValue(kind, out var label) && _doors.Can(kind) => new HelpAction(label, () => _doors.DoAsync(kind)),
                 _ => null,
             };

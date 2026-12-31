@@ -285,6 +285,12 @@ public static class Snapshots
         Settle(content, 1180, 820);
         Save(content, Path.Combine(folder, "corey-failed-page.png"), 1180, 820);
         corey.Bubble.Hide();
+        corey.Clock.Skip(7000);
+        model.Parts.Problems.See(Problems.Starts(new ServerSlotView(1, ServerState.Waiting, null, null, 3, [], "", FailedStarts: 3), "Battle Royale server 1", new ProblemAround("14.60", BuildSupport.Full), []));
+        corey.Tell(CoreyNews.Problem);
+        Settle(content, 1180, 820);
+        Save(content, Path.Combine(folder, "corey-problem-page.png"), 1180, 820);
+        corey.Bubble.Hide();
         corey.ClickForPicture();
         Strip("corey-party", 48, 120);
         Save(content, Path.Combine(folder, "corey-party-page.png"), 1180, 820);

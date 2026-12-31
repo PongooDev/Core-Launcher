@@ -18,7 +18,8 @@ public sealed partial class MainViewModel
     /// Report a bug, as a short dialog that opens the right form on GitHub, or helps to post it in the Discord. For Corey too:
     /// <paramref name="words"/> is what the player said of it so far, <paramref name="about"/> what it is about when that is clear.
     /// </summary>
-    public void Report(string words = "", ReportAbout? about = null, string? mode = null, IReadOnlyList<string>? crash = null)
+    /// <param name="send">The player asked for it with a click already: it goes straight to the form.</param>
+    public void Report(string words = "", ReportAbout? about = null, string? mode = null, IReadOnlyList<string>? crash = null, bool send = false)
     {
         var facts = ReportFacts.Of(_host);
         AskReport?.Invoke(new ReportViewModel(
@@ -26,7 +27,7 @@ public sealed partial class MainViewModel
             SupportLogs.Redactor(_host.Settings, _host.Clients.Select(client => client.Login)),
             new ReportDoors((part, details) => PackLogsAsync(first: part, report: details, crash: crash), Open, ShowInFolder, Clipboard.SetText),
             words,
-            about));
+            about) { SendsAtOnce = send });
     }
 
     /// <summary>The report dialog, set by MainWindow.</summary>

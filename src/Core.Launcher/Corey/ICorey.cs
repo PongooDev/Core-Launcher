@@ -11,6 +11,9 @@ public enum CoreyNews
 
     /// <summary>Something failed and a message is on screen: his bubble offers help with it.</summary>
     Failed,
+
+    /// <summary>A real problem was seen (<see cref="ProblemWatch.Pending"/>): he says what to try and offers a report.</summary>
+    Problem,
     GameStarted,
     GameEnded,
     StreakGrew,

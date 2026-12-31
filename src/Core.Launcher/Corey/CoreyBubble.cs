@@ -14,6 +14,7 @@ public sealed class CoreyBubble : Grid
 
     private readonly TextBlock _words = new() { TextWrapping = TextWrapping.Wrap, MaxWidth = 230, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _button = new() { Padding = new Thickness(11, 4, 11, 5), Margin = new Thickness(0, 7, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button _no = new() { Padding = new Thickness(9, 4, 9, 5), Margin = new Thickness(6, 7, 0, 0) };
     private readonly Path _point;
     private Action? _action;
 
@@ -21,7 +22,7 @@ public sealed class CoreyBubble : Grid
     {
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(Tip) });
-        var frame = new PixelFrame { Cell = 2, Child = new StackPanel { Margin = new Thickness(8, 5, 8, 7), Children = { _words, _button } } };
+        var frame = new PixelFrame { Cell = 2, Child = new StackPanel { Margin = new Thickness(8, 5, 8, 7), Children = { _words, new StackPanel { Orientation = Orientation.Horizontal, Children = { _button, _no } } } } };
         frame.SetResourceReference(PixelFrame.FillProperty, "PopupBrush");
         SetResourceReference(TextElement.ForegroundProperty, "TextBrush");
         Children.Add(frame);
@@ -30,6 +31,8 @@ public sealed class CoreyBubble : Grid
         SetRow(_point, 1);
         Children.Add(_point);
         _button.Click += (_, _) => Press();
+        _no.SetResourceReference(StyleProperty, "GhostButton");
+        _no.Click += (_, _) => Hide();
         Background = Brushes.Transparent;
         Visibility = Visibility.Collapsed;
         AutomationProperties.SetLiveSetting(_words, AutomationLiveSetting.Polite);
@@ -40,14 +43,19 @@ public sealed class CoreyBubble : Grid
 
     public string Text => _words.Text;
 
-    /// <summary>Asks "Need help?" and is a button as a whole, so it's easy to hit.</summary>
-    public void Show(string text, string? button, Action? action)
+    /// <summary>There is a button to say no with, so the choice is the player's.</summary>
+    public bool Asks => Showing && _no.Visibility == Visibility.Visible;
+
+    /// <summary>Asks "Need help?" and is a button as a whole, so it's easy to hit. With <paramref name="no"/> only its buttons are.</summary>
+    public void Show(string text, string? button, Action? action, string? no = null)
     {
+        _no.Content = no;
+        _no.Visibility = no is null ? Visibility.Collapsed : Visibility.Visible;
         _words.Text = text;
         _action = action;
         _button.Content = button;
         _button.Visibility = button is null ? Visibility.Collapsed : Visibility.Visible;
-        Cursor = action is null ? null : System.Windows.Input.Cursors.Hand;
+        Cursor = action is null || no is not null ? null : System.Windows.Input.Cursors.Hand;
         Visibility = Visibility.Visible;
         Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
     }
@@ -89,7 +97,11 @@ public sealed class CoreyBubble : Grid
     protected override void OnMouseLeftButtonUp(System.Windows.Input.MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
-        if (_action is not null && !e.Handled)
+        if (Asks)
+        {
+            // A click beside the buttons is neither yes nor no.
+        }
+        else if (_action is not null && !e.Handled)
         {
             Press();
         }

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Core.Launcher.Hosting;
 
 namespace Core.Launcher.Tests;
 
@@ -212,6 +213,46 @@ public sealed class CoreyHelpTests
         Assert.Contains(part, answer.Text);
     }
 
+    [Theory]
+    [InlineData("the pump shotgun doesnt reload after i swim", "Game")]
+    [InlineData("when i build a ramp it's invisible, the wall too", null)]
+    [InlineData("my ramps are invisible", "Game")]
+    [InlineData("the zipline never lets go of me", "Game")]
+    [InlineData("quests vanished after the match with my friend", "Backend")]
+    [InlineData("launcher stuck in the tray", "Launcher")]
+    [InlineData("how do i reload the shotgun", null)]
+    [InlineData("my bike is broken", null)]
+    [InlineData("my homework never ends", null)]
+    public void KnowsABugWhenHeHearsOne(string said, string? about) => Assert.Equal(about, new BugTalk(HelpData.Load().Bug).About(said)?.ToString());
+
+    [Fact]
+    public async Task ABugIsReportedInThePlayersWordsAndOnlyAfterAYes()
+    {
+        var doors = new Doors();
+        var corey = Corey(new State { Hosting = true }, doors);
+        var answer = await corey.AskAsync("the zipline never lets go of me", CancellationToken.None);
+        Assert.Contains("Restart the launcher first", answer.Text);
+        Assert.Equal(["Report a bug"], answer.Actions.Select(action => action.Label));
+        Assert.Empty(doors.Last);
+        await corey.AskAsync("yes", CancellationToken.None);
+        Assert.Equal("Game: the zipline never lets go of me", doors.Last);
+
+        // Another thing said, and the button is about nothing in particular again.
+        var other = await corey.AskAsync("how do i report a bug", CancellationToken.None);
+        await other.Actions.First(action => action.Label == "Report a bug").Run();
+        Assert.Equal("report", doors.Last);
+    }
+
+    [Fact]
+    public async Task ABugThatMayBeFixedAlreadyIsNotReported()
+    {
+        var old = await Corey(new State { UpdateAvailable = true }).AskAsync("the zipline never lets go of me", CancellationToken.None);
+        Assert.Equal(["Update now"], old.Actions.Select(action => action.Label));
+        var unknown = await Corey(new State { Build = "Fortnite 12.20", BuildVersion = new(12, 20) }).AskAsync("the zipline never lets go of me", CancellationToken.None);
+        Assert.Contains("doesn't support 12.20 yet", unknown.Text);
+        Assert.DoesNotContain(unknown.Actions, action => action.Label == "Report a bug");
+    }
+
     [Fact]
     public async Task EveryQuestionOfTheFileFindsItsOwnAnswer()
     {
@@ -249,6 +290,8 @@ public sealed class CoreyHelpTests
     internal sealed class Doors : IHelpDoors
     {
         public string Last { get; private set; } = "";
+
+        public void Report(string words, ReportAbout about) => Last = $"{about}: {words}";
 
         public void Open(LauncherPage page) => Last = page.ToString();
 

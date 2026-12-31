@@ -22,7 +22,14 @@ public sealed partial class MainViewModel
     /// <summary>The game didn't start, closed at once or crashed.</summary>
     private void Fail(string problem, GameCrash? crash)
     {
+        // Before the message, or he would offer help with that instead.
+        var told = Parts?.Problems.See(GameProblem(crash)) == true;
         Fail(problem);
+        if (told)
+        {
+            Parts!.Corey.Tell(CoreyNews.Problem);
+        }
+
         (_failureLogs, HasFailureLogs) = (crash?.Logs, crash is not null);
         if (crash is not null && CurrentPage != LauncherPage.Home)
         {

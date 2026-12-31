@@ -18,6 +18,7 @@ public sealed class LauncherParts
         Music = System.Windows.Application.Current is App ? Jukebox.Create(Look, Activity, model.Host) : new SilentMusic(Look);
         Streak = new Streak(Look);
         Corey = new LiveCorey();
+        Problems = new ProblemWatch(Look);
         Admin = new BackendAdminActions(BackendAdminActions.CreateHttpClient(), () => model.Host.Backend.LocalEndpoint, () => State!.BuildVersion, () => State!.PlayerName);
         State = new LauncherState(model, this);
         Help = new CoreyHelp(State, Admin, new HelpDoors(model, this));
@@ -53,6 +54,9 @@ public sealed class LauncherParts
     public string MusicFolder { get; }
 
     public ICorey Corey { get; }
+
+    /// <summary>What went wrong and wasn't told yet.</summary>
+    public ProblemWatch Problems { get; }
 
     public IStreak Streak { get; }
 

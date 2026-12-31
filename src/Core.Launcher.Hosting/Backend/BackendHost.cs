@@ -116,6 +116,9 @@ public sealed partial class BackendHost : IAsyncDisposable
     /// </summary>
     public bool NeedsRepair { get; private set; }
 
+    /// <summary>The <see cref="BackendState.Failed"/> is an error in Core-Backend itself: not its port, its files, the drive or its options.</summary>
+    public bool OwnFault { get; private set; }
+
     /// <summary>
     /// Whether this PC's backend lets other PCs connect, as it last said: "Remote access is on/off" at start (main.js) and
     /// "Remote access on/off" when the admin panel changes it (network.js). Null until it says, and for a backend whose
@@ -294,7 +297,7 @@ public sealed partial class BackendHost : IAsyncDisposable
                     }
 
                     NeedsRepair = target.Managed && IsCodeDamaged(lastLines);
-                    Fail(NeedsRepair
+                    Fail(ownFault: target.Managed && !NeedsRepair && IsOwnFault(lastLines), message: NeedsRepair
                         ? $"Core-Backend's files are damaged ({ErrorLine(lastLines)}). Try again downloads them again; your accounts and progress stay."
                         : StartFailure(target.Port, lastLines, PortHolder));
                     return;
@@ -600,8 +603,9 @@ public sealed partial class BackendHost : IAsyncDisposable
         return null;
     }
 
-    private void Fail(string message)
+    private void Fail(string message, bool ownFault = false)
     {
+        OwnFault = ownFault;
         _log.Write($"Backend: {message}");
         Set(BackendState.Failed, message);
     }
@@ -662,6 +666,10 @@ public sealed partial class BackendHost : IAsyncDisposable
         // "listen EACCES", not a data file's "EACCES: permission denied, open ...".
         return lines.Any(line => line.Contains("listen EACCES", StringComparison.Ordinal)) ? BackendStartFailure.PortReserved : BackendStartFailure.Crashed;
     }
+
+    /// <summary>Whether nothing on the PC explains it: a taken port, a file Windows doesn't let it read or write, a full drive.</summary>
+    internal static bool IsOwnFault(IReadOnlyList<string> lines) => StartFailureKind(lines) == BackendStartFailure.Crashed
+        && !lines.Any(line => line.Contains("EACCES", StringComparison.Ordinal) || line.Contains("EPERM", StringComparison.Ordinal) || line.Contains("EBUSY", StringComparison.Ordinal) || line.Contains("ENOSPC", StringComparison.Ordinal));
 
     /// <summary>
     /// Whether Node couldn't load the backend's code: a file missing, or empty or full of zeros after a bluescreen. Not a

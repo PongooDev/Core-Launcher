@@ -10,7 +10,11 @@ public partial class ReportPrompt : DialogWindow
         DataContext = report;
         Loaded += (_, _) =>
         {
-            if (report.About is null)
+            if (report.SendsAtOnce)
+            {
+                report.SendCommand.Execute(null);
+            }
+            else if (report.About is null)
             {
                 First.Focus();
             }

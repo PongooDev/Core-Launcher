@@ -385,6 +385,23 @@ public sealed class ServerPoolTests
     }
 
     [Fact]
+    public void CountsTheStartsThatFailedInARow()
+    {
+        using var pool = Pool(instances: 1);
+        for (var start = 1; start <= 3; ++start)
+        {
+            _starter.Started[^1].Exit(0xC0000409);
+            pool.Tick();
+            Assert.Equal((start, false, null), (pool.Slots[0].FailedStarts, pool.Slots[0].TimedOut, pool.Slots[0].Hint));
+            Advance(pool, 25);
+        }
+
+        pool.Restart(1);
+        Advance(pool, 1);
+        Assert.Equal(0, pool.Slots[0].FailedStarts);
+    }
+
+    [Fact]
     public void AServerThatStopsBeforeItIsReadySaysSoWithWhatIsWrong()
     {
         using var pool = Pool(instances: 1);

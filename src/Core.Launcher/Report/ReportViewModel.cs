@@ -35,6 +35,9 @@ public sealed partial class ReportViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Question), nameof(Game), nameof(Backend), nameof(Launcher), nameof(Idea), nameof(HasLogs))]
     public partial ReportAbout? About { get; set; }
 
+    /// <summary>All of it is filled in, so the form opens without another click.</summary>
+    public bool SendsAtOnce { get; init; }
+
     [ObservableProperty]
     public partial string Words { get; set; }
 

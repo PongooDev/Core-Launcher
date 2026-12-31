@@ -85,8 +85,11 @@ public enum ServerState
 /// <param name="Crashes">How often a server in this slot has crashed since the launcher started or the player dismissed it (<see cref="ServerPool.DismissCrash"/>).</param>
 /// <param name="LastCrash">The last of them.</param>
 /// <param name="Recovering">Its last server crashed, and the next isn't ready yet.</param>
+/// <param name="FailedStarts">How many starts in a row ended before the server was ready.</param>
+/// <param name="TimedOut">The last of them took too long.</param>
+/// <param name="Hint">What the player can do about the last of them, when the launcher knows (<see cref="IServerStarter.FailureHint"/>), or why it couldn't start at all.</param>
 public sealed record ServerSlotView(int Instance, ServerState State, int? ProcessId, DateTimeOffset? Since, int Restarts, IReadOnlyList<int> Ports, string Note, bool Held = false, bool Failed = false,
-    int Crashes = 0, GameCrash? LastCrash = null, bool Recovering = false);
+    int Crashes = 0, GameCrash? LastCrash = null, bool Recovering = false, int FailedStarts = 0, bool TimedOut = false, string? Hint = null);
 
 /// <summary>
 /// Keeps <see cref="Instances"/> servers running while hosting is on: they boot together as far as the PC has room for it
@@ -409,6 +412,8 @@ public sealed class ServerPool : IDisposable
             next.Failures++;
             next.NextStart = now + Backoff.Delay(next.Failures);
             next.Problem = exception.Message;
+            next.FailedStarts++;
+            (next.TimedOut, next.Hint) = (false, exception.Message);
             next.SetNote(exception.Message);
             _log.Write($"Server {next.Instance}: couldn't start: {exception.Message}");
         }
@@ -593,6 +598,7 @@ public sealed class ServerPool : IDisposable
         slot.State = ServerState.Ready;
         slot.Since = now;
         slot.Failures = 0;
+        slot.FailedStarts = 0;
         slot.LogStops = 0;
         slot.WasReady = true;
         slot.Problem = null;
@@ -628,6 +634,7 @@ public sealed class ServerPool : IDisposable
         if (reason == StopReason.Restart)
         {
             slot.Problem = null;
+            slot.FailedStarts = 0;
             slot.Recovering = false;
             slot.NextStart = now;
             return;
@@ -668,6 +675,8 @@ public sealed class ServerPool : IDisposable
 
         var times = slot.Failures > 1 ? $" ({slot.Failures} failed starts in a row)" : "";
         var hint = _starter.FailureHint(slot.Instance) ?? logProblem;
+        slot.FailedStarts++;
+        (slot.TimedOut, slot.Hint) = (reason == StopReason.TimedOut, hint);
         slot.Problem = (reason == StopReason.TimedOut
             ? $"it wasn't ready after {slot.TimedOutAfter.TotalSeconds:0} s{times}"
             : $"it stopped before it was ready, 0x{code:X8}{times}")
@@ -746,6 +755,13 @@ public sealed class ServerPool : IDisposable
 
         public int Failures { get; set; }
 
+        /// <summary>As <see cref="Failures"/>, without the exits after a match.</summary>
+        public int FailedStarts { get; set; }
+
+        public bool TimedOut { get; set; }
+
+        public string? Hint { get; set; }
+
         public int Restarts { get; set; }
 
         public IReadOnlyList<int> Ports { get; set; } = [];
@@ -812,6 +828,7 @@ public sealed class ServerPool : IDisposable
         {
             Held = false;
             Failures = 0;
+            FailedStarts = 0;
             LogStops = 0;
             Problem = null;
             Crashed = false;
@@ -862,6 +879,6 @@ public sealed class ServerPool : IDisposable
         }
 
         public ServerSlotView View() => new(Instance, State, Server?.Id, Since, Restarts, Ports, Note, Held, Held || Crashed || Problem is not null,
-            Crashes, LastCrash, Recovering);
+            Crashes, LastCrash, Recovering, FailedStarts, TimedOut, Hint);
     }
 }

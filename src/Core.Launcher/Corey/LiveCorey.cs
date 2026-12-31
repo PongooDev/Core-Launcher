@@ -16,7 +16,7 @@ public sealed partial class LiveCorey : ICorey, IActor
     /// <summary>One of his pixels this often while he walks.</summary>
     private const double WalkStep = 45;
 
-    private const double Fall = 2600, DragFrom = 5, BubbleStays = 7000, BubbleAfterHover = 900;
+    private const double Fall = 2600, DragFrom = 5, BubbleStays = 7000, QuestionStays = 30000, BubbleAfterHover = 900;
 
     private static readonly string[] Greetings = ["Need help?", "Hey! Need a hand?", "Stuck? Ask me."];
 
@@ -183,7 +183,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         }
 
         // Good news from while nobody looked is told when somebody does.
-        if (_trip != Trip.None || !_parts.Activity.Awake || !Shown || _held > 0 || Partying || _moving is Moving.Air or Moving.Carried)
+        if (_trip != Trip.None || !_parts.Activity.Awake || !Shown || _held > 0 || Partying || _moving is Moving.Air or Moving.Carried || (Bubble.Asks && news is not (CoreyNews.GameStarted or CoreyNews.Problem)))
         {
             if (news is not (CoreyNews.GameStarted or CoreyNews.Updating))
             {
@@ -208,6 +208,10 @@ public sealed partial class LiveCorey : ICorey, IActor
             case CoreyNews.Failed:
                 Do("worried", 5940);
                 Say("Want help with that?", "Yes please", AskForHelp);
+                break;
+            case CoreyNews.Problem when _parts.Problems.Take() is { } problem:
+                Do("wave", 1200);
+                Say(problem.Say, problem.Button, () => _model.Answer(problem), "Not now");
                 break;
             case CoreyNews.GameStarted when !MayMove:
                 Leave();
@@ -238,7 +242,10 @@ public sealed partial class LiveCorey : ICorey, IActor
 
     private void SayStreak(string days) => Say(days == "1" ? "Day 1 of a new streak!" : $"{days} days in a row!");
 
-    public void Say(string text, string? button = null, Action? action = null)
+    public void Say(string text, string? button = null, Action? action = null) => Say(text, button, action, null);
+
+    /// <param name="no">A second button that only closes it.</param>
+    private void Say(string text, string? button, Action? action, string? no)
     {
         if (!Shown)
         {
@@ -247,10 +254,10 @@ public sealed partial class LiveCorey : ICorey, IActor
 
         StopPastime();
         Look();
-        Bubble.Show(text, button, action);
+        Bubble.Show(text, button, action, no);
         PlaceBubble();
         (_bubbleIsHover, _bubbleIsLoad) = (false, false);
-        _bubbleUntil = Now + BubbleStays + (button is null ? 0 : 5000);
+        _bubbleUntil = Now + (no is not null ? QuestionStays : BubbleStays + (button is null ? 0 : 5000));
         Clock.Update();
     }
 
@@ -977,7 +984,7 @@ public sealed partial class LiveCorey : ICorey, IActor
         else if (Bubble.Showing)
         {
             // Long enough to get from him to the bubble.
-            _bubbleUntil = Now + (_bubbleIsHover ? BubbleAfterHover : BubbleStays);
+            _bubbleUntil = Now + (_bubbleIsHover ? BubbleAfterHover : Bubble.Asks ? QuestionStays : BubbleStays);
         }
 
         Clock.Update();
@@ -1137,7 +1144,7 @@ public sealed partial class LiveCorey : ICorey, IActor
                 }
 
                 break;
-            case nameof(MainViewModel.Message) when _model.Message.Length > 0:
+            case nameof(MainViewModel.Message) when _model.Message.Length > 0 && _parts.Problems.Pending is null:
                 Tell(CoreyNews.Failed);
                 break;
             case nameof(MainViewModel.AssetsVisible):

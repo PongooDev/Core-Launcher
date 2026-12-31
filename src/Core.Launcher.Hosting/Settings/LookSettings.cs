@@ -94,6 +94,9 @@ public sealed class LookSettings
     /// <summary>When each build, by its name in Settings, was last played from here.</summary>
     public Dictionary<string, DateTimeOffset> LastPlayed { get; set; } = [];
 
+    /// <summary>The problems Corey told today: each only once a day.</summary>
+    public Dictionary<string, DateOnly> ProblemsTold { get; set; } = [];
+
     public bool IntroSeen { get; set; }
 
     /// <summary>The tour was taken or turned down.</summary>

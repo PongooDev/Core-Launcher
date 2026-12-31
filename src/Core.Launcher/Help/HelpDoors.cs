@@ -27,6 +27,8 @@ public sealed class HelpDoors(MainViewModel model, LauncherParts parts) : IHelpD
         _ => false,
     };
 
+    public void Report(string words, ReportAbout about) => model.Report(words, about);
+
     public Task DoAsync(string what)
     {
         switch (what)
