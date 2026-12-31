@@ -97,7 +97,7 @@ public sealed record SpriteLook
 public sealed class CoreySheet
 {
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
-    private static CoreySheet? _shared;
+    private static readonly Lazy<CoreySheet> Own = new(Load);
 
     private readonly Dictionary<int, int[]> _cells = [];
     private BitmapSource? _picture;
@@ -123,8 +123,8 @@ public sealed class CoreySheet
 
     public Dictionary<string, SpriteLook> Looks { get; init; } = [];
 
-    /// <summary>The app's own, read once.</summary>
-    public static CoreySheet Shared => _shared ??= Load();
+    /// <summary>The app's own, read once, on whatever thread asks first.</summary>
+    public static CoreySheet Shared => Own.Value;
 
     public static CoreySheet Parse(Stream json) => JsonSerializer.Deserialize<CoreySheet>(json, Options)!;
 

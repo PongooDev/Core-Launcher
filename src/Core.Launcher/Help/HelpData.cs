@@ -39,6 +39,11 @@ public sealed record HelpData(
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip };
 
+    private static readonly Lazy<HelpData> ReadOnce = new(Load);
+
+    /// <summary>Read once, on whatever thread asks first.</summary>
+    public static HelpData Shared => ReadOnce.Value;
+
     public static HelpData Load()
     {
         using var file = typeof(HelpData).Assembly.GetManifestResourceStream("Core.Launcher.Help.answers.json")

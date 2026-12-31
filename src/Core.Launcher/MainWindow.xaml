@@ -76,17 +76,18 @@
                     </StackPanel>
                 </DockPanel>
 
-                <Grid Grid.Column="1" Margin="28,10,28,22">
+                <!-- Collapsed until a binding knows better: a LazyPage is made as soon as it is measured. -->
+                <Grid x:Name="Pages" Grid.Column="1" Margin="28,10,28,22">
                     <local:HomePage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Home}" />
-                    <local:ServersPage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers}" />
-                    <local:IslandsPage local:Appear.From="0,8" DataContext="{Binding Islands}"
-                                       Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Islands}" />
-                    <local:ProfileTransferPage local:Appear.From="0,8" DataContext="{Binding Profile}"
-                                       Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Profile}" />
-                    <local:LogsPage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs}" />
+                    <local:LazyPage Page="{x:Type local:ServersPage}" local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers, FallbackValue=Collapsed}" />
+                    <local:LazyPage Page="{x:Type local:IslandsPage}" local:Appear.From="0,8" DataContext="{Binding Islands}"
+                                       Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Islands, FallbackValue=Collapsed}" />
+                    <local:LazyPage Page="{x:Type local:ProfileTransferPage}" local:Appear.From="0,8" DataContext="{Binding Profile}"
+                                       Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Profile, FallbackValue=Collapsed}" />
+                    <local:LazyPage Page="{x:Type local:LogsPage}" local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs, FallbackValue=Collapsed}" />
                     <local:AskCoreyPage x:Name="AskCorey" local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Corey}" />
-                    <local:SettingsPage local:Appear.From="0,8" DataContext="{Binding Settings}"
-                                        Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Settings}" />
+                    <local:LazyPage Page="{x:Type local:SettingsPage}" local:Appear.From="0,8" DataContext="{Binding Settings}"
+                                        Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Settings, FallbackValue=Collapsed}" />
                 </Grid>
 
                 <!-- The top bar's right end, over every page. -->

@@ -62,11 +62,26 @@ public partial class MainWindow : Window
         model.AskUnsaved = () => UnsavedChangesPrompt.Ask(this);
         Loaded += OnLoaded;
         Loaded += (_, _) => News.ShowUnseen(Parts.Look, model.Host.Updater.Current);
+        ContentRendered += (_, _) => Parts.Welcome.AfterIntro(MakePages);
         Parts.Activity.GameEnded += () => _ = model.Stats.RefreshAsync(again: true);
     }
 
     /// <summary>Background, music, Corey and the rest around the pages.</summary>
     public LauncherParts Parts { get; }
+
+    /// <summary>Makes the pages that weren't shown yet, one each time nothing else is to do, so the first click on one opens it at once.</summary>
+    private void MakePages()
+    {
+        if (Pages.Children.OfType<LazyPage>().FirstOrDefault(page => page.Child is null) is { } next)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+            {
+                next.Make();
+                MakePages();
+            });
+        }
+    }
+
 
     /// <summary>With Corey switched off, his page is plain Help.</summary>
     private void NameHelp()

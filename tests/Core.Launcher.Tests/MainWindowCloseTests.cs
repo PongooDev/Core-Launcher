@@ -75,6 +75,10 @@ public sealed class MainWindowCloseTests
                 content.Measure(new Size(1100, 720));
                 content.Arrange(new Rect(0, 0, 1100, 720));
                 content.UpdateLayout();
+                // Only Home is made with the window.
+                Assert.Single(Descendants<HomePage>(content));
+                Assert.Empty(Descendants<SettingsPage>(content));
+                Assert.Empty(Descendants<ServersPage>(content));
                 var nav = Descendants<RadioButton>(content).ToList();
                 var (logs, settings) = (nav.First(button => button.Content as string == "Logs"), nav.First(button => button.Content as string == "Settings"));
                 settings.IsChecked = true;

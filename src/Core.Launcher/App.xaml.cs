@@ -60,7 +60,11 @@ public partial class App : Application
     private async Task StartAsync(bool softwareRendering)
     {
         await WaitForPreviousAsync();
-        var host = new LauncherHost(DataFolder());
+        // The window needs all of this, and none of it needs the window's thread, which meanwhile opens Windows' drawing (about 0.2 s).
+        _ = Task.Run(() => (CoreySheet.Shared, HelpData.Shared));
+        var making = Task.Run(() => new LauncherHost(DataFolder()));
+        new DrawingVisual().RenderOpen().Close();
+        var host = await making;
         _host = host;
 
         // An exception on a background thread (the server pool's timer, the backend's pipe) never reaches the

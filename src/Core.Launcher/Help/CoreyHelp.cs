@@ -71,7 +71,7 @@ public sealed partial class CoreyHelp : IHelp
     public CoreyHelp(ILauncherState state, IAdminActions admin, IHelpDoors doors, HelpData? data = null, Random? random = null)
     {
         (_state, _admin, _doors) = (state, admin, doors);
-        _data = data ?? HelpData.Load();
+        _data = data ?? HelpData.Shared;
         _random = random ?? new Random();
         _entries = _data.Answers.ToDictionary(entry => entry.Id);
         _matcher = new Lazy<HelpMatcher>(() => Matcher(_data));
