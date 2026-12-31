@@ -363,6 +363,32 @@ public sealed class JukeboxTests : IDisposable
     }
 
     [Fact]
+    public void WhatDidntPlayIsTriedAgainLaterOrAfterTheSwitch()
+    {
+        _tracks.Missing.UnionWith(["a", "b", "c"]);
+        _clock.Turn(5);
+        Assert.Empty(_sounds);
+        _tracks.Missing.Clear();
+        _clock.Turn(Jukebox.BrokenFor.TotalSeconds - 60);
+        Assert.Empty(_sounds);
+        _clock.Turn(120);
+        Assert.Single(Heard);
+
+        _sounds[^1].Fail();
+        _clock.Turn(5);
+        _sounds[^1].Fail();
+        _clock.Turn(5);
+        _sounds[^1].Fail();
+        _clock.Turn(5);
+        Assert.Empty(Heard);
+        _music.On = false;
+        _clock.Turn(5);
+        _music.On = true;
+        _clock.Turn(5);
+        Assert.Single(Heard);
+    }
+
+    [Fact]
     public async Task EveryTrackInsideTheExeUnpacksAndTheOwnFolderJoinsIn()
     {
         var own = _folder.Combine("Music");

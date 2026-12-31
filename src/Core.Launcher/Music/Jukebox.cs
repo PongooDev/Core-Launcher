@@ -35,6 +35,8 @@ public sealed class Jukebox : IMusic
     /// <summary>The first full beat of track1 to track4, measured: it is at the same place in all of them.</summary>
     private static readonly TimeSpan Beat = TimeSpan.FromSeconds(4);
 
+    public static readonly TimeSpan BrokenFor = TimeSpan.FromMinutes(10);
+
     private const int KeyDown = 0x100, MouseFirst = 0x201, MouseLast = 0x20E, FrameMouseFirst = 0xA1, FrameMouseLast = 0xA9;
 
     private readonly LookStore _look;
@@ -45,7 +47,8 @@ public sealed class Jukebox : IMusic
     private readonly Random _random;
     private readonly Action<string> _log;
     private readonly List<Voice> _voices = [];
-    private readonly HashSet<string> _broken = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>What didn't play, and when it is tried again: a drive may be back by then, or another program done with the file.</summary>
+    private readonly Dictionary<string, TimeSpan> _broken = new(StringComparer.OrdinalIgnoreCase);
     private double _volume;
     private bool _announcedOn;
     private bool _started;
@@ -196,6 +199,8 @@ public sealed class Jukebox : IMusic
         if (_announcedOn != On)
         {
             _announcedOn = On;
+            // Off and on again is also how somebody asks for another try.
+            _broken.Clear();
             Changed?.Invoke();
         }
 
@@ -313,9 +318,15 @@ public sealed class Jukebox : IMusic
         var turn = ++_turn;
         while (true)
         {
-            var name = Shuffle.Next([.. _tracks.Names().Where(track => !_broken.Contains(track))], _last, _random);
+            var name = Shuffle.Next([.. _tracks.Names().Where(track => !IsBroken(track))], _last, _random);
             if (name is null)
             {
+                if (_broken.Count > 0)
+                {
+                    _ending?.Dispose();
+                    _ending = _clock.After(BrokenFor, () => NextTrack(StartFade));
+                }
+
                 return;
             }
 
@@ -327,7 +338,7 @@ public sealed class Jukebox : IMusic
 
             if (file is null)
             {
-                _broken.Add(name);
+                _broken[name] = _clock.Now + BrokenFor;
                 continue;
             }
 
@@ -425,10 +436,12 @@ public sealed class Jukebox : IMusic
         }
     }
 
+    private bool IsBroken(string track) => _broken.TryGetValue(track, out var until) && _clock.Now < until;
+
     private void OnFailed(Voice voice, string reason)
     {
         _log($"Couldn't play {Path.GetFileName(voice.Name)}: {reason}");
-        _broken.Add(voice.Name);
+        _broken[voice.Name] = _clock.Now + BrokenFor;
         var plays = voice == _track;
         Rest(voice, false);
         if (voice == _party)
