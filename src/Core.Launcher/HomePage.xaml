@@ -100,8 +100,11 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Report this" Command="{Binding ReportFailureCommand}" HorizontalAlignment="Left" Margin="12,3,0,0"
-                            Visibility="{Binding HasFailure, Converter={StaticResource Visible}}" ToolTip="Tell us, with your logs" />
+                    <StackPanel Orientation="Horizontal" Margin="12,3,0,0" Visibility="{Binding HasFailure, Converter={StaticResource Visible}}">
+                        <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Send logs" Command="{Binding SendFailureLogsCommand}"
+                                Visibility="{Binding HasFailureLogs, Converter={StaticResource Visible}}" ToolTip="Packs this crash's logs into a zip for a report" />
+                        <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Report this" Command="{Binding ReportFailureCommand}" ToolTip="Tell us, with your logs" />
+                    </StackPanel>
                     <Button Content="{Binding StatusActionText}" Command="{Binding RunStatusActionCommand}" HorizontalAlignment="Left" Margin="20,10,0,0"
                             Visibility="{Binding CanPlayAnyway, Converter={StaticResource Visible}}" />
                     <ProgressBar IsIndeterminate="{Binding Busy}" Margin="0,12,0,0" Visibility="{Binding Busy, Converter={StaticResource Visible}}" />

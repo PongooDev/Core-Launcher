@@ -18,13 +18,13 @@ public sealed partial class MainViewModel
     /// Report a bug, as a short dialog that opens the right form on GitHub, or helps to post it in the Discord. For Corey too:
     /// <paramref name="words"/> is what the player said of it so far, <paramref name="about"/> what it is about when that is clear.
     /// </summary>
-    public void Report(string words = "", ReportAbout? about = null, string? mode = null)
+    public void Report(string words = "", ReportAbout? about = null, string? mode = null, IReadOnlyList<string>? crash = null)
     {
         var facts = ReportFacts.Of(_host);
         AskReport?.Invoke(new ReportViewModel(
             facts with { Mode = mode ?? facts.Mode },
             SupportLogs.Redactor(_host.Settings, _host.Clients.Select(client => client.Login)),
-            new ReportDoors((part, details) => PackLogsAsync(first: part, report: details), Open, ShowInFolder, Clipboard.SetText),
+            new ReportDoors((part, details) => PackLogsAsync(first: part, report: details, crash: crash), Open, ShowInFolder, Clipboard.SetText),
             words,
             about));
     }
@@ -37,7 +37,7 @@ public sealed partial class MainViewModel
 
     /// <summary>The report of what Home says went wrong.</summary>
     [RelayCommand]
-    private void ReportFailure() => Report(Failure, _failureAbout);
+    private void ReportFailure() => Report(Failure, _failureAbout, crash: _failureLogs);
 
     /// <summary>
     /// Packs the newest logs, cleaned (<see cref="LogRedactor"/>), into a zip in Downloads and shows it in Explorer.
@@ -58,7 +58,7 @@ public sealed partial class MainViewModel
     internal static void ShowInFolder(string path) => Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose();
 
     /// <summary>Only the zip, for whoever opens something else afterwards. Null when it couldn't be written (a message says why).</summary>
-    public async Task<LogBundleResult?> PackLogsAsync(string? folder = null, ReportAbout first = ReportAbout.Launcher, string report = "")
+    public async Task<LogBundleResult?> PackLogsAsync(string? folder = null, ReportAbout first = ReportAbout.Launcher, string report = "", IReadOnlyList<string>? crash = null)
     {
         var build = _host.Settings.FindSelectedBuild();
         var about = Diagnostics(
@@ -74,7 +74,7 @@ public sealed partial class MainViewModel
         var logins = _host.Clients.Select(client => client.Login).ToList();
         try
         {
-            return await Task.Run(() => SupportLogs.Write(_host.Paths, _host.Settings, logins, about, folder, first: first));
+            return await Task.Run(() => SupportLogs.Write(_host.Paths, _host.Settings, logins, about, folder, first: first, crash: crash));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.RegularExpressions.RegexMatchTimeoutException)
         {

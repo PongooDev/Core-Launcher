@@ -1,5 +1,6 @@
 using System.Globalization;
 using Core.Launcher.Hosting.Logging;
+using Core.Launcher.Hosting.Processes;
 
 namespace Core.Launcher.Hosting.Servers;
 
@@ -24,6 +25,9 @@ public interface IServerInstance : IDisposable
     long LogLines => 0;
 
     TimeSpan ProcessorTime => TimeSpan.Zero;
+
+    /// <summary>Once <see cref="Finished"/> has completed: it went down by itself, and what is known of it. Null when it didn't, or when only the exit code can tell.</summary>
+    GameCrash? Crash => null;
 
     void Terminate();
 
@@ -78,7 +82,11 @@ public enum ServerState
 
 /// <param name="Failed">Its last start failed, or it crashed after it had been ready, and it hasn't been ready again since.</param>
 /// <param name="Held">Stopped for its missing log: it waits long for its next start, unless the player restarts it or its build is in another folder.</param>
-public sealed record ServerSlotView(int Instance, ServerState State, int? ProcessId, DateTimeOffset? Since, int Restarts, IReadOnlyList<int> Ports, string Note, bool Held = false, bool Failed = false);
+/// <param name="Crashes">How often a server in this slot has crashed since the launcher started or the player dismissed it (<see cref="ServerPool.DismissCrash"/>).</param>
+/// <param name="LastCrash">The last of them.</param>
+/// <param name="Recovering">Its last server crashed, and the next isn't ready yet.</param>
+public sealed record ServerSlotView(int Instance, ServerState State, int? ProcessId, DateTimeOffset? Since, int Restarts, IReadOnlyList<int> Ports, string Note, bool Held = false, bool Failed = false,
+    int Crashes = 0, GameCrash? LastCrash = null, bool Recovering = false);
 
 /// <summary>
 /// Keeps <see cref="Instances"/> servers running while hosting is on: they boot together as far as the PC has room for it
@@ -125,6 +133,9 @@ public sealed class ServerPool : IDisposable
     private readonly Lock _gate = new();
     private readonly List<Slot> _slots = [];
     private int[] _instances = [];
+
+    // What the slots taken away by turning hosting off had, for when it is on again.
+    private readonly Dictionary<int, (int Count, GameCrash? Last)> _crashes = [];
     private DateTimeOffset _updatedAt;
     private ITimer? _timer;
     private int _waking;
@@ -228,6 +239,22 @@ public sealed class ServerPool : IDisposable
         Tick();
     }
 
+    /// <summary>The player has seen that server <paramref name="instance"/> crashed.</summary>
+    public void DismissCrash(int instance)
+    {
+        lock (_gate)
+        {
+            if (_slots.FirstOrDefault(slot => slot.Instance == instance) is { } slot)
+            {
+                (slot.Crashes, slot.LastCrash) = (0, null);
+            }
+
+            Publish();
+        }
+
+        Changed?.Invoke();
+    }
+
     /// <summary>Stops a specific server slot on purpose and removes it from the pool.</summary>
     public bool RemoveSlot(int instance)
     {
@@ -310,6 +337,11 @@ public sealed class ServerPool : IDisposable
         foreach (var slot in _slots.ToList())
         {
             changed |= Advance(slot, now);
+        }
+
+        foreach (var slot in _slots.Where(slot => slot is { Removed: true, Crashes: > 0 }))
+        {
+            _crashes[slot.Instance] = (slot.Crashes, slot.LastCrash);
         }
 
         _slots.RemoveAll(slot => slot.Removed);
@@ -414,7 +446,8 @@ public sealed class ServerPool : IDisposable
         {
             if (_slots.All(slot => slot.Instance != instance))
             {
-                _slots.Add(new Slot(instance) { NextStart = now });
+                _crashes.Remove(instance, out var before);
+                _slots.Add(new Slot(instance) { NextStart = now, Crashes = before.Count, LastCrash = before.Last });
                 changed = true;
             }
         }
@@ -564,6 +597,7 @@ public sealed class ServerPool : IDisposable
         slot.WasReady = true;
         slot.Problem = null;
         slot.Crashed = false;
+        slot.Recovering = false;
         slot.SetNote(slot.Ports.Count > 0 ? $"UDP {string.Join(", ", slot.Ports)}" : "");
         _log.Write($"Server {slot.Instance}: ready after {(now - slot.StartedAt).TotalSeconds:0} s{OnPorts(slot)} ({how})");
     }
@@ -575,6 +609,7 @@ public sealed class ServerPool : IDisposable
         var code = server.Exited.Result;
         var reason = slot.StopReason;
         var logProblem = server.LogProblem;
+        var crash = server.Crash ?? (GameCrash.IsCrash(code) ? new GameCrash(now.ToLocalTime(), code, now - slot.StartedAt, false, CrashCause.Unknown, []) : null);
         server.Dispose();
         slot.Server = null;
         slot.State = ServerState.Waiting;
@@ -593,6 +628,7 @@ public sealed class ServerPool : IDisposable
         if (reason == StopReason.Restart)
         {
             slot.Problem = null;
+            slot.Recovering = false;
             slot.NextStart = now;
             return;
         }
@@ -607,6 +643,14 @@ public sealed class ServerPool : IDisposable
             return;
         }
 
+        // A server the pool stopped for its timeout didn't go down by itself.
+        if (reason == StopReason.None && crash is not null)
+        {
+            slot.Crashes++;
+            slot.LastCrash = crash;
+            slot.Recovering = true;
+        }
+
         slot.Failures++;
         var delay = Backoff.Delay(slot.Failures);
         slot.NextStart = now + delay;
@@ -618,8 +662,7 @@ public sealed class ServerPool : IDisposable
         if (slot.WasReady)
         {
             slot.Problem = null;
-            // Windows' own error codes, such as an access violation.
-            slot.Crashed = code >= 0xC0000000;
+            slot.Crashed = reason == StopReason.None && crash is not null;
             return;
         }
 
@@ -715,6 +758,13 @@ public sealed class ServerPool : IDisposable
         /// <summary>The last one went down by itself after it had been ready.</summary>
         public bool Crashed { get; set; }
 
+        public int Crashes { get; set; }
+
+        public GameCrash? LastCrash { get; set; }
+
+        /// <summary>From a crash until the next server is ready.</summary>
+        public bool Recovering { get; set; }
+
         /// <summary>Whether the server running, or stopped last, got as far as <see cref="ServerState.Ready"/>.</summary>
         public bool WasReady { get; set; }
 
@@ -765,6 +815,7 @@ public sealed class ServerPool : IDisposable
             LogStops = 0;
             Problem = null;
             Crashed = false;
+            Recovering = false;
             NextStart = now;
         }
 
@@ -810,6 +861,7 @@ public sealed class ServerPool : IDisposable
             return true;
         }
 
-        public ServerSlotView View() => new(Instance, State, Server?.Id, Since, Restarts, Ports, Note, Held, Held || Crashed || Problem is not null);
+        public ServerSlotView View() => new(Instance, State, Server?.Id, Since, Restarts, Ports, Note, Held, Held || Crashed || Problem is not null,
+            Crashes, LastCrash, Recovering);
     }
 }

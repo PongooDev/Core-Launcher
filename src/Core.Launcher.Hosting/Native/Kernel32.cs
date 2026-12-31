@@ -247,6 +247,25 @@ internal static partial class Kernel32
         return !process.IsInvalid && QueryFullProcessImageNameW(process, 0, path, ref length) ? new string(path, 0, (int)length) : null;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PROCESS_MEMORY_COUNTERS
+    {
+        public uint cb;
+        public uint PageFaultCount;
+        public nuint PeakWorkingSetSize;
+        public nuint WorkingSetSize;
+        public nuint QuotaPeakPagedPoolUsage;
+        public nuint QuotaPagedPoolUsage;
+        public nuint QuotaPeakNonPagedPoolUsage;
+        public nuint QuotaNonPagedPoolUsage;
+        public nuint PagefileUsage;
+        public nuint PeakPagefileUsage;
+    }
+
+    [LibraryImport("kernel32.dll", EntryPoint = "K32GetProcessMemoryInfo", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetProcessMemoryInfo(SafeProcessHandle Process, ref PROCESS_MEMORY_COUNTERS ppsmemCounters, uint cb);
+
     public const uint TH32CS_SNAPPROCESS = 0x00000002;
 
     [StructLayout(LayoutKind.Sequential)]

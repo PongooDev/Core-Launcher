@@ -50,6 +50,51 @@ public sealed class ServerPoolTests
         Assert.Equal("UDP 7777", pool.Slots[0].Note);
     }
 
+    [Fact]
+    public void ACrashedServerStartsAgainAsBeforeAndItsSlotRemembersTheCrash()
+    {
+        using var pool = Pool(instances: 1);
+        _starter.Started[0].SetReady();
+        pool.Tick();
+        _starter.Started[0].Exit(0xC0000005);
+        pool.Tick();
+        Assert.True(pool.Slots[0] is { Recovering: true, Crashes: 1, LastCrash.Code: 0xC0000005 });
+
+        Advance(pool, 6);
+        Assert.Equal(2, _starter.Started.Count);
+        Assert.True(pool.Slots[0] is { State: ServerState.Starting, Recovering: true });
+        _starter.Started[1].SetReady();
+        pool.Tick();
+        Assert.True(pool.Slots[0] is { State: ServerState.Ready, Recovering: false, Crashes: 1 });
+
+        // Hosting off and on again doesn't lose it, the player's own Dismiss does.
+        pool.SetEnabled(false);
+        pool.Tick();
+        Assert.Empty(pool.Slots);
+        pool.SetEnabled(true);
+        Assert.Equal(1, pool.Slots[0].Crashes);
+        pool.DismissCrash(1);
+        Assert.True(pool.Slots[0] is { Crashes: 0, LastCrash: null });
+    }
+
+    [Fact]
+    public void AMatchThatEndedAndAServerThatWasStoppedAreNoCrashes()
+    {
+        using var pool = Pool(instances: 1);
+        _starter.Started[0].SetReady();
+        pool.Tick();
+        _starter.Started[0].Exit(0);
+        Advance(pool, 6);
+        _starter.Started[1].SetReady();
+        pool.Tick();
+        pool.Restart(1);
+        Advance(pool, 6);
+        // Closed in its console window.
+        _starter.Started[2].Exit(0xC000013A);
+        pool.Tick();
+        Assert.True(pool.Slots[0] is { Crashes: 0, Recovering: false, Restarts: 3 });
+    }
+
     /// <summary>The timer looks once a second; the time here stands still, so only the server's own signals can move the pool on.</summary>
     [Fact]
     public async Task TheNextServerStartsAtTheReadyOfTheOneBeforeWithoutWaitingForTheTimer()

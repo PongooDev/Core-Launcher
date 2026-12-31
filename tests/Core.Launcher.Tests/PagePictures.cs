@@ -16,6 +16,12 @@ public sealed class PagePictures
     [Fact]
     public void DrawEveryPage() => Draw((window, model, target) =>
     {
+        if (Environment.GetEnvironmentVariable("CORE_PICTURES_ONLY") is "servers")
+        {
+            Snapshots.WriteCrashes(window, model, target);
+            return;
+        }
+
         Snapshots.WriteSeasons(target);
         if (Environment.GetEnvironmentVariable("CORE_PICTURES_ONLY") is "home")
         {

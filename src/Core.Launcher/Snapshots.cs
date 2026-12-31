@@ -171,6 +171,44 @@ public static class Snapshots
         }
     }
 
+    /// <summary>Servers with all well, one crashed and starting, one that crashed earlier, and Home after the game crashed.</summary>
+    internal static void WriteCrashes(MainWindow window, MainViewModel model, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var content = (FrameworkElement)window.Content;
+        if (content is Panel panel && Application.Current.Resources["BackgroundBrush"] is Brush background)
+        {
+            panel.Background = background;
+        }
+
+        var corey = (LiveCorey)model.Parts!.Corey;
+        void Draw(string name, Action show)
+        {
+            foreach (var (suffix, width, height) in Sizes)
+            {
+                // A refresh that was still queued takes the samples away, so it goes first. Then the switches slide over.
+                Settle(content, width, height);
+                show();
+                Settle(content, width, height);
+                Thread.Sleep(400);
+                Settle(content, width, height);
+                corey.Clock.Skip(1100);
+                Save(content, Path.Combine(folder, $"{name}{suffix}.png"), width, height);
+            }
+        }
+
+        // The first twice: a switch that was never shown doesn't slide over yet.
+        model.CurrentPage = LauncherPage.Servers;
+        foreach (var (name, crashed, recovering) in new[] { ("servers-normal", false, false), ("servers-normal", false, false), ("servers-crashed-restarting", true, true), ("servers-crashed-earlier", true, false) })
+        {
+            Draw(name, () => model.ShowServersPreview(crashed, recovering));
+        }
+
+        var crash = new Hosting.Processes.GameCrash(DateTimeOffset.Now, Hosting.Processes.GameCrash.FatalError, TimeSpan.FromMinutes(12), false, Hosting.Processes.CrashCause.VideoMemory, []);
+        model.CurrentPage = LauncherPage.Home;
+        Draw("home-crashed", () => (model.Message, model.Failure, model.HasFailureLogs) = (LauncherHost.CrashMessage(new BuildSettings { Name = "Fortnite 14.60" }, crash), "sample", true));
+    }
+
     /// <summary>A talk with Corey: an answer with steps, small talk, a "which one?" and one he doesn't know.</summary>
     internal static void WriteHelp(MainWindow window, MainViewModel model, FrameworkElement content, string folder)
     {

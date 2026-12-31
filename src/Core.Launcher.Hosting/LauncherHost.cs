@@ -277,8 +277,8 @@ public sealed class LauncherHost : IAsyncDisposable
 
     public event Action? Changed;
 
-    /// <summary>A client's game crashed as it started: what to tell the player.</summary>
-    public event Action<string>? ClientFailed;
+    /// <summary>A client's game went down by itself: what to tell the player, and the crash when it was one (its logs).</summary>
+    public event Action<string, GameCrash?>? ClientFailed;
 
     private static readonly TimeSpan EarlyExit = TimeSpan.FromSeconds(60);
 
@@ -289,6 +289,20 @@ public sealed class LauncherHost : IAsyncDisposable
     internal static string? EarlyExitMessage(BuildSettings build, TimeSpan ran, uint code) => code is 0 or 1 || ran >= EarlyExit ? null
         : $"{build.Name} closed by itself {ran.TotalSeconds:0} s after it started (0x{code:X8}). "
             + (BootRoom.LowMemory(PcResources.Read(0)) ?? BuildCheck.Problem(build) ?? "Logs → Client may say why. An antivirus that blocks the game or the Core DLLs does this too");
+
+    /// <summary>What to say about a game that crashed, whenever that was.</summary>
+    public static string CrashMessage(BuildSettings build, GameCrash crash)
+    {
+        if (crash.Ran < EarlyExit && crash.Hint is null && EarlyExitMessage(build, crash.Ran, crash.Code) is { } early)
+        {
+            return early;
+        }
+
+        var what = crash.Hang ? $"{build.Name} stood still and closed after {Ran(crash.Ran)}." : $"{build.Name} crashed after {Ran(crash.Ran)} (0x{crash.Code:X8}).";
+        return (crash.Hint ?? BootRoom.LowMemory(PcResources.Read(0)) ?? BuildCheck.Problem(build)) is { } hint ? $"{what} {hint.TrimEnd('.')}." : what;
+    }
+
+    private static string Ran(TimeSpan ran) => ran < TimeSpan.FromMinutes(1) ? $"{ran.TotalSeconds:0} s" : ran < TimeSpan.FromHours(1) ? $"{(int)ran.TotalMinutes} min" : $"{(int)ran.TotalHours} h {ran.Minutes} min";
 
     /// <summary><see cref="DamagedSaveTheWorld"/>: Log is also Home's recent activity.</summary>
     private void DeleteDamagedSaveTheWorld(BuildSettings build, LogChannel output)
@@ -1091,7 +1105,8 @@ public sealed class LauncherHost : IAsyncDisposable
         OnChanged();
         _ = session.Game.Finished.ContinueWith(_ =>
         {
-            var problem = session.Game.Exited.IsCompletedSuccessfully
+            var crash = session.Game.Crash;
+            var problem = crash is not null ? CrashMessage(build, crash) : session.Game.Exited.IsCompletedSuccessfully
                 ? EarlyExitMessage(build, DateTime.UtcNow - session.Game.StartedAt, session.Game.Exited.Result)
                 : null;
             session.Game.Dispose();
@@ -1105,7 +1120,7 @@ public sealed class LauncherHost : IAsyncDisposable
             if (problem is not null)
             {
                 Log.Write($"{login}: {problem}");
-                ClientFailed?.Invoke(problem);
+                ClientFailed?.Invoke(problem, crash);
             }
         }, TaskScheduler.Default);
         _ = NoteLocalHttpsAsync(build, output);

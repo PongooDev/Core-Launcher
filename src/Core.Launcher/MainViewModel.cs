@@ -89,7 +89,7 @@ public sealed partial class MainViewModel : ObservableObject
         host.Changed += QueueRefresh;
         host.Update.Occupied = () => _occupied;
         _windows.Appeared += Refresh;
-        host.ClientFailed += problem => _clock?.Dispatcher.BeginInvoke(() => Fail(problem));
+        host.ClientFailed += (problem, crash) => _clock?.Dispatcher.BeginInvoke(() => Fail(problem, crash));
         _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
         _clock.Start();
         Refresh();
@@ -324,7 +324,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Host Creative's own server too (<see cref="ServerSettings.HostCreative"/>).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CreativeServersClash))]
     public partial bool HostCreative { get; set; }
 
     /// <summary>The selected build plays Party Royale on servers of its own (12.50 and later): the page offers to host one.</summary>
@@ -341,11 +340,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Host the Battle Royale island too (<see cref="ServerSettings.HostBattleRoyaleIsland"/>).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CreativeServersClash))]
     public partial bool HostBattleRoyaleIsland { get; set; }
-
-    /// <summary>Both kinds of Creative server are on: the backend can't tell them apart, so the page says what that means.</summary>
-    public bool CreativeServersClash => HostCreative && HostBattleRoyaleIsland;
 
     /// <summary>Asks whether to turn on the admin panel's Unreleased Creative Islands with the server; set by the window.</summary>
     public Func<bool>? AskUnreleasedIslands { get; set; }
@@ -422,7 +417,7 @@ public sealed partial class MainViewModel : ObservableObject
     private ReportAbout _failureAbout;
     private bool _messageFailed;
 
-    partial void OnMessageChanged(string value) => _messageFailed = false;
+    partial void OnMessageChanged(string value) => (_messageFailed, HasFailureLogs, _failureLogs) = (false, false, null);
 
     /// <summary>The game didn't start or closed at once.</summary>
     private void Fail(string problem)
@@ -732,13 +727,14 @@ public sealed partial class MainViewModel : ObservableObject
             EnsureServerLog(slot.Instance);
 
             var name = ServerName(slot);
+            var crashed = NoteCrash(slot, name);
             _lastSlots.TryGetValue(slot.Instance, out var previous);
             if (slot.State == ServerState.Ready && previous != ServerState.Ready)
             {
                 Toast($"{name} is ready{(slot.Ports.Count > 0 ? $" on UDP {slot.Ports[0]}" : "")}", "GoodBrush");
                 Parts?.Corey.Tell(CoreyNews.ServerReady);
             }
-            else if (previous == ServerState.Ready && slot.State != ServerState.Ready && _host.Servers.Enabled)
+            else if (previous == ServerState.Ready && slot.State != ServerState.Ready && !slot.Recovering && !crashed && _host.Servers.Enabled)
             {
                 Toast($"{name} stopped; it will restart", "BusyBrush");
             }
@@ -1161,7 +1157,7 @@ public sealed partial class MainViewModel : ObservableObject
         StatusBrush = Brush(brush);
         // A friend's backend that doesn't answer is for the friend, and a port in use has its own button.
         var backendFailed = !settings.Backend.UseRemote && backend.State == BackendState.Failed && actionText is "Install Core-Backend" or "Try again";
-        _failureAbout = _messageFailed || actionText == "Install Core-Backend" ? ReportAbout.Launcher : ReportAbout.Backend;
+        _failureAbout = HasFailureLogs ? ReportAbout.Game : _messageFailed || actionText == "Install Core-Backend" ? ReportAbout.Launcher : ReportAbout.Backend;
         Failure = _messageFailed ? Message : backendFailed ? text : "";
         StatusActionText = actionText;
         CanPlayAnyway = action is not null && brush == "GoodBrush";
@@ -1601,14 +1597,38 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private ServerRowViewModel PreviewRow(int instance, ServerState state, int? pid, int upSeconds, int[] ports, SessionPlayers? players, bool battleRoyale, string note = "", bool failed = false)
+    private ServerRowViewModel PreviewRow(int instance, ServerState state, int? pid, int upSeconds, int[] ports, SessionPlayers? players, bool battleRoyale, string note = "", bool failed = false,
+        string? mode = null, double gigabytes = 2.4, int crashes = 0, GameCrash? crash = null, bool recovering = false)
     {
         var row = new ServerRowViewModel(_host.Servers, ShowServerLog);
         row.Update(
-            new ServerSlotView(instance, state, pid, upSeconds > 0 ? DateTimeOffset.UtcNow.AddSeconds(-upSeconds) : null, 0, ports, note, Failed: failed),
+            new ServerSlotView(instance, state, pid, upSeconds > 0 ? DateTimeOffset.UtcNow.AddSeconds(-upSeconds) : null, 0, ports, note, Failed: failed, Crashes: crashes, LastCrash: crash, Recovering: recovering),
             battleRoyale ? players?.ForBattleRoyale() : players,
-            null);
+            mode ?? (battleRoyale ? "Battle Royale" : "Save the World"), "Fortnite 15.50", true, (long)(gigabytes * (1L << 30)));
         return row;
+    }
+
+    /// <summary>For the pictures: three servers, all well, or one of them after a crash (<paramref name="recovering"/>: its next one still starts).</summary>
+    internal void ShowServersPreview(bool crashed, bool recovering)
+    {
+        ShowHostingPreview();
+        _syncing = true;
+        var at = DateTime.Today.AddHours(14).AddMinutes(32);
+        var crash = new GameCrash(new DateTimeOffset(at), 0xC0000005, TimeSpan.FromMinutes(21), false, CrashCause.Unknown, ["Server_log_5100.txt"]);
+        (Instances, BattleRoyaleInstances) = (1, 2);
+        (ServersSummary, ServersDetail) = recovering ? ("2 / 3 ready", "Server 2 is booting") : ("3 / 3 ready", "All servers are up");
+        HostingLine = recovering ? "2 / 3 servers ready" : "3 / 3 servers ready";
+        ServersBrush = Brush(recovering ? "BusyBrush" : "GoodBrush");
+        PlayersSummary = "36 players";
+        Servers.Clear();
+        Servers.Add(PreviewRow(1, ServerState.Ready, 4020, 4330, [7777], new SessionPlayers(2, 4), false, gigabytes: 2.1));
+        BattleRoyaleServers.Clear();
+        BattleRoyaleServers.Add(recovering
+            ? PreviewRow(2, ServerState.Starting, 5230, 38, [], null, true, "booting, 38 s", true, gigabytes: 1.2, crashes: 1, crash: crash, recovering: true)
+            : PreviewRow(2, ServerState.Ready, 5100, 760, [7778], new SessionPlayers(34, 100), true, gigabytes: 3.4, crashes: crashed ? 2 : 0, crash: crashed ? crash : null));
+        BattleRoyaleServers.Add(PreviewRow(3, ServerState.Ready, 5400, 1210, [7779], new SessionPlayers(0, 16), true, mode: "Creative", gigabytes: 2.8));
+        RefreshPorts();
+        _syncing = false;
     }
 
     /// <summary>The strip is one list so a fourth reading is a record here, not another 25 lines of markup.</summary>
@@ -1704,10 +1724,17 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (index == rows.Count)
             {
-                rows.Add(new ServerRowViewModel(_host.Servers, ShowServerLog, words => Report(words, ReportAbout.Game, !battleRoyale ? "Save the World" : _host.BuildHasCreative ? null : "Battle Royale")));
+                rows.Add(new ServerRowViewModel(_host.Servers, ShowServerLog, words => Report(words, ReportAbout.Game, !battleRoyale ? "Save the World" : _host.BuildHasCreative ? null : "Battle Royale"),
+                    logs => _ = SendCrashLogsAsync(logs)));
             }
 
-            rows[index].Update(slots[index], battleRoyale ? _host.ServerPlayers(slots[index])?.ForBattleRoyale() : _host.ServerPlayers(slots[index]), OtherBuild(slots[index]));
+            var slot = slots[index];
+            var hosted = _host.ServerHosting(slot);
+            // Only while the page is open: nobody else reads it.
+            long? memory = CurrentPage == LauncherPage.Servers && slot.ProcessId is { } process ? ProcessMemory.WorkingSet(process) : null;
+            rows[index].Update(slot, battleRoyale ? _host.ServerPlayers(slot)?.ForBattleRoyale() : _host.ServerPlayers(slot),
+                hosted?.Playlist?.Name ?? (battleRoyale ? "Battle Royale" : "Save the World"),
+                hosted?.Build ?? _host.Settings.FindSelectedBuild()?.Name ?? "", _host.Servers.Enabled, memory);
         }
     }
 
@@ -2101,106 +2128,6 @@ public sealed partial class MainViewModel : ObservableObject
 
 /// <summary>One reading in Home's status strip: what it says, how it reads, and where clicking it goes.</summary>
 public sealed record HomeTile(string Label, string Value, string Detail, string Tooltip, Brush Tone, ICommand Command, object? Parameter);
-
-public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> showLog, Action<string>? report = null) : ObservableObject
-{
-    /// <summary>Its last start failed or it crashed: the row offers to report it.</summary>
-    [ObservableProperty]
-    public partial bool Failed { get; set; }
-
-    [RelayCommand]
-    private void Report() => report?.Invoke($"A server stopped: {Headline}");
-
-    [ObservableProperty]
-    public partial int Instance { get; set; }
-
-    [ObservableProperty]
-    public partial string State { get; set; } = "";
-
-    [ObservableProperty]
-    public partial Brush StateBrush { get; set; } = Brushes.Gray;
-
-    [ObservableProperty]
-    public partial string Headline { get; set; } = "";
-
-    [ObservableProperty]
-    public partial string Details { get; set; } = "";
-
-    [ObservableProperty]
-    public partial bool CanRestart { get; set; }
-
-    [ObservableProperty]
-    public partial bool Booting { get; set; }
-
-    /// <summary>"3 / 100 players" or "Empty" (Core-Launcher #10); blank when the backend doesn't say.</summary>
-    [ObservableProperty]
-    public partial string Players { get; set; } = "";
-
-    /// <summary>Someone is playing on it.</summary>
-    [ObservableProperty]
-    public partial bool Occupied { get; set; }
-
-    /// <summary>"Process 4020", for whoever looks for it in Task Manager.</summary>
-    [ObservableProperty]
-    public partial string? ProcessTip { get; set; }
-
-    /// <summary>The build it hosts when that isn't the selected one (Core-Launcher #18); blank otherwise.</summary>
-    [ObservableProperty]
-    public partial string Build { get; set; } = "";
-
-    /// <summary>The UDP ports it answers on; empty until it is ready.</summary>
-    public IReadOnlyList<int> Ports { get; set; } = [];
-
-    public void Update(ServerSlotView slot, SessionPlayers? players, string? build = null)
-    {
-        Instance = slot.Instance;
-        Build = build ?? "";
-        Ports = slot.Ports;
-        Players = players?.Describe() ?? "";
-        Occupied = players is { Current: > 0 };
-        Failed = slot.Failed;
-        (State, StateBrush) = slot.State switch
-        {
-            ServerState.Ready => ("Ready", MainViewModel.Brush("GoodBrush")),
-            ServerState.Starting => ("Booting", MainViewModel.Brush("BusyBrush")),
-            ServerState.Registering => ("Almost ready", MainViewModel.Brush("BusyBrush")),
-            ServerState.Stopping => ("Stopping", MainViewModel.Brush("BusyBrush")),
-            _ when slot.Held => ("Stopped", MainViewModel.Brush("BadBrush")),
-            _ => ("Waiting", MainViewModel.Brush("IdleBrush")),
-        };
-        Booting = slot.State is ServerState.Starting or ServerState.Registering;
-        Headline = slot.State switch
-        {
-            ServerState.Ready => slot.Ports.Count > 0 ? $"Ready on port {string.Join(", ", slot.Ports)}" : "Ready",
-            _ => slot.Note.Length > 0 ? char.ToUpperInvariant(slot.Note[0]) + slot.Note[1..] : State,
-        };
-
-        ProcessTip = slot.ProcessId is { } pid ? $"Process {pid}" : null;
-        var parts = new List<string>();
-        if (slot.Since is { } since)
-        {
-            parts.Add($"up {MainViewModel.Elapsed(since.UtcDateTime)}");
-        }
-
-        if (slot.Restarts == 1)
-        {
-            parts.Add("1 restart");
-        }
-        else if (slot.Restarts > 1)
-        {
-            parts.Add($"{slot.Restarts} restarts");
-        }
-
-        Details = string.Join(" · ", parts);
-        CanRestart = slot.Held || (slot.ProcessId is not null && slot.State != ServerState.Stopping);
-    }
-
-    [RelayCommand]
-    private void Restart() => pool.Restart(Instance);
-
-    [RelayCommand]
-    private void ViewLog() => showLog(Instance);
-}
 
 public sealed partial class ClientRowViewModel(LauncherHost host, Action<string> showLog) : ObservableObject
 {

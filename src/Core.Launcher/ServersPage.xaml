@@ -6,42 +6,42 @@
         <BooleanToVisibilityConverter x:Key="Visible" />
         <local:InverseBooleanConverter x:Key="Not" />
 
-        <!-- One server, one line: state, name, what it does, who is in it. -->
+        <!-- A reading of a server that isn't there yet leaves its place empty, so the columns stay in line. -->
+        <Style x:Key="Reading" TargetType="{x:Type StackPanel}">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource SubtleBrush}" />
+        </Style>
+
+        <!-- One server: state, what it hosts, who is in it, how long and how much memory. Below it only what went wrong. -->
         <DataTemplate x:Key="ServerRow">
-            <Grid Margin="0,7">
+            <Grid Margin="0,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="124" />
+                    <ColumnDefinition Width="*" MaxWidth="250" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="112" />
+                    <ColumnDefinition Width="138" />
+                    <ColumnDefinition Width="84" />
+                    <ColumnDefinition Width="62" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Rectangle Style="{StaticResource Dot}" Width="10" Height="10" Fill="{Binding StateBrush}" Margin="0,0,14,0" />
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
-                    <TextBlock Text="{Binding Instance, StringFormat=Server {0}}" FontWeight="SemiBold" FontSize="14" />
-                    <TextBlock Text="{Binding Build}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Build}">
-                        <TextBlock.Style>
-                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Subtle}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Build}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="{Binding Mode}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding Mode}" />
+                    <TextBlock Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Build}"><Run Text="{Binding Instance, StringFormat=Server {0}, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Build, Mode=OneWay}" /></TextBlock>
                 </StackPanel>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,14,0">
-                    <TextBlock Text="{Binding Headline}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Details}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProcessTip}" />
-                    <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Report this" Command="{Binding ReportCommand}" HorizontalAlignment="Left" Margin="-8,2,0,0"
-                            Visibility="{Binding Failed, Converter={StaticResource Visible}}" ToolTip="Tell us, with this server's log" />
-                    <ProgressBar IsIndeterminate="{Binding Booting}" Width="200" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="{Binding Booting, Converter={StaticResource Visible}}" />
+                    <TextBlock Text="{Binding State}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProcessTip}" />
+                    <ProgressBar IsIndeterminate="{Binding Booting}" Width="120" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="{Binding Booting, Converter={StaticResource Visible}}" />
                 </StackPanel>
-                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Grid.Column="3">
                     <StackPanel.Style>
-                        <Style TargetType="{x:Type StackPanel}">
-                            <Setter Property="TextElement.Foreground" Value="{DynamicResource SubtleBrush}" />
+                        <Style TargetType="{x:Type StackPanel}" BasedOn="{StaticResource Reading}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding Players}" Value="">
                                     <Setter Property="Visibility" Value="Hidden" />
@@ -55,10 +55,50 @@
                     <local:PixelIcon Kind="Players" Margin="0,0,8,0" />
                     <TextBlock Text="{Binding Players}" />
                 </StackPanel>
-                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Grid.Column="4" ToolTip="How long it has run">
+                    <StackPanel.Style>
+                        <Style TargetType="{x:Type StackPanel}" BasedOn="{StaticResource Reading}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Running}" Value="">
+                                    <Setter Property="Visibility" Value="Hidden" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <local:PixelIcon Kind="Clock" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding Running}" />
+                </StackPanel>
+                <TextBlock Grid.Column="5" Text="{Binding Memory}" Foreground="{DynamicResource SubtleBrush}" VerticalAlignment="Center" ToolTip="Memory it uses" />
+                <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="Restart" Command="{Binding RestartCommand}" IsEnabled="{Binding CanRestart}" />
                     <Button Content="View log" Margin="6,0,0,0" Command="{Binding ViewLogCommand}" />
                 </StackPanel>
+
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="6" Margin="0,5,0,0">
+                    <StackPanel.Style>
+                        <Style TargetType="{x:Type StackPanel}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Note}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="{Binding Note}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                    <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Report this" Command="{Binding ReportCommand}" HorizontalAlignment="Left" Margin="-8,2,0,0"
+                            Visibility="{Binding Failed, Converter={StaticResource Visible}}" ToolTip="Tell us, with this server's log" />
+                </StackPanel>
+
+                <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="6" Margin="0,5,0,0" Visibility="{Binding HasCrashed, Converter={StaticResource Visible}}">
+                    <local:PixelIcon Kind="Warning" Foreground="{StaticResource BadBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Open log" Command="{Binding OpenCrashLogCommand}"
+                                Visibility="{Binding HasCrashLog, Converter={StaticResource Visible}}" />
+                        <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Send logs" Command="{Binding SendCrashLogsCommand}" ToolTip="Packs this crash's logs into a zip for a report" />
+                        <Button Style="{StaticResource GhostButton}" Command="{Binding DismissCrashCommand}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss"><local:PixelIcon Kind="Close" /></Button>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Crashes}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
+                </DockPanel>
             </Grid>
         </DataTemplate>
 
@@ -167,14 +207,12 @@
                         </StackPanel>
                     </UniformGrid>
                     <DockPanel Margin="0,14,14,0" Visibility="{Binding HasBattleRoyaleIsland, Converter={StaticResource Visible}}"
-                               ToolTip="One more server that hosts only Creative, with the Battle Royale map as the island. Other islands don't load there, and this one loads on no other server. While it is busy or not ready, Creative parties go to another server.">
+                               ToolTip="One more server that hosts only Creative, with the Battle Royale map as the island. With Creative on too, a party goes to the server of the island its leader used last, and waits while that one is in a match. With one of them on, it takes every Creative party.">
                         <CheckBox Style="{StaticResource Switch}" Height="30" VerticalAlignment="Top" Margin="0,0,14,0" IsChecked="{Binding HostBattleRoyaleIsland}" AutomationProperties.Name="Host the Battle Royale island (Creative)" />
                         <StackPanel>
                             <TextBlock Text="Battle Royale island (Creative)" FontWeight="SemiBold" />
                             <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
                                        Text="The whole map as a Creative island, one player's at a time. Needs Unreleased Creative Islands on in the admin panel (Settings, Gameplay, STW &amp; Cosmetics)." />
-                            <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{StaticResource BusyBrush}" Visibility="{Binding CreativeServersClash, Converter={StaticResource Visible}}"
-                                       Text="Creative is on too, so players can land on either server. To always get this island, turn Creative off; to play other islands, turn this off." />
                         </StackPanel>
                     </DockPanel>
                     <TextBlock Text="{Binding PortsHint}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,14,14,0" Visibility="{Binding HasAnyPorts, Converter={StaticResource Visible}}" />
@@ -226,13 +264,11 @@
                                 </Style>
                             </Border.Style>
                             <StackPanel>
-                                <TextBlock Text="Save the World" Style="{StaticResource Muted}" Margin="0,4,0,3" Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Visible}}" />
                                 <ItemsControl ItemsSource="{Binding Servers}" ItemTemplate="{StaticResource ServerRow}" />
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Panel}" Padding="18,8" Visibility="{Binding ShowsBattleRoyale, Converter={StaticResource Visible}}">
                             <StackPanel>
-                                <TextBlock Text="Battle Royale" Style="{StaticResource Muted}" Margin="0,4,0,3" />
                                 <ItemsControl ItemsSource="{Binding BattleRoyaleServers}" ItemTemplate="{StaticResource ServerRow}" />
                             </StackPanel>
                         </Border>

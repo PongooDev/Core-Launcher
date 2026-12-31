@@ -152,6 +152,7 @@ public sealed class RunningGame : IServerInstance
     private long _coreLoadedAt;
     private long _logLines;
     private volatile string? _logProblem;
+    private volatile bool _stopped;
 
     internal RunningGame(GameStart start, GameProcess process, List<(DllRole Role, string Path)> dlls, LauncherPaths paths, LogChannel log,
         Func<long>? milliseconds = null, string? fallbackLogs = null)
@@ -204,7 +205,14 @@ public sealed class RunningGame : IServerInstance
     /// <summary>Completes once the process has exited and its logs have been read to the end and moved.</summary>
     public Task Finished { get; }
 
-    public void Terminate() => Process.Terminate();
+    /// <summary>Set before <see cref="Finished"/> completes when it went down by itself.</summary>
+    public GameCrash? Crash { get; private set; }
+
+    public void Terminate()
+    {
+        _stopped = !Exited.IsCompleted;
+        Process.Terminate();
+    }
 
     public IReadOnlyList<int> UdpPorts() => Process.UdpPorts();
 
@@ -282,11 +290,50 @@ public sealed class RunningGame : IServerInstance
         }
 
         var code = await exited;
+        var exitedAt = DateTime.UtcNow;
         _start.Output.Write($"(launcher) exited with 0x{code:X8}");
         _log.Write($"{_start.Label}: pid {Id} exited with 0x{code:X8} after {DateTime.UtcNow - StartedAt:hh\\:mm\\:ss}");
         _stop.Cancel();
         _awake?.Dispose();
-        MoveLogs(tails);
+        var logs = MoveLogs(tails);
+        try
+        {
+            Crash = _stopped ? null : LookForCrash(code, exitedAt, logs);
+        }
+        catch (Exception exception)
+        {
+            // Whoever waits for Finished goes on without it.
+            _log.Write($"{_start.Label}: couldn't look into its end: {exception.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Whether it crashed, and what it was. Reads the engine's log now: the next start renames it. A hang ends with exit code
+    /// 0, so only the log tells it from a game the player closed.
+    /// </summary>
+    private GameCrash? LookForCrash(uint code, DateTime exitedAt, List<string> logs)
+    {
+        if (!GameCrash.IsCrash(code) && code != 0)
+        {
+            return null;
+        }
+
+        var server = _dlls.Any(dll => dll.Role == DllRole.Server);
+        var engineLog = EngineLog.Find(Path.Combine(server ? _paths.ServerSaved : Path.Combine(_paths.GameUserDir, "Saved"), "Logs"), StartedAt, exitedAt);
+        var end = engineLog is null ? null : EngineLog.ReadEnd(engineLog);
+        if (!GameCrash.IsCrash(code) && end is not { Hang: true } and not { Fatal: true })
+        {
+            return null;
+        }
+
+        if (engineLog is not null && EngineLog.Keep(engineLog, _paths.CoreLogs, Id) is { } kept)
+        {
+            logs.Add(kept);
+        }
+
+        var crash = new GameCrash(new DateTimeOffset(exitedAt).ToLocalTime(), code, exitedAt - StartedAt, end is { Hang: true }, end?.Cause ?? CrashCause.Unknown, logs);
+        _log.Write($"{_start.Label}: that was a {(crash.Hang ? "hang" : "crash")}{(crash.Hint is { } hint ? $". {hint}" : "")}{(engineLog is null ? "; the game's own log wasn't found" : "")}");
+        return crash;
     }
 
     /// <summary>
@@ -384,7 +431,8 @@ public sealed class RunningGame : IServerInstance
     private IReadOnlyList<LogSource> Sources(IEnumerable<string> paths) =>
         [.. _dlls.Zip(paths, (dll, path) => new LogSource(_dlls.Count > 1 ? $"[{dll.Role}] " : "", path))];
 
-    private void MoveLogs(List<LogTail> tails)
+    /// <summary>Returns the logs there are, where they are now.</summary>
+    private List<string> MoveLogs(List<LogTail> tails)
     {
         // Each log on its own: one that can't be moved (a crash reporter still holding it) used to leave the others
         // behind next to the exe too, and skip the clean-up.
@@ -410,6 +458,7 @@ public sealed class RunningGame : IServerInstance
         // The slot's next server may already have taken the tab over.
         _start.Output.ReplaceSources(_sources, Sources(paths));
         CoreLogFiles.Prune(_paths.CoreLogs, DateTime.UtcNow);
+        return [.. paths.Where(File.Exists)];
     }
 
     public void Dispose()
