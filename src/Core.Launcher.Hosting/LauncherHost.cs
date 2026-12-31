@@ -1300,12 +1300,19 @@ public sealed class LauncherHost : IAsyncDisposable
     /// <summary>
     /// Starts the log with a note when Core doesn't fully support the build: its support is in progress, or it is
     /// unsupported (which only gets this far with Allow unsupported builds on, or the Core DLLs turned on by hand).
+    /// And when another project's DLL is beside its exe.
     /// </summary>
     private static void WarnAboutSupport(BuildSettings build, LogChannel output)
     {
         if (KnownBuilds.SupportWarning(build) is { } warning)
         {
             output.Write($"(launcher) {warning}");
+        }
+
+        // The players send this log when the start fails.
+        if (ForeignDlls.Problem(build) is { } dlls)
+        {
+            output.Write($"(launcher) {dlls}");
         }
     }
 

@@ -5,7 +5,7 @@ namespace Core.Launcher.Hosting.Builds;
 
 /// <summary>
 /// What is wrong with a copy of a build on this PC: its exe gone, a download that isn't complete, paks cut short, files
-/// OneDrive keeps online only. The game only closes or hangs on them. A warning, never a reason not to start.
+/// OneDrive keeps online only, another project's DLL beside the exe (<see cref="ForeignDlls"/>). The game only closes or hangs on them. A warning, never a reason not to start.
 /// </summary>
 public static class BuildCheck
 {
@@ -69,7 +69,7 @@ public static class BuildCheck
                     .Where(path => !IsPlayersPak(path))
                     .Select(path => IoStore.Problem(path + ".pak")).OfType<string>()
                     .Order(StringComparer.OrdinalIgnoreCase).ToList();
-            return broken.Count == 0 ? null
+            return broken.Count == 0 ? ForeignDlls.Problem(build)
                 : $"This copy of {build.Name} isn't complete: {List(broken)} in {folder} {(broken.Count == 1 ? "is" : "are")} missing or cut short. Copy or download the build again.";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -91,5 +91,5 @@ public static class BuildCheck
     public static string ExecutableMissing(BuildSettings build) =>
         $"{Path.GetFileName(build.ExecutablePath)} is missing from {build.Name}: an antivirus removed it, or the copy isn't complete. Allow {build.Path} in your antivirus, then put the file back or copy the build again.";
 
-    private static bool IsOnlineOnly(string path) => File.GetAttributes(path).HasFlag(OnlineOnly);
+    internal static bool IsOnlineOnly(string path) => File.GetAttributes(path).HasFlag(OnlineOnly);
 }
