@@ -2,7 +2,7 @@
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
 2.0.16
-Fortnite 16.00: turn on Zero Crisis Finale under Servers to play the season's story mission.
+16.00: turn on Zero Crisis Finale under Servers to play the story mission.
 
 2.0.15
 Corey's battle bus looks and flies better while your game starts.
