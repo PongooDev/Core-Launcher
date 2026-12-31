@@ -57,7 +57,7 @@ public sealed class PartyRoyaleServerTests
         Assert.Equal([KnownBuilds.Creative, KnownBuilds.PartyRoyale, KnownBuilds.BattleRoyaleIsland], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1521));
         Assert.Equal([KnownBuilds.Creative, KnownBuilds.PartyRoyale, KnownBuilds.BattleRoyaleIsland], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1530));
         Assert.Equal([KnownBuilds.Creative, KnownBuilds.PartyRoyale, KnownBuilds.BattleRoyaleIsland], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1550));
-        Assert.Equal([KnownBuilds.Creative, KnownBuilds.PartyRoyale, KnownBuilds.BattleRoyaleIsland], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1600));
+        Assert.Equal([KnownBuilds.Creative, KnownBuilds.PartyRoyale, KnownBuilds.BattleRoyaleIsland, KnownBuilds.ZeroCrisisFinale], KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1600));
         Assert.DoesNotContain(KnownBuilds.PartyRoyale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1241));
         Assert.DoesNotContain(KnownBuilds.PartyRoyale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1240));
         Assert.DoesNotContain(KnownBuilds.PartyRoyale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1200));

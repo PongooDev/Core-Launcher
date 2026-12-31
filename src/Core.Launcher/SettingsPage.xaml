@@ -394,6 +394,10 @@
                                                                   More="Party Royale plays on an island of its own: with 12.50 or later selected, one more server starts on that island and hosts only Party Royale. The other servers never take its matches, so without it its queue waits.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostPartyRoyale}" />
                             </local:SettingRow>
+                            <local:SettingRow Header="Zero Crisis Finale" Hint="16.00, a server of its own"
+                                                                  More="16.00's story mission, played once before a player's first lobby, on a map of its own: with 16.00 selected, one more server starts on that map and hosts only the mission. Wait until it is ready before you start the game. Without it, players go straight to the lobby.">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostZeroCrisisFinale}" />
+                            </local:SettingRow>
                             <local:SettingRow Header="Battle Royale island (Creative)" Hint="13.00 and later, a server of its own"
                                                                   More="The whole Battle Royale map as a Creative island: with 13.00 or later selected, one more server hosts only that, one player's island at a time. Players only have the island while Unreleased Creative Islands is on in the admin panel (Settings, Gameplay, STW &amp; Cosmetics). With the Creative server on too, a party goes to the server of the island its leader used last, and waits while that one is in a match. With one of the two on, it takes every Creative party.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostBattleRoyaleIsland}" />

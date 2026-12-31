@@ -342,6 +342,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HostBattleRoyaleIsland { get; set; }
 
+    /// <summary>The selected build plays the Zero Crisis Finale before the first lobby (16.00): the page offers to host it.</summary>
+    [ObservableProperty]
+    public partial bool HasZeroCrisisFinale { get; set; }
+
+    /// <summary>Host the Zero Crisis Finale's own server too (<see cref="ServerSettings.HostZeroCrisisFinale"/>).</summary>
+    [ObservableProperty]
+    public partial bool HostZeroCrisisFinale { get; set; }
+
     /// <summary>Asks whether to turn on the admin panel's Unreleased Creative Islands with the server; set by the window.</summary>
     public Func<bool>? AskUnreleasedIslands { get; set; }
 
@@ -644,6 +652,8 @@ public sealed partial class MainViewModel : ObservableObject
             HostPartyRoyale = settings.Servers.HostPartyRoyale;
             HasBattleRoyaleIsland = playlistServers.Contains(KnownBuilds.BattleRoyaleIsland);
             HostBattleRoyaleIsland = settings.Servers.HostBattleRoyaleIsland;
+            HasZeroCrisisFinale = playlistServers.Contains(KnownBuilds.ZeroCrisisFinale);
+            HostZeroCrisisFinale = settings.Servers.HostZeroCrisisFinale;
             UsingRemote = settings.Backend.UseRemote;
             HostingOffText = UsingRemote
                 ? $"You're playing on {_host.BackendDescription}. Turn on hosting to run matches for it from this PC: your friend adds this PC's public IP under Settings → Trusted Hosting IPs in their admin panel first."
@@ -1433,6 +1443,18 @@ public sealed partial class MainViewModel : ObservableObject
         Save(updated);
     }
 
+    partial void OnHostZeroCrisisFinaleChanged(bool value)
+    {
+        if (_syncing || value == _host.Settings.Servers.HostZeroCrisisFinale)
+        {
+            return;
+        }
+
+        var updated = SettingsStore.Clone(_host.Settings);
+        updated.Servers.HostZeroCrisisFinale = value;
+        Save(updated);
+    }
+
     partial void OnHostBattleRoyaleIslandChanged(bool value)
     {
         if (_syncing || value == _host.Settings.Servers.HostBattleRoyaleIsland)
@@ -1701,7 +1723,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// The name of the build <paramref name="slot"/>'s server hosts when it isn't the selected build, and the playlist
-    /// it hosts alone (The Combine, Creative, Party Royale, the Battle Royale island); otherwise null.
+    /// it hosts alone (The Combine, Creative, Party Royale, the Battle Royale island, the Zero Crisis Finale); otherwise null.
     /// </summary>
     private string? OtherBuild(ServerSlotView slot)
     {

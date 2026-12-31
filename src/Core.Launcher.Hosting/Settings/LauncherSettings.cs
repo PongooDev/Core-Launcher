@@ -275,6 +275,13 @@ public sealed class ServerSettings
     public bool HostBattleRoyaleIsland { get; set; }
 
     /// <summary>
+    /// On 16.00, one more Battle Royale server, started on the Zero Crisis Finale's own map, that hosts only that mission
+    /// (<see cref="Builds.KnownBuilds.ZeroCrisisFinale"/>). Off by default, as it is one more game process: without it players
+    /// go straight to the lobby.
+    /// </summary>
+    public bool HostZeroCrisisFinale { get; set; }
+
+    /// <summary>
     /// Before a build's servers start, install its server assets pak (server-only content the PC paks lack) from
     /// Core-ServerAssets into its Paks folder, verified by SHA-256 (<see cref="Components.ServerAssets"/>). Off removes Core's pak.
     /// </summary>

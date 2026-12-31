@@ -690,7 +690,7 @@ public static partial class KnownBuilds
 
     /// <summary>
     /// How many servers the launcher keeps running for this build: Battle Royale's come on top of the others, and the
-    /// playlist servers (The Combine's, Creative's, Party Royale's, the Battle Royale island's) after them (<see cref="HostedPlaylistServers"/>).
+    /// playlist servers (The Combine's, Creative's, Party Royale's, the Battle Royale island's, the Zero Crisis Finale's) after them (<see cref="HostedPlaylistServers"/>).
     /// </summary>
     public static int ServerCount(ServerSettings servers, BuildSettings? build) =>
         servers.Instances + (build is not null && HasBattleRoyale(build.Changelist) ? servers.BattleRoyaleInstances : 0)
@@ -736,26 +736,37 @@ public static partial class KnownBuilds
     public static readonly PlaylistServer BattleRoyaleIsland = new("Battle Royale island", "Playlist_PlaygroundV2", null, "-CoreCreativeBattleRoyaleIsland");
 
     /// <summary>
+    /// The Zero Crisis Finale (Playlist_Yogurt, up to 48 players, a team each), 16.00's (CL-15685441) story mission: a player's
+    /// first launch plays it before the lobby, on a map of its own. CoreV2 makes a server started there serve only that playlist
+    /// and every other server exclude it, and Core-Backend gives players the mission only while such a server runs: without
+    /// one they go straight to the lobby.
+    /// </summary>
+    public static readonly PlaylistServer ZeroCrisisFinale = new("Zero Crisis Finale", "Playlist_Yogurt", "/Yogurt/Levels/Apollo_Terrain_Yogurt?playlist=Playlist_Yogurt");
+
+    /// <summary>
     /// The playlists this build plays on servers of their own: <see cref="TheCombine"/> from 10.40 to 14.50, <see cref="Creative"/>
-    /// on 12.00 and later, <see cref="PartyRoyale"/> on 12.50 and later, <see cref="BattleRoyaleIsland"/> on 13.00 and later. Empty for an unsupported build.
+    /// on 12.00 and later, <see cref="PartyRoyale"/> on 12.50 and later, <see cref="BattleRoyaleIsland"/> on 13.00 and later,
+    /// <see cref="ZeroCrisisFinale"/> on 16.00 alone. Empty for an unsupported build.
     /// </summary>
     public static IReadOnlyList<PlaylistServer> PlaylistServersOf(int changelist) =>
         Find(changelist) is not { BattleRoyale: true } build ? []
         : [.. changelist is >= Fortnite1040 and < Fortnite1460 ? [TheCombine] : Array.Empty<PlaylistServer>(),
            .. build.Creative && changelist >= Fortnite1200 ? [Creative] : Array.Empty<PlaylistServer>(),
            .. changelist >= Fortnite1250 ? [PartyRoyale] : Array.Empty<PlaylistServer>(),
-           .. build.Creative && changelist >= Fortnite1300 ? [BattleRoyaleIsland] : Array.Empty<PlaylistServer>()];
+           .. build.Creative && changelist >= Fortnite1300 ? [BattleRoyaleIsland] : Array.Empty<PlaylistServer>(),
+           .. changelist == Fortnite1600 ? [ZeroCrisisFinale] : Array.Empty<PlaylistServer>()];
 
     /// <summary>
     /// The <see cref="PlaylistServersOf"/> servers the launcher runs for <paramref name="build"/>: each one whose switch is on
     /// (<see cref="ServerSettings.HostTheCombine"/>, <see cref="ServerSettings.HostCreative"/>, <see cref="ServerSettings.HostPartyRoyale"/>,
-    /// <see cref="ServerSettings.HostBattleRoyaleIsland"/>).
+    /// <see cref="ServerSettings.HostBattleRoyaleIsland"/>, <see cref="ServerSettings.HostZeroCrisisFinale"/>).
     /// </summary>
     public static IReadOnlyList<PlaylistServer> HostedPlaylistServers(ServerSettings servers, BuildSettings? build) =>
         build is null ? []
         : [.. PlaylistServersOf(build.Changelist).Where(playlist =>
             (playlist == TheCombine && servers.HostTheCombine) || (playlist == Creative && servers.HostCreative)
-            || (playlist == PartyRoyale && servers.HostPartyRoyale) || (playlist == BattleRoyaleIsland && servers.HostBattleRoyaleIsland))];
+            || (playlist == PartyRoyale && servers.HostPartyRoyale) || (playlist == BattleRoyaleIsland && servers.HostBattleRoyaleIsland)
+            || (playlist == ZeroCrisisFinale && servers.HostZeroCrisisFinale))];
 
     /// <summary>The known build's name ("Fortnite 1.2 (CL-3541083)"), or null for an unsupported changelist.</summary>
     public static string? NameOf(int changelist) => Find(changelist)?.Name;
