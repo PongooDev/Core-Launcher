@@ -2,8 +2,8 @@
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
 2.0.13
-Fortnite 15.50 is fully supported now.
-Fortnite 16.00 is in the list of builds, in development.
+Corey has a look for Chapter 2 Season 6.
+Fortnite 15.50 is fully supported now, and 16.00 is in development.
 
 2.0.12
 Servers can host the whole Battle Royale map as a Creative island (13.00 on).

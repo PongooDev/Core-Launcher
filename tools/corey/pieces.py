@@ -218,6 +218,20 @@ hat('bounty', 22, 24, '''
 ...OoO..............
 ....OO..............
 ''')
+hat('furhood', 22, 24, '''
+...nn.........nn...
+..nnnn.......nnnn..
+..ncCnn.....nnCcn..
+..ncCnnnnnnnnnCcn..
+...nnnnNnnnNnnnn...
+..nnnnnnnNnnnnnnn..
+..nnNnnnnnnnnNnnn..
+.cccccccccccccccccc
+.CcCccCccCccCccCcCc
+cC................C
+CC.................
+C..................
+''')
 
 # ---- on his face, round his neck, on his body ----
 piece('shades', 'face', 'face', 58, text('''
@@ -521,6 +535,29 @@ def coins(i):
 
 piece('coins', 'scene', 'ground', 30, *[(300, coins(i)) for i in range(4)])
 
+HEN = ['''
+......rr.
+.....wwww
+.....wkwoo
+w....wwwr.
+ww..wwww..
+wwwwwwwww.
+.wwggwwww.
+.wwwwwww..
+...o.o....
+''', '''
+..........
+w.........
+ww........
+wwwwwwwrr.
+wwwwwwwwww
+.wwggwwwkwo
+.wwwwwwwwwo
+..wwwww.r.
+...o.o....
+''']
+piece('hen', 'scene', 'ground', 30, *[(ms, prop(text(HEN[n], C, 47, 45))) for ms, n in ((1400, 0), (180, 1), (160, 0), (180, 1), (900, 0))])
+
 
 def sparkles(i, cols=(YELLOW, W, MAGENTA)):
     px = {}
@@ -578,4 +615,5 @@ LOOKS = {
     's13': ('Shark', 'season', {'season': 13}, ['swimring', 'shark_back', 'shark_front'], 'idle_s13'),
     's14': ('Hero', 'season', {'season': 14}, ['herocape', 'heroclasp'], 'idle_s14'),
     's15': ('Bounty hunter', 'season', {'season': 15}, ['bounty', 'coins'], 'idle_s15'),
+    's16': ('Wild', 'season', {'season': 16}, ['furhood', 'hen'], 'idle_s16'),
 }

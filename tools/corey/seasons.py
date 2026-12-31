@@ -106,3 +106,20 @@ def coin(y, n):
 
 A['idle_s15'] = anim([f(300, arm='side', over=coin(34, 0))] + [f(90, arm='side', look=(-2, -1 if y < 26 else 0), over=coin(y, n)) for n, y in enumerate((28, 22, 17, 14, 13, 14, 17, 22, 28))]
                      + [f(140, arm='side', over=coin(34, 0)), f(700, arm='side', over=coin(34, 0) | {(23, 31): W, (22, 32): W, (24, 32): W, (23, 33): W}, **H)], False, scene=True)
+
+
+# 16: shoots an arrow at a target
+def bow(pull):
+    px = {(17, 36): BROWN, (16, 37): BROWN, (15, 38): BROWN2, (14, 39): BROWN, (14, 40): BROWN, (14, 41): BROWN2, (14, 42): BROWN, (15, 43): BROWN2, (16, 44): BROWN, (17, 45): BROWN}
+    return prop(px) | {(18 + (pull if 39 <= y <= 42 else pull // 2 if 38 <= y <= 43 else 0), y): W for y in range(37, 45)}
+
+
+def arrow(x):
+    return prop({(x + i, 40): YELLOW2 for i in range(1, 7)} | {(x, 40): W, (x + 7, 39): RED, (x + 7, 41): RED})
+
+
+_target = prop(text('rrr\nrwr\nwrw\nrwr\nrrr', C, 3, 38) | {(4, y): BROWN for y in range(43, 54)})
+A['idle_s16'] = anim([f(300, arm='side', look=(-1, 0), under=_target, over=bow(0) | arrow(11)), f(200, arm='side', look=(-2, 0), under=_target, over=bow(1) | arrow(12)),
+                      f(600, arm='side', look=(-2, 0), under=_target, over=bow(2) | arrow(13)), f(70, arm='side', look=(-2, 0), under=_target, over=bow(0) | arrow(8)),
+                      f(110, arm='side', look=(-2, 0), eyes='wide', under=_target, over=bow(0) | arrow(5)), f(500, arm='side', look=(-2, 0), under=_target, over=bow(0) | arrow(5)),
+                      f(800, arm='up', under=_target, over=arrow(5), **H)], False)
