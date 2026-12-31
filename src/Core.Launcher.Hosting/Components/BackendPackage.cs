@@ -22,6 +22,7 @@ public sealed class BackendPackage
     private const string StagingSuffix = ".staging";
 
     private readonly LauncherPaths _paths;
+    private readonly MarkerFile<Marker> _marker;
     private readonly GitHubClient _github;
     private readonly NodeRuntime _node;
     private readonly Action<string> _log;
@@ -38,6 +39,7 @@ public sealed class BackendPackage
         _github = github;
         _node = node;
         _log = log;
+        _marker = new MarkerFile<Marker>(MarkerPath);
     }
 
     /// <summary>Replaces npm ci (tests): node.exe, the version's folder.</summary>
@@ -57,7 +59,7 @@ public sealed class BackendPackage
         {
             try
             {
-                var marker = JsonSerializer.Deserialize<Marker>(File.ReadAllText(MarkerPath));
+                var marker = _marker.Read();
                 if (marker is not { Id.Length: > 0, Folder.Length: > 0 })
                 {
                     return null;

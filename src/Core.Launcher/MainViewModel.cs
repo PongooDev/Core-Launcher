@@ -42,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject
     private const int MaxToasts = 4;
     private static readonly TimeSpan ToastLifetime = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan BuildCheckedAgain = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan BuildSeenAgain = TimeSpan.FromSeconds(5);
 
     private readonly LauncherHost _host;
     private readonly DispatcherTimer _clock;
@@ -618,8 +619,9 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             SelectedBuild = settings.FindSelectedBuild();
+            var disk = LookAtBuild(SelectedBuild);
             BuildDetail = SelectedBuild is not { } selected ? "Pick the Fortnite folder to add it"
-                : !File.Exists(selected.ExecutablePath) ? (Directory.Exists(selected.Path) ? "The game's exe is missing" : "Build folder not found")
+                : disk is { HasExecutable: false } ? (disk.HasFolder ? "The game's exe is missing" : "Build folder not found")
                 : string.Join(" · ", new[]
                 {
                     KnownBuilds.VersionOf(selected.Changelist) is { } version && PresenceText.Season(version) is { } season ? season
@@ -633,7 +635,7 @@ public sealed partial class MainViewModel : ObservableObject
                 }.Where(part => part is not null));
             BuildTip = SelectedBuild is null ? "" : string.Join(" · ", new[]
             {
-                BuildVersion.Read(SelectedBuild.Path)?.Engine,
+                disk?.Engine,
                 SelectedBuild.Changelist > 0 ? $"CL {SelectedBuild.Changelist}" : null,
                 SelectedBuild.Path,
             }.Where(part => !string.IsNullOrEmpty(part)));
@@ -681,7 +683,7 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshLocalHttps(settings);
             RefreshFirewall(settings);
             CheckBuild();
-            RefreshStatus(settings);
+            RefreshStatus(settings, disk);
             RefreshHomeTiles();
             HasActivity = Activity.Count > 0;
             TryPromptLocalHttps();
@@ -782,6 +784,49 @@ public sealed partial class MainViewModel : ObservableObject
         PlayersSummary = !_host.Servers.Enabled ? "—" : inMatches == 1 ? "1 player" : $"{inMatches} players";
         PlayersDetail = !_host.Servers.Enabled ? "No hosted matches" : inMatches == 0 ? "Nobody in a hosted match" : "In the matches this PC hosts";
         PlayersBrush = Brush(!_host.Servers.Enabled ? "IdleBrush" : inMatches > 0 ? "GoodBrush" : "IdleBrush");
+    }
+
+    /// <summary>What the chosen build's folder looked like at the last look.</summary>
+    private sealed record BuildOnDisk(string Path, string Executable, bool HasFolder, bool HasExecutable, string? Engine)
+    {
+        public static BuildOnDisk Of(string path, string executable) =>
+            new(path, executable, Directory.Exists(path), File.Exists(executable), BuildVersion.Read(path)?.Engine);
+    }
+
+    private BuildOnDisk? _disk;
+    private long _diskSeenAt;
+    private bool _diskAsked;
+
+    /// <summary>
+    /// The last look at the build's folder, and starts the next one now and then, off the window's thread: a sleeping disk
+    /// held the window up for seconds. Null until the first answer; nothing is said against the build then.
+    /// </summary>
+    private BuildOnDisk? LookAtBuild(BuildSettings? build)
+    {
+        if (build is null)
+        {
+            return null;
+        }
+
+        var known = _disk is { } disk && disk.Path == build.Path && disk.Executable == build.ExecutablePath ? disk : null;
+        if (!_diskAsked && (known is null || Stopwatch.GetElapsedTime(_diskSeenAt) >= BuildSeenAgain))
+        {
+            AskDisk(build.Path, build.ExecutablePath);
+        }
+
+        return known;
+    }
+
+    private async void AskDisk(string path, string executable)
+    {
+        _diskAsked = true;
+        var seen = await Task.Run(() => BuildOnDisk.Of(path, executable));
+        (_diskAsked, _diskSeenAt) = (false, Stopwatch.GetTimestamp());
+        if (seen != _disk)
+        {
+            _disk = seen;
+            QueueRefresh();
+        }
     }
 
     /// <summary>
@@ -1039,7 +1084,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>One plain sentence about whether the player can play, with the one thing that fixes it when not.</summary>
-    private void RefreshStatus(LauncherSettings settings)
+    private void RefreshStatus(LauncherSettings settings, BuildOnDisk? disk)
     {
         var backend = _host.Backend;
         var build = settings.FindSelectedBuild();
@@ -1063,9 +1108,9 @@ public sealed partial class MainViewModel : ObservableObject
             (text, brush) = ("Add your Fortnite build to play", "BusyBrush");
             (actionText, action) = ("Choose build folder", ChooseBuildFolder);
         }
-        else if (!File.Exists(build.ExecutablePath))
+        else if (disk is { HasExecutable: false })
         {
-            (text, brush) = (Directory.Exists(build.Path) ? BuildCheck.ExecutableMissing(build) : $"The {build.Name} folder can't be found", "BadBrush");
+            (text, brush) = (disk.HasFolder ? BuildCheck.ExecutableMissing(build) : $"The {build.Name} folder can't be found", "BadBrush");
             (actionText, action) = ("Choose build folder", ChooseBuildFolder);
         }
         else if (!KnownBuilds.CanPlay(build))

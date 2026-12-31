@@ -12,6 +12,7 @@ public sealed class NodeRuntime
     private const string Dist = "https://nodejs.org/dist/";
 
     private readonly LauncherPaths _paths;
+    private readonly MarkerFile<InstalledNode> _marker;
     private readonly HttpClient _http;
     private readonly Action<string> _log;
 
@@ -20,6 +21,7 @@ public sealed class NodeRuntime
         _paths = paths;
         _http = http;
         _log = log;
+        _marker = new MarkerFile<InstalledNode>(MarkerPath);
     }
 
     private string MarkerPath => Path.Combine(_paths.Runtime, "node.json");
@@ -35,7 +37,7 @@ public sealed class NodeRuntime
         {
             try
             {
-                return JsonSerializer.Deserialize<InstalledNode>(File.ReadAllText(MarkerPath));
+                return _marker.Read();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
             {
