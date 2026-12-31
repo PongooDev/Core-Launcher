@@ -150,6 +150,46 @@ public sealed class ExtrasTests
         Assert.Equal((new PlayerStats(0, 2, 0), 1, true), (stats.Stats, reads, first.IsCompleted));
     }
 
+    [Fact]
+    public async Task APasswordTheBackendRefusedIsntSentAgainUntilItChanges()
+    {
+        using var folder = new TempFolder();
+        await using var host = new LauncherHost(new LauncherPaths(folder.Combine("Launcher")));
+        void Save(string password)
+        {
+            var settings = SettingsStore.Clone(host.Settings);
+            (settings.PlayerName, settings.Password) = ("Player", password);
+            (settings.Backend.UseRemote, settings.Backend.Remote.Address) = (true, "127.0.0.1:5711");
+            host.SaveSettings(settings);
+        }
+
+        Save("wrong");
+        var (sent, status) = (0, HttpStatusCode.BadRequest);
+        using var http = new HttpClient(new Answer(_ =>
+        {
+            ++sent;
+            return new HttpResponseMessage(status) { Content = new StringContent("{}") };
+        }));
+        var stats = new StatsViewModel(host, http);
+        await stats.RefreshAsync();
+        Assert.Contains("didn't accept", stats.Note);
+        // As if the card came into view again long after.
+        var readAt = typeof(StatsViewModel).GetField("_readAt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        readAt.SetValue(stats, DateTime.MinValue);
+        await stats.RefreshAsync();
+        Assert.Equal(1, sent);
+
+        // Another password, a game that was played, and a backend that was only out of order are asked again.
+        Save("another");
+        status = HttpStatusCode.InternalServerError;
+        readAt.SetValue(stats, DateTime.MinValue);
+        await stats.RefreshAsync();
+        Assert.DoesNotContain("didn't accept", stats.Note);
+        readAt.SetValue(stats, DateTime.MinValue);
+        await stats.RefreshAsync();
+        Assert.Equal(3, sent);
+    }
+
     /// <summary>Answers from this process, once the gate opens.</summary>
     private sealed class Slow(Task gate, Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
