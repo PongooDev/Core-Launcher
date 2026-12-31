@@ -17,9 +17,12 @@ visible. `build.py` stops if a piece fills the mouth gap or covers too much gree
 Never mirror him in the launcher: mirrored he is no C. Left has its own drawings (`walk_left`, `point_left`).
 
 ## What he does
-- Drawings: `anims.py` (walking, sitting, dancing), `trips.py` (bus, glider, throw, petting, eyes), `drops.py` (held, let go, sitting on the ground, small
+- Drawings: `anims.py` (walking, sitting, dancing), `bus.py` (his bus and the clouds it flies past), `trips.py` (riding it, glider, throw, petting, eyes), `drops.py` (held, let go, sitting on the ground, small
   idles), `pastimes.py` (headphones, fishing, ramp, chest, bush, peeking, campfire). `overview.py` draws each as a strip.
 - When: rules without a screen, with tests in `TricksTests` and `CoreyTests`: `CoreyMind` (idles), `Sitting` and `Drops` (`CoreyRest.cs`), `Pastimes`,
   `Flights`. `LiveCorey` and its parts (`LiveCorey.*.cs`) carry them out on the one clock.
 - Something that needs more room than he does says how much (`Pastime`); it is done only where that covers nothing. A new one also goes into
   `LiveCorey.IsPastime`, or news and bubbles don't end it.
+- The start of a game (`LiveCorey.Trips.cs`): the bus lands, he hops in, it lifts off and flies on the spot past the clouds (`SkyView`) until the game's own
+  window is there (`GameWindows`; the engine's splash is not it), then it takes off. A start that fails lands it again. Pictures of it, 20 a second, and what
+  it costs: `CoreyPictures` with `CORE_PICTURES=<folder>` and `CORE_PICTURES_ONLY=bus` (`CORE_PICTURES_COST=1`: only the cost).

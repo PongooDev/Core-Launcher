@@ -1,21 +1,7 @@
-"""What he does with the launcher and the mouse: the bus, the glider, being thrown and being petted."""
+"""What he does with the launcher and the mouse: riding on the bus, the glider, being thrown and being petted."""
 from anims import A, H
 from body import *
-from extras import E, raw
 from props import *
-
-
-# ---- The bus. It faces right; its open back is where he stands: his feet at x 20, y 46 (LiveCorey.Trips.cs has the same numbers).
-def balloon(cx, cy, rx, ry):
-    px = {}
-    for y in range(-ry, ry + 1):
-        for x in range(-rx, rx + 1):
-            if (x / (rx + .4)) ** 2 + (y / (ry + .4)) ** 2 <= 1:
-                stripe = int(abs(x) / max(1, rx * (1 - (y / (ry + 1)) ** 2) ** .5) * 3)
-                px[(cx + x, cy + y)] = (YELLOW if y < 6 else YELLOW2) if stripe == 1 else (MAGENTA if y < 6 else (196, 58, 214))
-    for x in range(-rx + 7, -rx + 11):
-        px[(cx + x, cy - ry + 3)] = PINK
-    return px
 
 
 def rope(x0, y0, x1, y1):
@@ -23,39 +9,13 @@ def rope(x0, y0, x1, y1):
     return {(x0 + round((x1 - x0) * i / n), y0 + round((y1 - y0) * i / n)): C['C'] for i in range(n + 1)}
 
 
-def bus(i):
-    px = rope(18, 19, 9, 38) | rope(46, 19, 53, 37) | rope(25, 21, 27, 45)
-    px |= outlined(balloon(32, 11, 18, 9), K, B)
-    px |= outlined(text('ggg\nhhh', C, 31, 24)) | text(('.y.\n.o.', 'yoy\n.y.', '.o.\nyoy')[i % 3], C, 31, 22)
-    b = text('''
-......................bbbbbbbbbbbbbbbbbbbb...
-......................bLLLLLLLLLLLLLLLLLLb...
-......................bwssssbwssssbwssssbb...
-......................bsssssbsssssbsssssSb...
-g.....................bsssssbsssssbsssssSb...
-g.....................bbbbbbbbbbbbbbbbbbbbb..
-g.....................bbbbbbbbbbbbbbbbbbbbbyy
-g.....................BBBBBBBBBBBBBBBBBBBBByy
-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.
-bLLbbLLbbLLbbLLbbLLbbbbbbbbbbbbbbbbbbbbbbbbb.
-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.
-''', C | {'L': SKY}, 9, 38)
-    b |= {(x + a, 48 + c): (GREY if (a, c) in ((1, 1), (2, 1), (1, 2), (2, 2)) else DARK) for x in (15, 43) for a in range(4) for c in range(4) if (a, c) not in ((0, 0), (3, 0), (0, 3), (3, 3))}
-    return px | outlined(b, K, B)
-
-
-E['bus'] = raw([(110, bus(i)) for i in range(3)])
-
-
-def puff(i):
-    """Out of its back, away from him."""
-    return text(('.g\ngg', '.gg\nggg\n.g.', 'g..g\n....\n.g..')[i], C | {'g': ((206, 212, 228), (174, 182, 204), (138, 146, 170))[i]}, (6, 3, 1)[i], (45, 42, 38)[i])
-
-
-# It waits while the game loads: few pictures, for this may take minutes.
-E['bus_wait'] = raw([(500, bus(0)), (500, bus(1)), (500, bus(2)), (300, bus(0) | puff(0)), (300, bus(1) | puff(1)), (400, bus(2) | puff(2))])
+# ---- On the bus (bus.py). A loading game may take minutes: calm pictures, 240 ms or longer.
 A['ride_wait'] = anim([f(1500, look=(1, 0)), f(120, eyes='shut'), f(1300, look=(-2, 0)), f(900, look=(0, -1)), f(120, eyes='shut'), f(1200, look=(0, 1)), f(700, **H)], hide=['hand'])
 A['ride'] = anim([f(170, arm='up', **H), f(170, arm='up2', dy=1, **H), f(170, arm='high', **H), f(170, arm='up2', dy=1, **H)], hide=['hand'])
+A['ride_wave'] = anim([f(260, arm=a, dy=d, **H) for a, d in (('up', 0), ('high', 0), ('up2', 1), ('high', 0), ('up', 0), ('high', 0), ('up2', 1))] + [f(700, **H)], False, 'ride_wait', hide=['hand'])
+A['ride_bounce'] = anim([f(260, dy=d, squash=d, lean=l, arm=a, **H) for d, l, a in ((0, -1, 'side'), (1, 0, 'down'), (0, 1, 'side'), (1, 0, 'down')) * 3], False, 'ride_wait', hide=['hand'])
+A['ride_point'] = anim([f(400, look=(1, 0)), f(300, armr='up', eyes='wide', look=(1, -1)), f(1300, armr='point', look=(1, -1)), f(260, armr='up', **H), f(260, armr='point', dy=1, **H), f(260, armr='up', **H), f(700, **H)],
+                       False, 'ride_wait', hide=['hand'])
 
 
 # ---- The glider: a striped wing on two straps, above any hat.

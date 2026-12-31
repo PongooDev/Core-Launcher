@@ -47,13 +47,35 @@ public sealed class CoreyClock
             field = value;
             if (value)
             {
-                _watch.Start();
+                if (!ByHand)
+                {
+                    _watch.Start();
+                }
+
                 Update();
             }
             else
             {
                 _watch.Stop();
                 _timer.Stop();
+            }
+        }
+    }
+
+    /// <summary>For films: only <see cref="Skip"/> moves the time, however long a picture takes to draw.</summary>
+    internal bool ByHand
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value)
+            {
+                _watch.Stop();
+            }
+            else if (Running)
+            {
+                _watch.Start();
             }
         }
     }

@@ -1095,8 +1095,8 @@ public sealed partial class LiveCorey : ICorey, IActor
         }
 
         // Aboard, above the whole bus.
-        var body = _trip != Trip.Waits ? View.Body
-            : new Rect(_way.In.To.X - Flights.BusHalf * View.Unit, _way.In.To.Y - Flights.BusTall * View.Unit, Flights.BusHalf * 2 * View.Unit, Flights.BusTall * View.Unit);
+        var body = _trip is not (Trip.Lifts or Trip.Waits) ? View.Body
+            : new Rect(_way.Out.From.X - Flights.BusHalf * View.Unit, _way.Out.From.Y - Flights.BusTall * View.Unit, Flights.BusHalf * 2 * View.Unit, Flights.BusTall * View.Unit);
         var hat = View.Pieces.Any(piece => CoreySheet.Shared.Pieces.TryGetValue(piece, out var it) && it.Slot == "head") ? 12 * View.Unit : View.Unit;
         Bubble.PlaceAt(CoreyBubble.Place(Bubble.ActualHeight > 0 ? Bubble.RenderSize : Bubble.DesiredSize, body, hat, new Size(_stage.ActualWidth, _stage.ActualHeight), _taken), body);
     }
@@ -1116,7 +1116,7 @@ public sealed partial class LiveCorey : ICorey, IActor
                     // After the new page is laid out.
                     View.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
                     {
-                        if (_trip is Trip.Comes or Trip.Hops or Trip.Waits)
+                        if (_trip is Trip.Comes or Trip.Hops or Trip.Lifts or Trip.Waits)
                         {
                             WaitElsewhere();
                             return;

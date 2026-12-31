@@ -7,12 +7,28 @@ namespace Core.Launcher;
 /// <summary>Through the air: the bus that takes him along when the game starts, the glider, being thrown; and what the mouse does near him.</summary>
 public sealed partial class LiveCorey
 {
-    private const double BusComes = 1700, HopTakes = 520, BusGoesBack = 1700, StillLoading = 45_000, Hums = 600, BusGoes = 2300, StreakStays = 2600;
+    private const double BusComes = 1700, Settles = 340, HopTakes = 520, Sags = 260, LiftTakes = 900, SinkTakes = 520, BusGoesBack = 1700, StillLoading = 45_000, WaitStep = 250,
+        Gathers = 240, BusGoes = 1750, StreakStays = 2600;
+
+    /// <summary>Waiting in the air, step by step: how far down it hangs, and how the balloon swings.</summary>
+    private static readonly int[] Bobs = [0, 0, 1, 1, 2, 2, 1, 1], Swings = [0, 0, 0, 1, 1, 0, 0, 0, 0, -1, -1, 0];
+
+    /// <summary>The balloon's swing, -2 (hangs back) to 2, facing right and facing left.</summary>
+    private static readonly string[] Flies = Names("bus"), Burns = Names("bus_burn");
 
     private readonly Petting _petting = new();
     private readonly List<(double At, Point Place)> _hand = [];
 
     private SpriteView _bus = null!;
+
+    /// <summary>The side of its open back, before his legs once he stands in it.</summary>
+    private SpriteView _wall = null!;
+    private SkyView _sky = null!, _nearSky = null!;
+    private bool _facesLeft;
+
+    /// <summary>How far along its way in it is, 0 to 1.</summary>
+    private double _came;
+    private double _skySince, _sags, _lifts;
     private Trip _trip;
     private double _tripSince, _busWaits, _called = double.NegativeInfinity;
     private (Way In, Way Out, bool Left) _way;
@@ -43,7 +59,10 @@ public sealed partial class LiveCorey
         Comes,
         Hops,
 
-        /// <summary>He sits in it until the game has its window.</summary>
+        /// <summary>It gives under him, then rises into the air.</summary>
+        Lifts,
+
+        /// <summary>They fly on the spot until the game has its window.</summary>
         Waits,
         Goes,
 
@@ -63,7 +82,15 @@ public sealed partial class LiveCorey
     {
         _bus = new SpriteView(glow: false) { IsHitTestVisible = false, Visibility = Visibility.Hidden };
         Panel.SetZIndex(_bus, -2);
+        _wall = new SpriteView(glow: false) { IsHitTestVisible = false, Visibility = Visibility.Hidden };
+        Panel.SetZIndex(_wall, 1);
+        (_sky, _nearSky) = (new SkyView(before: false), new SkyView(before: true));
+        Panel.SetZIndex(_sky, -3);
+        Panel.SetZIndex(_nearSky, 2);
+        _stage.Children.Add(_sky);
         _stage.Children.Add(_bus);
+        _stage.Children.Add(_wall);
+        _stage.Children.Add(_nearSky);
         _stage.Loaded += (_, _) =>
         {
             if (Window.GetWindow(_stage) is { } window)
@@ -189,9 +216,9 @@ public sealed partial class LiveCorey
         (_way, _trip, _tripSince, _busWaits, _moving, _afterWalk, _aboard) = (way, Trip.Comes, Now, 0, Moving.No, null, false);
         View.IsHitTestVisible = false;
         View.Play(way.Left ? "gaze_right" : "gaze_left", Now);
-        _bus.Mirror = way.Left;
+        (_facesLeft, _came) = (way.Left, 0);
         _bus.MoveTo(way.In.From);
-        _bus.Play("bus", Now);
+        _bus.Play(Flies[Named(0)], Now, again: true);
         _bus.Visibility = Visibility.Visible;
         Clock.Update();
         return true;
@@ -209,8 +236,12 @@ public sealed partial class LiveCorey
             if (Flights.Bus(ledge, ledge.Clamp(_stop.X), View.Unit, Stage, _flown) is { } way)
             {
                 (_way, _trip, _tripSince, _boardedFrom, _aboard) = (way, Trip.Waits, Now, ledge, true);
-                _bus.Mirror = way.Left;
-                _bus.MoveTo(way.In.To);
+                (_facesLeft, _came, _skySince) = (way.Left, 1, Now);
+                _bus.MoveTo(way.Out.From);
+                _bus.Play(Flies[Named(0)], Now, again: true);
+                _wall.Play(WallName, Now);
+                _wall.Visibility = Visibility.Visible;
+                SpreadSky();
                 _stop = new Point(ledge.Clamp(Seat.X), ledge.Y);
                 View.Play("ride_wait", Now);
                 View.IsHitTestVisible = false;
@@ -224,7 +255,7 @@ public sealed partial class LiveCorey
         Appear();
     }
 
-    /// <summary>Waiting, it stands still but for its engine, a few pictures a second.</summary>
+    /// <summary>Waiting may take minutes: four steps a second, in which it bobs, its balloon swings and the clouds pass.</summary>
     private double UpdateWait(double now)
     {
         var (half, tall) = (Flights.BusHalf * View.Unit, Flights.BusTall * View.Unit);
@@ -232,20 +263,28 @@ public sealed partial class LiveCorey
         {
             Look();
             var edge = _boardedFrom is { } from ? _ledges.FirstOrDefault(ledge => ledge.Element == from.Element && ledge.Name == from.Name && Math.Abs(ledge.Y - from.Y) < 2) : null;
-            if (edge is null || !Flights.IsFree(new Way(_way.In.To, _way.In.To), half, tall, _flown) || !Flights.IsFree(_way.Out, half, tall, _flown))
+            if (edge is null || !Flights.IsFree(new Way(_way.In.To, _way.Out.From), half, tall, _flown) || !Flights.IsFree(_way.Out, half, tall, _flown))
             {
                 WaitElsewhere();
                 return now;
             }
+
+            SpreadSky();
         }
 
-        var hum = Math.Floor((now - _tripSince) / Hums);
-        _bus.MoveTo(_way.In.To with { Y = _way.In.To.Y - hum % 2 * View.Unit });
-        _bus.Play("bus_wait", now);
-        Place(Seat);
-        _petRides = PetSeat;
+        var step = (int)((now - _tripSince) / WaitStep + 0.01);
+        var room = (_way.In.To.Y - _way.Out.From.Y) / View.Unit;
+        var burns = step % 28 is > 1 and < 8;
+        _bus.Play((burns ? Burns : Flies)[Named(Swings[step % Swings.Length])], now);
+        MoveBus(_way.Out.From with { Y = _way.Out.From.Y + Math.Min(room, Bobs[step % Bobs.Length]) * View.Unit });
+        if (step % 32 == 14)
+        {
+            // Now and then something else, so a long wait doesn't look stuck. Backwards he doesn't point.
+            View.Play((step / 32 % 3) switch { 0 => "ride_wave", 1 => "ride_bounce", _ => _way.Left ? "ride_wave" : "ride_point" }, now);
+        }
 
-        return new[] { _tripSince + (hum + 1) * Hums, _bus.Update(now), TellLoading(now), _bubbleUntil }.Min();
+        ShowSky(now, 1);
+        return new[] { _tripSince + (step + 1) * WaitStep, _bus.Update(now), TellLoading(now), _bubbleUntil }.Min();
     }
 
     private double UpdateTrip(double now)
@@ -254,19 +293,39 @@ public sealed partial class LiveCorey
         if (!loading && !playing && (_trip == Trip.Waits || (_trip == Trip.Comes && now >= _busWaits)))
         {
             CloseBubble();
-            (_trip, _tripSince, _petRides) = (Trip.GetsOut, now, null);
-            _way.In = new Way(_way.In.From, _bus.Foot);
-            _from = View.Foot;
-            View.Play(_aboard ? "jump" : "idle", now, again: true);
+            (_trip, _tripSince, _petRides, _from) = (Trip.GetsOut, now, null, _bus.Foot);
+            View.Play(_aboard ? "ride_wait" : "idle", now);
         }
 
         var into = now - _tripSince;
+        // When the next picture is due: half as often where it moves slowly, not at all while it stands.
+        var next = now + 16;
+        // First its picture: where he stands depends on it.
+        _bus.Update(now);
         switch (_trip)
         {
             case Trip.Comes:
                 var part = Math.Min(1, into / BusComes);
-                BusAt(_way.In.From + (_way.In.To - _way.In.From) * (1 - (1 - part) * (1 - part)), now);
-                if (part >= 1 && now >= _busWaits)
+                if (part < 1)
+                {
+                    // It brakes all the way, and its balloon swings on ahead.
+                    _came = 1 - Math.Pow(1 - part, 2.2);
+                    _bus.Play(Flies[Named(part < 0.3 ? 0 : part < 0.65 ? 1 : 2)], now);
+                    next = part > 0.7 ? now + 32 : next;
+                    if (part > 0.45 && View.Animation.StartsWith("gaze"))
+                    {
+                        View.Play("wave", now);
+                    }
+                }
+                else if (_came < 1)
+                {
+                    _came = 1;
+                    _bus.Play(_way.Left ? "bus_land_left" : "bus_land", now);
+                }
+
+                next = part < 1 ? next : Math.Max(now + 10, playing ? _busWaits : Math.Max(_busWaits, _tripSince + BusComes + Settles));
+                MoveBus(_way.In.At(_came));
+                if (part >= 1 && now >= _busWaits && (playing || into >= BusComes + Settles))
                 {
                     CloseBubble();
                     (_trip, _tripSince, _from, _stop) = (Trip.Hops, now, View.Foot, View.Foot);
@@ -277,14 +336,46 @@ public sealed partial class LiveCorey
 
                 break;
             case Trip.Hops:
-                BusAt(_way.In.To, now);
+                MoveBus(_way.In.To);
                 var hop = Math.Clamp((into - 110) / (HopTakes - 110), 0, 1);
-                var to = Seat;
-                Place(new Point(_from.X + (to.X - _from.X) * hop, _from.Y + (to.Y - _from.Y) * hop - 4 * 40 * hop * (1 - hop)));
+                HopTo(Seat, hop, 40);
+                if (hop > 0.6)
+                {
+                    // On his way down, behind its side.
+                    _wall.Play(WallName, now);
+                    _wall.Visibility = Visibility.Visible;
+                }
+
                 if (hop >= 1)
                 {
-                    (_trip, _tripSince, _aboard) = (Trip.Waits, now, true);
-                    View.Play("ride_wait", now);
+                    (_trip, _tripSince, _aboard, _skySince) = (Trip.Lifts, now, true, now);
+                    // The game is there already: no time for ceremony.
+                    (_sags, _lifts) = playing ? (90, 380) : (Sags, LiftTakes);
+                    _bus.Play(_way.Left ? "bus_dip_left" : "bus_dip", now, again: true);
+                    View.Play("ride", now);
+                    SpreadSky();
+                }
+
+                break;
+            case Trip.Lifts:
+                var up = Math.Clamp((into - _sags) / _lifts, 0, 1);
+                if (up > 0)
+                {
+                    _bus.Play(Burns[Named(0)], now);
+                }
+
+                next = up > 0 ? now + 32 : _tripSince + _sags + 1;
+                MoveBus(_way.In.To + (_way.Out.From - _way.In.To) * Smooth(up));
+                ShowSky(now, up);
+                TellLoading(now);
+                if (up >= 1)
+                {
+                    (_trip, _tripSince) = (Trip.Waits, now);
+                    if (!playing)
+                    {
+                        View.Play("ride_wait", now);
+                    }
+
                     return now;
                 }
 
@@ -293,25 +384,49 @@ public sealed partial class LiveCorey
                 return UpdateWait(now);
             case Trip.Waits:
                 CloseBubble();
-                (_trip, _tripSince) = (Trip.Goes, now);
-                _bus.Play("bus", now);
+                (_trip, _tripSince, _from) = (Trip.Goes, now, _bus.Foot);
                 View.Play("ride", now);
                 break;
-            case Trip.GetsOut:
-                var down = _aboard ? Math.Clamp((into - 110) / (HopTakes - 110), 0, 1) : 1;
-                if (_aboard)
+            case Trip.GetsOut when _aboard:
+                var down = Math.Min(1, into / SinkTakes);
+                if (down < 1)
                 {
-                    Place(new Point(_from.X + (_stop.X - _from.X) * down, _from.Y + (_stop.Y - _from.Y) * down - 4 * 30 * down * (1 - down)));
-                    if (down >= 1)
-                    {
-                        _aboard = false;
-                        View.Play("land", now, again: true);
-                        _tripSince = now - HopTakes;
-                    }
+                    _bus.Play(Flies[Named(0)], now);
+                    MoveBus(_from + (_way.In.To - _from) * Smooth(down));
+                    ShowSky(now, 1 - down);
+                    next = now + 32;
+                    break;
                 }
 
-                var back = Math.Clamp((into - HopTakes) / BusGoesBack, 0, 1);
-                BusAt(_way.In.To + (_way.In.From - _way.In.To) * back * back, now);
+                if (View.Animation == "ride_wait")
+                {
+                    HideSky();
+                    MoveBus(_way.In.To);
+                    _bus.Play(_way.Left ? "bus_land_left" : "bus_land", now);
+                    View.Play("jump", now);
+                    _from = View.Foot;
+                }
+
+                var off = Math.Clamp((into - SinkTakes - 110) / (HopTakes - 110), 0, 1);
+                HopTo(_stop, off, 30);
+                if (off > 0.3)
+                {
+                    _wall.Visibility = Visibility.Hidden;
+                }
+
+                if (off >= 1)
+                {
+                    (_aboard, _tripSince) = (false, now);
+                    View.Play("land", now, again: true);
+                }
+
+                break;
+            case Trip.GetsOut:
+                // It turns round, unless it came straight from above.
+                var back = Math.Min(1, into / BusGoesBack);
+                _facesLeft = Math.Abs(_way.In.From.X - _way.In.To.X) < 1 ? _way.Left : _way.In.From.X < _way.In.To.X;
+                _bus.Play(Burns[Named(back < 0.15 ? 0 : -1)], now);
+                MoveBus(_way.In.At(_came * (1 - back * back)));
                 if (back >= 1)
                 {
                     EndTrip();
@@ -321,10 +436,16 @@ public sealed partial class LiveCorey
 
                 break;
             case Trip.Goes:
-                var gone = Math.Min(1, into / BusGoes);
-                BusAt(_way.Out.From + (_way.Out.To - _way.Out.From) * gone * gone, now);
-                Place(Seat);
-                _petRides = PetSeat;
+                // First it gathers itself, a little lower, then it is off: slowly, and faster and faster.
+                var gathers = Math.Min(1, into / Gathers);
+                var gone = Math.Clamp((into - Gathers) / BusGoes, 0, 1);
+                next = gone < 0.25 ? now + 32 : next;
+                var low = Math.Max(Math.Min(3 * View.Unit, _way.In.To.Y - _way.Out.From.Y), _from.Y - _way.Out.From.Y);
+                var sunk = gone <= 0 ? _from.Y - _way.Out.From.Y + (low - (_from.Y - _way.Out.From.Y)) * Smooth(gathers) : low * (1 - Smooth(Math.Min(1, gone * 7)));
+                _bus.Play(gone <= 0 ? Flies[Named(1)] : Burns[Named(gone < 0.12 ? 0 : gone < 0.3 ? -1 : -2)], now);
+                var at = _way.Out.At(gone * gone);
+                MoveBus(at with { Y = at.Y + sunk });
+                ShowSky(now, 1 - gone * 3.5, 260 * gone * gone);
                 if (gone >= 1)
                 {
                     Leave();
@@ -334,15 +455,61 @@ public sealed partial class LiveCorey
                 break;
         }
 
-        return Math.Min(now + 16, _bus.Update(now));
+        return Math.Min(next, _bus.Update(now));
     }
 
-    private void BusAt(Point foot, double now) => _bus.MoveTo(foot with { Y = foot.Y + Math.Sin(now / 300) * 1.5 - 1.5 });
+    private static double Smooth(double part) => part * part * (3 - 2 * part);
 
-    private Point Seat => new(_bus.Foot.X + (_way.Left ? 1 : -1) * Flights.SeatAside * View.Unit, _bus.Foot.Y - Flights.SeatUp * View.Unit);
+    private static string[] Names(string kind) => [.. new[] { "", "_left" }.SelectMany(side => new[] { "-2", "-1", "+0", "+1", "+2" }.Select(swing => kind + swing + side))];
+
+    private int Named(int swing) => swing + (_facesLeft ? 7 : 2);
+
+    private string WallName => _way.Left ? "bus_wall_left" : "bus_wall";
+
+    private void MoveBus(Point foot)
+    {
+        _bus.MoveTo(foot);
+        _wall.MoveTo(foot with { Y = foot.Y + Sunk });
+        if (_aboard)
+        {
+            Place(Seat);
+            _petRides = PetSeat;
+        }
+    }
+
+    private void HopTo(Point to, double part, double high) =>
+        Place(new Point(_from.X + (to.X - _from.X) * part, _from.Y + (to.Y - _from.Y) * part - 4 * high * part * (1 - part)));
+
+    private void SpreadSky()
+    {
+        var area = Flights.Sky(_way.Out.From, View.Unit, Stage, _flown);
+        _sky.Over(area, View.Unit);
+        _nearSky.Over(area, View.Unit);
+    }
+
+    private void ShowSky(double now, double strength, double ahead = 0)
+    {
+        // Whole steps, so that waiting they move with the bus.
+        var steps = Math.Floor((now - _skySince) / WaitStep + 0.01) + ahead;
+        _sky.Show(steps, strength, _way.Left);
+        _nearSky.Show(steps, strength, _way.Left);
+    }
+
+    private void HideSky() => _sky.Visibility = _nearSky.Visibility = Visibility.Hidden;
+
+    private void HideBus()
+    {
+        _bus.Visibility = _wall.Visibility = Visibility.Hidden;
+        HideSky();
+    }
+
+    /// <summary>Its springs give in these pictures (bus.py), and who is in it goes down with it.</summary>
+    private double Sunk => (_bus.Animation.StartsWith("bus_land") && _bus.Frame < 2) || (_bus.Animation.StartsWith("bus_dip") && _bus.Frame is 0 or 1 or 3) ? _bus.Unit : 0;
+
+    private Point Seat => new(_bus.Foot.X + (_way.Left ? 1 : -1) * Flights.SeatAside * View.Unit, _bus.Foot.Y + Sunk - Flights.SeatUp * View.Unit);
 
     /// <summary>The llama rides on the roof.</summary>
-    private Point PetSeat => new(_bus.Foot.X + (_way.Left ? -1 : 1) * 11 * View.Unit, _bus.Foot.Y - 17 * View.Unit);
+    private Point PetSeat => new(_bus.Foot.X + (_way.Left ? -1 : 1) * 11 * View.Unit, _bus.Foot.Y + Sunk - 23 * View.Unit);
 
     /// <summary>Out of sight until the player is back.</summary>
     private void Leave()
@@ -351,7 +518,7 @@ public sealed partial class LiveCorey
         (_trip, _moving, _ledge, _petRides, _then, _wavesOff) = (Trip.Away, Moving.No, null, null, null, false);
         // The player may still be at the launcher while the game loads: that is not coming back.
         _wentAway = !_parts.Activity.Focused;
-        _bus.Visibility = Visibility.Hidden;
+        HideBus();
         View.Opacity = 0;
         View.IsHitTestVisible = false;
         Moved?.Invoke();
@@ -365,7 +532,7 @@ public sealed partial class LiveCorey
         if (_trip != Trip.None)
         {
             (_trip, _petRides, _ledge, _until) = (Trip.None, null, null, 0);
-            _bus.Visibility = Visibility.Hidden;
+            HideBus();
             View.IsHitTestVisible = View.Opacity > 0;
             // Still loading when he is free again: it comes once more.
             _loadShown = false;
@@ -577,7 +744,7 @@ public sealed partial class LiveCorey
     internal Rect BusBox => new(_bus.Foot.X - Flights.BusHalf * View.Unit, _bus.Foot.Y - Flights.BusTall * View.Unit, Flights.BusHalf * 2 * View.Unit, Flights.BusTall * View.Unit);
 
     /// <summary>After <see cref="Covers"/>.</summary>
-    internal bool CoversWithBus() => _flown.Any(Rect.Inflate(BusBox, -1, -1).IntersectsWith);
+    internal bool CoversWithBus() => _flown.Any(Rect.Inflate(BusBox, -1, -1).IntersectsWith) || (_sky.Visibility == Visibility.Visible && _flown.Any(_sky.Area.IntersectsWith));
 
     internal bool BusIsHere => _bus.Visibility == Visibility.Visible;
 

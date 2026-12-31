@@ -180,8 +180,7 @@ def shade(px):
     """Against the light: dark, its own colours only a hint, its windows lit."""
     out = {}
     for p, c in px.items():
-        r, g, b = c
-        window = 36 <= p[1] * 2 <= 46 and p[0] * 2 > 30 and b > 190 and g > 150
+        window = c in ((150, 226, 255), (112, 196, 236))
         out[p] = LIT if window else mix((30, 11, 52), c, .34)
     return out
 
@@ -189,7 +188,7 @@ def shade(px):
 def bus():
     c = Canvas(32 * 2, 32)
     for i in range(2):
-        c.draw(shade(half(E['bus']['frames'][i]['px'])), 32 * i)
+        c.draw(shade(half(E['bus+0']['frames'][i]['under'] | E['bus+0']['frames'][i]['px'])), 32 * i)
     return c
 
 

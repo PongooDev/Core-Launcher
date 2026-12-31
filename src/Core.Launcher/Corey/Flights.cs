@@ -2,14 +2,33 @@ using System.Windows;
 
 namespace Core.Launcher;
 
-/// <summary>A way through the air: straight from one place to another.</summary>
-public readonly record struct Way(Point From, Point To);
+/// <summary>A way through the air from one place to another.</summary>
+/// <param name="Bow">0 = straight; more hangs through that much in its middle.</param>
+public readonly record struct Way(Point From, Point To, double Bow = 0)
+{
+    /// <summary>Comes down steeply and levels out before the ground.</summary>
+    public static Way Landing(Point from, Point to) => new(from, to, Math.Abs(to.Y - from.Y) / 4);
+
+    /// <summary>Leaves level and climbs more and more.</summary>
+    public static Way Climbing(Point from, Point to) => Landing(from, to);
+
+    public Point At(double part)
+    {
+        var at = From + (To - From) * part;
+        return at with { Y = at.Y + 4 * Bow * part * (1 - part) };
+    }
+}
 
 /// <summary>Which ways through the window pass over nothing that matters.</summary>
 public static class Flights
 {
     /// <summary>The bus' box around its foot, in its own pixels, and his place on its open back.</summary>
     public const int BusHalf = 26, BusTall = 54, SeatAside = 12, SeatUp = 8;
+
+    /// <summary>How high it hangs in the air, the best first.</summary>
+    private static readonly int[] Lifts = [16, 10, 5, 0];
+
+    private const int SkyAside = 62;
 
     /// <summary>The same for him under the glider.</summary>
     public const int GliderHalf = 25, GliderTall = 53;
@@ -21,7 +40,7 @@ public static class Flights
         var steps = Math.Max(1, (int)Math.Ceiling(length / 12));
         for (var step = 0; step <= steps; ++step)
         {
-            var foot = way.From + (way.To - way.From) * step / steps;
+            var foot = way.At((double)step / steps);
             // Touching isn't covering.
             var box = new Rect(foot.X - half + 2, foot.Y - tall + 2, half * 2 - 4, tall - 4);
             if (taken.Any(box.IntersectsWith))
@@ -34,8 +53,9 @@ public static class Flights
     }
 
     /// <summary>
-    /// Where the bus stops above an edge, how it comes, along the edge if that is free, and how it leaves without turning
-    /// round; where nothing ahead is free it backs out the way it came. As near to him as it can. Null: no way past what is on the page.
+    /// Where the bus stops on an edge, how it comes, and how it leaves without turning round; where nothing ahead is free it
+    /// backs out the way it came. As near to him as it can. The way out begins straight above where it stops, as high as
+    /// there is room to hang in the air while the game loads. Null: no way past what is on the page.
     /// </summary>
     public static (Way In, Way Out, bool Left)? Bus(Ledge ledge, double x, double unit, Size stage, IReadOnlyList<Rect> taken)
     {
@@ -55,21 +75,45 @@ public static class Flights
                 var ahead = left ? -1 : 1;
                 var at = new Point(stop + ahead * SeatAside * unit, y);
                 double behind = left ? stage.Width + half : -half, before = left ? -half : stage.Width + half;
-                Point[] froms = [new(behind, y), new(behind, y - 120), new(behind, y - 260), new(at.X - ahead * 300, -10), new(at.X - ahead * 120, -10), new(at.X, -10)];
-                Point[] tos = [new(before, y - 60), new(before, y - 330), new(at.X + ahead * 380, -10), new(at.X + ahead * 160, -10), new(at.X, -10)];
-                if (froms.Select(from => new Way(from, at)).FirstOrDefault(way => IsFree(way, half, tall, taken)) is { } into && into != default)
+                Point[] froms = [new(behind, y - 120), new(behind, y), new(behind, y - 260), new(at.X - ahead * 300, -10), new(at.X - ahead * 120, -10), new(at.X, -10)];
+                var into = froms.SelectMany(from => new[] { Way.Landing(from, at), new Way(from, at) }).FirstOrDefault(way => IsFree(way, half, tall, taken));
+                if (into == default)
                 {
-                    if (tos.Select(to => new Way(at, to)).FirstOrDefault(way => IsFree(way, half, tall, taken)) is { } away && away != default)
+                    continue;
+                }
+
+                foreach (var lift in Lifts)
+                {
+                    var hangs = at with { Y = at.Y - lift * unit };
+                    if (!IsFree(new Way(at, hangs), half, tall, taken))
+                    {
+                        continue;
+                    }
+
+                    Point[] tos = [new(before, y - 330), new(before, y - 220), new(before, y - 160), new(before, y - 110), new(before, y - 60), new(at.X + ahead * 380, -10), new(at.X + ahead * 160, -10), new(at.X, -10)];
+                    var away = tos.SelectMany(to => new[] { Way.Climbing(hangs, to), new Way(hangs, to) }).FirstOrDefault(way => IsFree(way, half, tall, taken));
+                    if (away != default)
                     {
                         return (into, away, left);
                     }
-
-                    backs ??= (into, new Way(into.To, into.From), left);
                 }
+
+                backs ??= (into, new Way(into.To, into.From, into.Bow), left);
             }
         }
 
         return backs;
+    }
+
+    /// <summary>How far to both sides of the bus at <paramref name="foot"/> nothing is in the way: the sky it flies through.</summary>
+    public static Rect Sky(Point foot, double unit, Size stage, IReadOnlyList<Rect> taken)
+    {
+        double half = BusHalf * unit, tall = BusTall * unit;
+        var sky = new Rect(foot.X - half, foot.Y - tall, half * 2, tall);
+        var near = taken.Where(box => box.Top < sky.Bottom && box.Bottom > sky.Top).ToArray();
+        var from = near.Where(box => box.Left < foot.X).Select(box => box.Right + 4).Append(sky.Left - SkyAside * unit).Append(0).Max();
+        var to = near.Where(box => box.Right > foot.X).Select(box => box.Left - 4).Append(sky.Right + SkyAside * unit).Append(stage.Width).Min();
+        return new Rect(from, sky.Top, Math.Max(0, to - from), tall);
     }
 
     /// <summary>From above the window down to a place; null when something is in every way.</summary>

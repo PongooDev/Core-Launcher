@@ -12,6 +12,7 @@ from extras import E
 from icons import ICONS, cells, geometry
 from pieces import LOOKS, P
 from seasons import A
+import bus
 import drops
 import intro
 import pastimes
