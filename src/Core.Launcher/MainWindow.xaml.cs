@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using Core.Launcher.Hosting.Backend;
 using Core.Launcher.Hosting.Servers;
@@ -60,6 +61,16 @@ public partial class MainWindow : Window
         model.AskUnreleasedIslands = () => MessageDialog.Ask(this, "Give players the island too?",
             "Players only have the Battle Royale island while Unreleased Creative Islands is on in the admin panel, and it is off now. It also gives them the build's other unreleased islands.\n\nYou can turn it off again in the panel: Settings, Gameplay, STW & Cosmetics.", "Turn it on", "Not now");
         model.AskUnsaved = () => UnsavedChangesPrompt.Ask(this);
+        TaskbarItemInfo = new TaskbarItemInfo();
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MainViewModel.HostingLine) or nameof(MainViewModel.Hosting) or nameof(MainViewModel.AssetsVisible) or nameof(MainViewModel.AssetsPercent)
+                or nameof(MainViewModel.AssetsFailed) or nameof(MainViewModel.AssetsIndeterminate))
+            {
+                TellTaskbar();
+            }
+        };
+        TellTaskbar();
         Loaded += OnLoaded;
         Loaded += (_, _) => News.ShowUnseen(Parts.Look, model.Host.Updater.Current);
         ContentRendered += (_, _) => Parts.Welcome.AfterIntro(MakePages);
@@ -82,6 +93,21 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>For a host whose launcher is minimized: how many servers are ready in its name, and the download of server files as a bar.</summary>
+    private void TellTaskbar()
+    {
+        if (_stopping)
+        {
+            return;
+        }
+
+        Title = _model.Hosting ? $"Core Launcher · {_model.HostingLine}" : "Core Launcher";
+        TaskbarItemInfo.ProgressValue = _model.AssetsFailed ? 1 : _model.AssetsPercent / 100;
+        TaskbarItemInfo.ProgressState = !_model.AssetsVisible ? TaskbarItemProgressState.None
+            : _model.AssetsFailed ? TaskbarItemProgressState.Error
+            : _model.AssetsIndeterminate ? TaskbarItemProgressState.Indeterminate
+            : TaskbarItemProgressState.Normal;
+    }
 
     /// <summary>With Corey switched off, his page is plain Help.</summary>
     private void NameHelp()
