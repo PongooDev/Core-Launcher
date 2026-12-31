@@ -25,11 +25,11 @@ public sealed class ZeroCrisisFinaleServerTests
     }
 
     [Fact]
-    public void OnlySixteenHasItAndItIsOffByDefault()
+    public void OnlySixteenHasItAndItIsOnByDefault()
     {
         Assert.Contains(KnownBuilds.ZeroCrisisFinale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1600));
         Assert.DoesNotContain(KnownBuilds.ZeroCrisisFinale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1550));
-        Assert.False(new ServerSettings().HostZeroCrisisFinale);
+        Assert.True(new ServerSettings().HostZeroCrisisFinale);
     }
 
     [Fact]
@@ -45,6 +45,19 @@ public sealed class ZeroCrisisFinaleServerTests
         var older = Settings(true, "15.50", KnownBuilds.Fortnite1550);
         Assert.Equal([new ServerAssignment("15.50", true)], ServerPlan.For(older));
         Assert.Equal(1, KnownBuilds.ServerCount(older.Servers, older.FindSelectedBuild()));
+    }
+
+    [Fact]
+    public void SettingsSavedBeforeGetItOnOnceAndALaterOffStays()
+    {
+        using var folder = new TempFolder();
+        var store = new SettingsStore(folder.Combine("settings.json"));
+        File.WriteAllText(store.FilePath, """{"Version": 5, "Servers": {"Instances": 1, "HostZeroCrisisFinale": false}}""");
+        var migrated = store.Load();
+        Assert.True(migrated.Servers.HostZeroCrisisFinale);
+        migrated.Servers.HostZeroCrisisFinale = false;
+        store.Save(migrated);
+        Assert.False(store.Load().Servers.HostZeroCrisisFinale);
     }
 
     [Fact]

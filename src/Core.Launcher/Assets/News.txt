@@ -3,8 +3,8 @@
 
 2.0.17
 The music fades softly between tracks and around your games.
-Ask Corey knows a lot more about your servers, down to exit codes and logs.
-When a server or game breaks, Corey helps, and can fill in a report for you.
+Corey knows far more about servers, and helps you report it when one breaks.
+16.00: the Zero Crisis Finale's server now starts by itself.
 
 2.0.16
 16.00: turn on Zero Crisis Finale under Servers to play the story mission.

@@ -24,8 +24,9 @@ public sealed class SettingsStore
     /// turns it off again and it stays off.
     /// 5: v1.9.1 knew 14.20 by its folder's changelist, not its exe's (<see cref="KnownBuilds.Fortnite1420"/>), so it added
     /// the build as unsupported. Such a build becomes the known one and takes its name, as 1.2's did in 3.
+    /// 6: The Zero Crisis Finale server (<see cref="ServerSettings.HostZeroCrisisFinale"/>) is turned on once, as Creative's was in 4.
     /// </summary>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -147,6 +148,13 @@ public sealed class SettingsStore
         {
             settings.Servers ??= new ServerSettings();
             settings.Servers.HostCreative = true;
+        }
+
+        // v2.0.16 saved it off for everyone.
+        if (from < 6)
+        {
+            settings.Servers ??= new ServerSettings();
+            settings.Servers.HostZeroCrisisFinale = true;
         }
     }
 
