@@ -569,6 +569,20 @@ public static class Snapshots
         Settle(content, 1180, 820);
         Save(content, Path.Combine(folder, "home-without-corey.png"), 1180, 820);
         window.Parts.Look.Change(look => (look.Corey, look.CoreyOnBuilds) = (true, true));
+
+        // "Lately" with more than there is room for.
+        model.Activity.Clear();
+        foreach (var line in new[] { "Settings saved", "Core-Backend is ready on port 5595", "Server 1: ready on UDP 7777", "Server 2: stopped before it was ready, the next start is in 30 s because this PC is busy",
+            "The download of the server files was stopped by a lost connection. It goes on by itself.", "Fortnite 14.60 was closed after 32 min" })
+        {
+            model.Activity.Add(ActivityLine.Of($"[14:32:07.123] {line}"));
+        }
+
+        foreach (var (name, width, height) in new[] { ("home-lately", 1180, 820), ("home-lately-small", 1060, 595), ("home-lately-least", 960, 560) })
+        {
+            Settle(content, width, height);
+            Save(content, Path.Combine(folder, $"{name}.png"), width, height);
+        }
     }
 
     /// <summary>A card of every season, for how each outfit fits on it.</summary>

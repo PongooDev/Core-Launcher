@@ -79,6 +79,7 @@ public sealed class MainWindowCloseTests
                 Assert.Single(Descendants<HomePage>(content));
                 Assert.Empty(Descendants<SettingsPage>(content));
                 Assert.Empty(Descendants<ServersPage>(content));
+                CheckTheTail();
                 var nav = Descendants<RadioButton>(content).ToList();
                 var (logs, settings) = (nav.First(button => button.Content as string == "Logs"), nav.First(button => button.Content as string == "Settings"));
                 settings.IsChecked = true;
@@ -253,6 +254,18 @@ public sealed class MainWindowCloseTests
         }
 
         Assert.Equal(["4 days in a row!", "That was a good 9 day streak. Next one starts with your next game!"], told.Where(words => !words.StartsWith("New outfit"))); // Today may have an outfit of its own.
+    }
+
+    private static void CheckTheTail()
+    {
+        var rows = Enumerable.Range(0, 4).Select(_ => new Border { Height = 20 }).ToArray();
+        var tail = new TailPanel();
+        Array.ForEach(rows, row => tail.Children.Add(row));
+        tail.Measure(new Size(100, 50));
+        tail.Arrange(new Rect(0, 0, 100, 50));
+        Assert.Equal(40, tail.DesiredSize.Height);
+        Assert.Equal([true, true, false, false], rows.Select(row => VisualTreeHelper.GetOffset(row).Y < 0));
+        Assert.Equal((0, 20), (VisualTreeHelper.GetOffset(rows[2]).Y, VisualTreeHelper.GetOffset(rows[3]).Y));
     }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject

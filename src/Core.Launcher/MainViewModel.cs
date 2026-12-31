@@ -78,7 +78,7 @@ public sealed partial class MainViewModel : ObservableObject
         LogWrap = host.Settings.WrapLogLines;
         foreach (var line in host.Log.Snapshot().TakeLast(ActivityLines))
         {
-            Activity.Add(line);
+            Activity.Add(ActivityLine.Of(line));
         }
 
         Islands = new IslandsViewModel(host, Toast);
@@ -171,7 +171,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public ObservableCollection<LogTabViewModel> Logs { get; } = [];
 
-    public ObservableCollection<string> Activity { get; } = [];
+    public ObservableCollection<ActivityLine> Activity { get; } = [];
 
     public ObservableCollection<ToastViewModel> Toasts { get; } = [];
 
@@ -1250,7 +1250,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void AddActivity(string line)
     {
-        Activity.Add(line);
+        Activity.Add(ActivityLine.Of(line));
         while (Activity.Count > ActivityLines)
         {
             Activity.RemoveAt(0);
@@ -2236,6 +2236,14 @@ public sealed class LogTabViewModel(LogChannel channel, int? server = null)
 }
 
 public sealed record ToastViewModel(string Text, Brush Brush);
+
+/// <summary>A line of the launcher's log as Home shows it: "14:32" and the words, all of it (<see cref="Whole"/>) when pointed at.</summary>
+public sealed record ActivityLine(string Time, string Text, string Whole)
+{
+    /// <summary>"[14:32:07.123] Settings saved"; a line without a time keeps its words.</summary>
+    public static ActivityLine Of(string line) =>
+        line.Length > 15 && line[0] == '[' && line[3] == ':' && line[6] == ':' && line.IndexOf(']') is > 0 and var end ? new(line[1..6], line[(end + 1)..].TrimStart(), line) : new("", line, line);
+}
 
 /// <summary>One entry of Home's "Play on" list: this PC's backend (no <see cref="Remote"/>) or a friend's.</summary>
 public sealed record BackendChoice(string Label, RemoteBackend? Remote)

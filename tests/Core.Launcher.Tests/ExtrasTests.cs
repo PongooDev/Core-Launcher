@@ -190,6 +190,14 @@ public sealed class ExtrasTests
         Assert.Equal(3, sent);
     }
 
+    [Fact]
+    public void LatelySaysTheTimeShortAndTheWordsWhole()
+    {
+        Assert.Equal(new ActivityLine("14:32", "Settings saved", "[14:32:07.123] Settings saved"), ActivityLine.Of("[14:32:07.123] Settings saved"));
+        Assert.Equal(("", "no time"), (ActivityLine.Of("no time").Time, ActivityLine.Of("no time").Text));
+        Assert.Equal("[bracket] and more words", ActivityLine.Of("[bracket] and more words").Text);
+    }
+
     /// <summary>Answers from this process, once the gate opens.</summary>
     private sealed class Slow(Task gate, Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {

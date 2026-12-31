@@ -138,10 +138,18 @@
                         <TextBlock Text="Lately" Style="{StaticResource Muted}" VerticalAlignment="Center" />
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding Activity}" Margin="8,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <local:TailPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
-                                           TextTrimming="CharacterEllipsis" Margin="0,2" ToolTip="{Binding}" />
+                                <DockPanel Margin="0,2" ToolTip="{Binding Whole}" Background="Transparent">
+                                    <TextBlock Text="{Binding Time}" FontSize="11" Foreground="{DynamicResource SubtleBrush}" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Text}" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                               LineHeight="15" LineStackingStrategy="BlockLineHeight" MaxHeight="30" />
+                                </DockPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
