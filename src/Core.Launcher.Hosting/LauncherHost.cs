@@ -1526,17 +1526,20 @@ public sealed class LauncherHost : IAsyncDisposable
     /// </summary>
     public void MoveServersToTheirBuild()
     {
-        // Read outside the lock: the pool takes it while holding its own.
-        var slots = Servers.Slots;
-        IReadOnlyList<int> elsewhere;
-        lock (_gate)
-        {
-            elsewhere = _switcher.Elsewhere(slots);
-        }
-
-        foreach (var instance in elsewhere)
+        foreach (var instance in ServersElsewhere())
         {
             Servers.Restart(instance);
+        }
+    }
+
+    /// <summary>The servers that host another build or mode than they will after their next start.</summary>
+    public IReadOnlyList<int> ServersElsewhere()
+    {
+        // Read outside the lock: the pool takes it while holding its own.
+        var slots = Servers.Slots;
+        lock (_gate)
+        {
+            return _switcher.Elsewhere(slots);
         }
     }
 

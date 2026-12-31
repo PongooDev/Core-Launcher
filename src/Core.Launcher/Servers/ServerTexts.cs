@@ -24,12 +24,17 @@ internal static class ServerTexts
     };
 
     /// <summary>What <see cref="State"/> leaves open: what it waits for, or why it failed. Blank when the row says it all.</summary>
-    public static string Note(ServerSlotView slot)
+    /// <param name="next">The other build it will host after its next start: a running server keeps its own until then.</param>
+    public static string Note(ServerSlotView slot, string? next = null)
     {
         // How long a start takes so far is in the row's own column.
         var said = slot.State is ServerState.Ready or ServerState.Registering or ServerState.Stopping || slot.Note.StartsWith("booting", StringComparison.Ordinal);
-        return said || slot.Note.Length == 0 ? "" : char.ToUpperInvariant(slot.Note[0]) + slot.Note[1..];
+        return said || slot.Note.Length == 0 ? (next is null ? "" : $"Changes to {next} when it restarts") : char.ToUpperInvariant(slot.Note[0]) + slot.Note[1..];
     }
+
+    /// <summary>What to say after the build was changed in Settings, which restarts nothing.</summary>
+    public static string StillRuns(int servers, string build) =>
+        $"{(servers == 1 ? "A server still runs its old build. It changes" : $"{servers} servers still run their old build. They change")} to {build} at the next restart, or now with Restart all on Servers.";
 
     /// <summary>"Crashed 3 times, last at 14:32"; blank when it hasn't, or the player dismissed it.</summary>
     public static string Crashes(int count, GameCrash? last, DateTimeOffset now)

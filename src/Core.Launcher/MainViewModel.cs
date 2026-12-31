@@ -1259,7 +1259,9 @@ public sealed partial class MainViewModel : ObservableObject
         HasActivity = Activity.Count > 0;
     }
 
-    private void Toast(string text, string brush)
+    private void Toast(string text, string brush) => Toast(text, brush, ToastLifetime);
+
+    private void Toast(string text, string brush, TimeSpan lifetime)
     {
         var toast = new ToastViewModel(text, Brush(brush));
         Toasts.Add(toast);
@@ -1268,7 +1270,7 @@ public sealed partial class MainViewModel : ObservableObject
             Toasts.RemoveAt(0);
         }
 
-        var timer = new DispatcherTimer { Interval = ToastLifetime };
+        var timer = new DispatcherTimer { Interval = lifetime };
         timer.Tick += (_, _) =>
         {
             timer.Stop();
@@ -1300,6 +1302,11 @@ public sealed partial class MainViewModel : ObservableObject
     private void OnSettingsFinished(bool saved)
     {
         Toast(saved ? "Settings saved" : "Changes discarded", saved ? "GoodBrush" : "IdleBrush");
+        if (saved && SelectedBuild?.Name != _host.Settings.SelectedBuild && _host.Settings.FindSelectedBuild() is { } chosen && _host.ServersElsewhere() is { Count: > 0 } elsewhere)
+        {
+            Toast(ServerTexts.StillRuns(elsewhere.Count, chosen.Name), "BusyBrush", TimeSpan.FromSeconds(12));
+        }
+
         Settings = new SettingsViewModel(_host, OnSettingsFinished);
         PlayerName = _host.Settings.PlayerName;
         Password = _host.Settings.Password;
@@ -1805,7 +1812,8 @@ public sealed partial class MainViewModel : ObservableObject
             long? memory = CurrentPage == LauncherPage.Servers && slot.ProcessId is { } process ? ProcessMemory.WorkingSet(process) : null;
             rows[index].Update(slot, battleRoyale ? _host.ServerPlayers(slot)?.ForBattleRoyale() : _host.ServerPlayers(slot),
                 hosted?.Playlist?.Name ?? (battleRoyale ? "Battle Royale" : "Save the World"),
-                hosted?.Build ?? _host.Settings.FindSelectedBuild()?.Name ?? "", _host.Servers.Enabled, memory);
+                hosted?.Build ?? _host.Settings.FindSelectedBuild()?.Name ?? "", _host.Servers.Enabled, memory,
+                slot.ProcessId is not null && _host.ServerAssignment(slot.Instance)?.Build is { } next && hosted is not null && next != hosted.Build ? next : null);
         }
     }
 

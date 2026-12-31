@@ -79,7 +79,8 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
     public IReadOnlyList<int> Ports { get; set; } = [];
 
     /// <param name="memory">Its working set in bytes, or null to leave what the row says.</param>
-    public void Update(ServerSlotView slot, SessionPlayers? players, string mode, string build, bool hosting, long? memory = null)
+    /// <param name="next">The other build it will host after its next start.</param>
+    public void Update(ServerSlotView slot, SessionPlayers? players, string mode, string build, bool hosting, long? memory = null, string? next = null)
     {
         Instance = slot.Instance;
         (Mode, Build) = (mode, build);
@@ -92,7 +93,7 @@ public sealed partial class ServerRowViewModel(ServerPool pool, Action<int> show
             : slot.Recovering || slot.Held || slot is { Failed: true, State: ServerState.Waiting } ? "BadBrush"
             : slot.State == ServerState.Waiting && slot.Restarts == 0 ? "IdleBrush" : "BusyBrush");
         Booting = slot.State is ServerState.Starting or ServerState.Registering;
-        Note = ServerTexts.Note(slot);
+        Note = ServerTexts.Note(slot, next);
         _crash = slot.LastCrash;
         Crashes = ServerTexts.Crashes(slot.Crashes, slot.LastCrash, DateTimeOffset.Now);
         HasCrashLog = slot.LastCrash is { Logs.Count: > 0 };

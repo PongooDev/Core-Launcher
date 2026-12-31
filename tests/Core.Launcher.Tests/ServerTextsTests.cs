@@ -30,6 +30,15 @@ public sealed class ServerTextsTests
     }
 
     [Fact]
+    public void ARunningServerSaysThatItsBuildChangesWithTheNextStart()
+    {
+        Assert.Equal("Changes to Fortnite 16.00 when it restarts", ServerTexts.Note(Slot(ServerState.Ready), "Fortnite 16.00"));
+        Assert.Equal("Next start in 5 s", ServerTexts.Note(Slot(ServerState.Waiting, "next start in 5 s"), "Fortnite 16.00"));
+        Assert.StartsWith("A server still runs", ServerTexts.StillRuns(1, "Fortnite 16.00"));
+        Assert.StartsWith("2 servers still run", ServerTexts.StillRuns(2, "Fortnite 16.00"));
+    }
+
+    [Fact]
     public void TheNoteIsOnlyThereWhenItAddsSomething()
     {
         Assert.Equal("", ServerTexts.Note(Slot(ServerState.Starting, "booting, 42 s")));
