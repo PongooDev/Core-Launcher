@@ -454,6 +454,13 @@ public sealed partial class LiveCorey : ICorey, IActor
             return now + 500;
         }
 
+        // What waited is told here too, one after the other. Whatever ends one of these reasons comes back here by itself.
+        if (now >= _until && _waiting.Count > 0 && View.Opacity > 0 && !Bubble.Showing && _held == 0 && _trip == Trip.None && _moving == Moving.No && _parts.Activity is { Awake: true, Covered: false })
+        {
+            TellNext();
+            return now;
+        }
+
         if (now >= _until)
         {
             View.Play("idle", now);
@@ -487,9 +494,7 @@ public sealed partial class LiveCorey : ICorey, IActor
 
         if (_waiting.Count > 0)
         {
-            var (news, detail) = _waiting[0];
-            _waiting.RemoveAt(0);
-            Tell(news, detail);
+            TellNext();
             return;
         }
 
@@ -531,6 +536,13 @@ public sealed partial class LiveCorey : ICorey, IActor
             View.Play(doing.Animation == "idle" ? Standing() : doing.Animation, now);
             _until = now + (doing.Ms > 0 ? doing.Ms : CoreySheet.Shared.Anims[doing.Animation].Length);
         }
+    }
+
+    private void TellNext()
+    {
+        var (news, detail) = _waiting[0];
+        _waiting.RemoveAt(0);
+        Tell(news, detail);
     }
 
     /// <summary>The treadmill's belt lifts him: free above him too?</summary>

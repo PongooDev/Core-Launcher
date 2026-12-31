@@ -184,6 +184,8 @@ public sealed class MainWindowCloseTests
             Assert.True(update.ActualWidth > 80 && update.ActualHeight > 25, $"{page}: the update's text is {update.RenderSize}");
         }
 
+        CheckWaitingNewsIsTold(window, model, corey);
+
         // His places are drawn by lot, so many times: the same page in a smaller window, standing and on his way.
         Assert.True(corey.Shown);
         foreach (var animated in new[] { false, true })
@@ -226,6 +228,31 @@ public sealed class MainWindowCloseTests
 
             return element.ActualWidth > 0;
         }
+    }
+
+    /// <summary>With animations off too, what happened while nobody looked is told once somebody does, one after the other.</summary>
+    private static void CheckWaitingNewsIsTold(MainWindow window, MainViewModel model, LiveCorey corey)
+    {
+        model.CurrentPage = LauncherPage.Home;
+        window.UpdateLayout();
+        ((FrameworkElement)window.Content).UpdateLayout();
+        corey.Clock.Skip(20_000);
+        window.Parts.Activity.SetMinimized(true);
+        corey.Tell(CoreyNews.StreakGrew, "4");
+        corey.Tell(CoreyNews.StreakLost, "9");
+        Assert.False(corey.Bubble.Showing);
+        window.Parts.Activity.SetMinimized(false);
+        var told = new List<string>();
+        for (var step = 0; step < 300; ++step)
+        {
+            corey.Clock.Skip(200);
+            if (corey.Bubble.Showing && told.LastOrDefault() != corey.Bubble.Text)
+            {
+                told.Add(corey.Bubble.Text);
+            }
+        }
+
+        Assert.Equal(["4 days in a row!", "That was a good 9 day streak. Next one starts with your next game!"], told.Where(words => !words.StartsWith("New outfit"))); // Today may have an outfit of its own.
     }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
