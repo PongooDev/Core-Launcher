@@ -7,6 +7,7 @@ from icons import ICONS, cells
 from look_pieces import BG, compose
 from pieces import *
 from seasons import A
+import bus
 import drops
 import pastimes
 import trips
@@ -18,7 +19,7 @@ GL = {'A': '25755', 'B': '65656', 'C': '34443', 'D': '65556', 'E': '74647', 'F':
       '0': '75557', '1': '26227', '2': '61247', '3': '61216', '4': '55711', '5': '74616', '6': '34757', '7': '71122', '8': '75757', '9': '75716', '_': '00007', '-': '00700', ' ': '00000'}
 
 
-NEW = ['bus_wait', 'ride_wait', 'ride', 'glide', 'tumble', 'bump', 'petted']
+NEW = ['bus+0', 'bus_burn-1', 'bus_land', 'bus_dip_left', 'ride_wait', 'ride_wave', 'ride_bounce', 'ride_point', 'ride', 'glide', 'tumble', 'bump', 'petted']
 DROPS = ['carried', 'carried_tight', 'drop_small', 'drop_middle', 'drop_high', 'stretch', 'scratch', 'one_leg', 'knock']
 SITS = ['ground_down', 'ground', 'ground_look', 'ground_lean', 'ground_yawn', 'ground_doze', 'ground_up', 'sit_look', 'sit_yawn', 'sit_doze', 'llama_sit', 'pond', 'pond_boot']
 PAST = ['headphones', 'fish', 'fish_boot', 'fish_llama', 'ramp', 'chest', 'bush_in', 'bush', 'bush_out', 'peek', 'campfire']
@@ -61,7 +62,7 @@ def animations(path, names, k, bg, light, wide=12, one=1):
     c = Canvas(max(min(wide, (len(al[n]['frames']) + one - 1) // one) for n in names) * w, len(names) * h, bg)
     for j, n in enumerate(names):
         for i, fr in enumerate(al[n]['frames'][::one][:wide]):
-            px = fr['px'] if 'px' in fr else compose(n[5:] if n.startswith('idle_s') else 'plain', i, fr, al[n])
+            px = (fr['under'] or {}) | fr['px'] | (fr['over'] or {}) if 'px' in fr else compose(n[5:] if n.startswith('idle_s') else 'plain', i, fr, al[n])
             c.draw(px, i * w, j * h, k)
         write(c, n, 4, j * h + 4, 2, light)
     c.save(path)
@@ -76,7 +77,7 @@ if __name__ == '__main__':
     basic = [n for n in A if not n.startswith(('dance', 'idle_s', 'gaze')) and n not in NEW + PAST + DROPS + SITS]
     animations(os.path.join(out, 'poses-1.png'), basic[:12], 2, dark, (230, 220, 245))
     animations(os.path.join(out, 'poses-2.png'), basic[12:], 2, light, (60, 40, 90))
-    animations(os.path.join(out, 'new.png'), NEW + ['bus', 'gaze_left', 'gaze_right', 'gaze_up', 'gaze_down'], 2, dark, (230, 220, 245))
+    animations(os.path.join(out, 'new.png'), NEW + ['bus_wall', 'sky_big', 'sky_middle', 'sky_small', 'sky_bird', 'gaze_left', 'gaze_right', 'gaze_up', 'gaze_down'], 2, dark, (230, 220, 245))
     animations(os.path.join(out, 'drops.png'), DROPS, 2, dark, (230, 220, 245), 17, 2)
     animations(os.path.join(out, 'sits.png'), SITS, 2, dark, (230, 220, 245), 14, 1)
     animations(os.path.join(out, 'pastimes.png'), PAST, 2, dark, (230, 220, 245), 17, 2)

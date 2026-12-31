@@ -229,6 +229,19 @@ public sealed class CoreySheet
         }
 
         var source = Pixels(index);
+        if (right == 0 && down == 0)
+        {
+            for (var at = 0; at < source.Length; ++at)
+            {
+                if (source[at] != 0)
+                {
+                    target[at] = source[at];
+                }
+            }
+
+            return;
+        }
+
         for (var y = Math.Max(0, down); y < Math.Min(Cell, Cell + down); ++y)
         {
             for (var x = Math.Max(0, right); x < Math.Min(Cell, Cell + right); ++x)

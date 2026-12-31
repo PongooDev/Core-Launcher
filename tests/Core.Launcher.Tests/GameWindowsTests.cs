@@ -53,6 +53,14 @@ public sealed class GameWindowsTests
         Assert.False(_games.Loading || _games.Playing);
     }
 
+    [Theory]
+    [InlineData("SplashScreenClass", false)]
+    [InlineData("ConsoleWindowClass", false)]
+    [InlineData("#32770", false)]
+    [InlineData("UnrealWindow", true)]
+    [InlineData("", true)]
+    public void TheSplashPictureIsNotTheGameYet(string name, bool game) => Assert.Equal(game, GameWindows.IsGameWindow(name));
+
     [Fact]
     public void AStartThatFailsEndsTheLoadingAndNeverPlays()
     {

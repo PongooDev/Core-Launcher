@@ -6,6 +6,12 @@ public sealed class CoreyPictures
     [Fact]
     public void DrawTheFirstStartAndTheWardrobe() => PagePictures.Draw((window, model, target) =>
     {
+        if (Environment.GetEnvironmentVariable("CORE_PICTURES_ONLY") is "bus")
+        {
+            TrickPictures.WriteBus(window, model, target);
+            return;
+        }
+
         if (Environment.GetEnvironmentVariable("CORE_PICTURES_ONLY") is not "tricks")
         {
             WelcomePictures.Write(window, model, target);

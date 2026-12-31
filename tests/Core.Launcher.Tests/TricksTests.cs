@@ -32,15 +32,25 @@ public sealed class TricksTests
             Assert.NotNull(way);
             var (come, go, left) = way.Value;
             Assert.True(Flights.IsFree(come, 78, 162, Home) && Flights.IsFree(go, 78, 162, Home));
-            Assert.Equal(come.To, go.From);
+            // It leaves from straight above where it stopped, and that lift is free as well.
+            Assert.Equal(come.To.X, go.From.X);
+            Assert.InRange(come.To.Y - go.From.Y, 0, 48);
+            Assert.True(Flights.IsFree(new Way(come.To, go.From), 78, 162, Home));
+            var sky = Flights.Sky(go.From, 3, Window, Home);
+            Assert.True(sky.Left <= go.From.X - 73 && sky.Right >= go.From.X + 73 && !Home.Any(sky.IntersectsWith), $"{sky}");
             // It never turns round, and he gets on somewhere on his own edge. Straight down is right too: whether anything is
             // covered is asked above, for every step (and in TrickPictures on the real page, with the cards and the box of states whole).
             Assert.True(left ? come.From.X >= come.To.X && go.To.X <= go.From.X : come.From.X <= come.To.X && go.To.X >= go.From.X);
             Assert.InRange(come.To.X + (left ? 1 : -1) * 36, Bar.Left, Bar.Right);
         }
 
-        // Along the bar when he stands in the open.
-        Assert.Equal(729 - 2, Flights.Bus(Bar, 760, 3, Window, Home)!.Value.In.From.Y);
+        // Down from the side when he stands in the open: level at the end, never below the bar.
+        var open = Flights.Bus(Bar, 760, 3, Window, Home)!.Value;
+        Assert.Equal(727 - 120, open.In.From.Y);
+        Assert.All(Enumerable.Range(0, 101), part => Assert.True(open.In.At(part / 100d).Y <= 727.001));
+        Assert.InRange(open.In.At(0.9).Y, 725, 727);
+        var climbs = Way.Climbing(new Point(0, 600), new Point(500, 400));
+        Assert.Equal((598, 550, 400), (climbs.At(0.1).Y, climbs.At(0.5).Y, climbs.At(1).Y));
         Assert.Null(Flights.Bus(Bar, 600, 3, Window, [new Rect(0, 600, 1180, 60)]));
     }
 

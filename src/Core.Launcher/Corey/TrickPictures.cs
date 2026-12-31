@@ -8,6 +8,116 @@ namespace Core.Launcher;
 /// <summary>For looking at, not part of what runs: what Corey does by himself and with the mouse, moment after moment. Fails when he isn't where he should be.</summary>
 public static class TrickPictures
 {
+    /// <summary>The start of a game picture by picture, 20 a second, for a film: one that takes a while, one that is quick, one that fails.</summary>
+    public static void WriteBus(MainWindow window, MainViewModel model, string folder)
+    {
+        var content = (FrameworkElement)window.Content;
+        var (parts, corey) = (window.Parts, (LiveCorey)window.Parts.Corey);
+        ((System.Windows.Controls.Panel)content).Background = (Brush)Application.Current.Resources["BackgroundBrush"];
+        parts.Look.Change(look => (look.Animations, look.MatchSeason) = (true, true));
+        parts.Activity.SetFocused(true);
+        model.SetMinimized(true);
+        model.CurrentPage = LauncherPage.Home;
+        corey.Clock.ByHand = true;
+        foreach (var (suffix, width, height) in Snapshots.Sizes)
+        {
+            Snapshots.Settle(content, width, height);
+            Cost();
+            if (Environment.GetEnvironmentVariable("CORE_PICTURES_COST") is not null)
+            {
+                continue;
+            }
+
+            Film("slow", 12_000, plays: true);
+            Film("quick", 1500, plays: true);
+            Film("fails", 7000, plays: false);
+
+            // What it takes: how often it wakes, the work each time, and the stage drawn without a graphics card.
+            void Cost()
+            {
+                corey.StandForPicture(suffix.Length > 0 ? 690 : 760);
+                corey.Clock.Skip(300);
+                Set(true, false);
+                Measure("comes, on board and up", 5000);
+                corey.Clock.Skip(10_000);
+                for (var again = 0; again < 3; ++again)
+                {
+                    Measure("waits", 60_000);
+                }
+
+                var stage = (FrameworkElement)VisualTreeHelper.GetParent(corey.View);
+                var bitmap = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                for (var draw = 0; draw < 200; ++draw)
+                {
+                    corey.Clock.Skip(250);
+                    bitmap.Clear();
+                    bitmap.Render(stage);
+                }
+
+                File.AppendAllText(Path.Combine(folder, "bus-cost.txt"), FormattableString.Invariant($"{suffix} the stage drawn: {watch.Elapsed.TotalMilliseconds / 200:0.00} ms{Environment.NewLine}"));
+                Set(false, true);
+                Measure("leaves", 4000);
+                parts.Activity.SetFocused(false);
+                parts.Activity.SetFocused(true);
+                Set(false, false);
+                corey.Clock.Skip(6000);
+            }
+
+            void Measure(string what, double ms)
+            {
+                var (updates, watch) = (corey.Clock.Updates, System.Diagnostics.Stopwatch.StartNew());
+                corey.Clock.Skip(ms);
+                updates = corey.Clock.Updates - updates;
+                File.AppendAllText(Path.Combine(folder, "bus-cost.txt"), FormattableString.Invariant($"{suffix} {what}: {updates / ms * 1000:0.0} updates a second, {watch.Elapsed.TotalMilliseconds * 1000 / updates:0} us each, {watch.Elapsed.TotalMilliseconds / ms * 1000:0.00} ms of work a second{Environment.NewLine}"));
+            }
+
+            void Film(string name, double loads, bool plays)
+            {
+                var into = Directory.CreateDirectory(Path.Combine(folder, name + suffix)).FullName;
+                corey.StandForPicture(suffix.Length > 0 ? 690 : 760);
+                corey.Bubble.Hide();
+                corey.Clock.Skip(300);
+                Shoot(into, 500);
+                Set(true, false);
+                Shoot(into, loads);
+                Set(false, plays);
+                Shoot(into, 5500);
+                parts.Activity.SetFocused(false);
+                parts.Activity.SetFocused(true);
+                Set(false, false);
+                corey.Clock.Skip(6000);
+            }
+
+            void Set(bool loading, bool playing)
+            {
+                model.Windows.Pretend(loading, playing);
+                parts.Activity.SetGame(loading, playing);
+                model.GameLoading = model.Busy = loading;
+                model.PlayStep = loading ? "Starting the game" : "";
+                model.Status = loading ? GameWindows.LoadingText : playing ? "Playing as Player" : "Ready to play";
+            }
+
+            void Shoot(string into, double ms)
+            {
+                for (var at = 0d; at < ms; at += 50)
+                {
+                    content.UpdateLayout();
+                    var bitmap = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
+                    bitmap.Render(content);
+                    var encoder = new PngBitmapEncoder();
+                    encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                    using (var file = File.Create(Path.Combine(into, $"{Directory.GetFiles(into).Length:0000}.png")))
+                    {
+                        encoder.Save(file);
+                    }
+
+                    corey.Clock.Skip(50);
+                }
+            }
+        }
+    }
+
     public static void Write(MainWindow window, MainViewModel model, string folder)
     {
         Directory.CreateDirectory(folder);
@@ -18,6 +128,7 @@ public static class TrickPictures
         parts.Activity.SetFocused(true);
         // Its once-a-second look at the real games would end the starts made up here.
         model.SetMinimized(true);
+        corey.Clock.ByHand = true;
         model.CurrentPage = LauncherPage.Home;
         foreach (var (suffix, width, height) in Snapshots.Sizes)
         {

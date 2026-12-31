@@ -88,7 +88,13 @@ public sealed partial class GameWindows(Func<int, bool>? hasWindow = null, Func<
 
     private const uint EVENT_OBJECT_SHOW = 0x8002, WINEVENT_OUTOFCONTEXT = 0, GW_OWNER = 4;
 
-    /// <summary>A window of its own on the screen; a console is none.</summary>
+    /// <summary>
+    /// What a game may show before its own window ("UnrealWindow"): a console, the engine's splash picture, a message box. It
+    /// still loads then.
+    /// </summary>
+    internal static bool IsGameWindow(ReadOnlySpan<char> name) => name is not ("ConsoleWindowClass" or "SplashScreenClass" or "#32770");
+
+    /// <summary>A window of its own on the screen.</summary>
     private static bool HasWindow(int process)
     {
         var found = false;
@@ -98,7 +104,7 @@ public sealed partial class GameWindows(Func<int, bool>? hasWindow = null, Func<
             if (owner == process && IsWindowVisible(window) && GetWindow(window, GW_OWNER) == 0)
             {
                 Span<char> name = stackalloc char[64];
-                found = !name[..GetClassName(window, name, name.Length)].SequenceEqual("ConsoleWindowClass");
+                found = IsGameWindow(name[..GetClassName(window, name, name.Length)]);
             }
 
             return !found;
