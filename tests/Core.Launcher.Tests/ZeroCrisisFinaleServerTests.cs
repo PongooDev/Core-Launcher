@@ -7,7 +7,7 @@ using Core.Launcher.Hosting.Settings;
 namespace Core.Launcher.Tests;
 
 /// <summary>
-/// The Zero Crisis Finale's own server: 16.00 and 16.10 alone play Playlist_Yogurt, on Apollo_Terrain_Yogurt, so with its switch on the
+/// The Zero Crisis Finale's own server: the 16.x builds alone play Playlist_Yogurt, on Apollo_Terrain_Yogurt, so with its switch on the
 /// launcher runs one more Battle Royale server with -CoreMap beside the ordinary ones.
 /// </summary>
 public sealed class ZeroCrisisFinaleServerTests
@@ -25,11 +25,14 @@ public sealed class ZeroCrisisFinaleServerTests
     }
 
     [Fact]
-    public void OnlySixteenHasItAndItIsOnByDefault()
+    public void EverySixteenHasItAloneAndItIsOnByDefault()
     {
-        Assert.Contains(KnownBuilds.ZeroCrisisFinale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1600));
-        Assert.Contains(KnownBuilds.ZeroCrisisFinale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1610));
-        Assert.DoesNotContain(KnownBuilds.ZeroCrisisFinale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1550));
+        foreach (var changelist in KnownBuilds.Changelists)
+        {
+            Assert.Equal(KnownBuilds.VersionOf(changelist)!.StartsWith("16.", StringComparison.Ordinal),
+                KnownBuilds.PlaylistServersOf(changelist).Contains(KnownBuilds.ZeroCrisisFinale));
+        }
+        Assert.Contains(KnownBuilds.ZeroCrisisFinale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1620));
         Assert.True(new ServerSettings().HostZeroCrisisFinale);
     }
 

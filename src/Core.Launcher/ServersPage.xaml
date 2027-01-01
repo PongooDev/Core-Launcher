@@ -206,7 +206,7 @@
                             <CheckBox Style="{StaticResource Switch}" Height="30" IsChecked="{Binding HostPartyRoyale}" AutomationProperties.Name="Host Party Royale" />
                         </StackPanel>
                         <StackPanel Style="{StaticResource Kind}" Visibility="{Binding HasZeroCrisisFinale, Converter={StaticResource Visible}}"
-                                    ToolTip="16.00's story mission, played once before the first lobby. It has a map of its own, so it needs one more server: wait until it is ready, then start the game. Without it, players go straight to the lobby.">
+                                    ToolTip="Season 16's story mission, played once before the first lobby. It has a map of its own, so it needs one more server: wait until it is ready, then start the game. Without it, players go straight to the lobby.">
                             <TextBlock Text="Zero Crisis Finale" Style="{StaticResource KindName}" />
                             <CheckBox Style="{StaticResource Switch}" Height="30" IsChecked="{Binding HostZeroCrisisFinale}" AutomationProperties.Name="Host the Zero Crisis Finale" />
                         </StackPanel>

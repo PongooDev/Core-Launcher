@@ -394,8 +394,8 @@
                                                                   More="Party Royale plays on an island of its own: with 12.50 or later selected, one more server starts on that island and hosts only Party Royale. The other servers never take its matches, so without it its queue waits.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostPartyRoyale}" />
                             </local:SettingRow>
-                            <local:SettingRow Header="Zero Crisis Finale" Hint="16.00 and 16.10, a server of its own"
-                                                                  More="16.00's story mission, played once before a player's first lobby, on a map of its own: with 16.00 selected, one more server starts on that map and hosts only the mission. Wait until it is ready before you start the game. Without it, players go straight to the lobby.">
+                            <local:SettingRow Header="Zero Crisis Finale" Hint="All of Season 16, a server of its own"
+                                                                  More="Season 16's story mission, played once before a player's first lobby, on a map of its own: with 16.00 or a later 16.x selected, one more server starts on that map and hosts only the mission. Wait until it is ready before you start the game. Without it, players go straight to the lobby.">
                                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.Servers.HostZeroCrisisFinale}" />
                             </local:SettingRow>
                             <local:SettingRow Header="Battle Royale island (Creative)" Hint="13.00 and later, a server of its own"

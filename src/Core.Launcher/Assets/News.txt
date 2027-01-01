@@ -1,6 +1,9 @@
 # What's new, shown once after an update. A version on its own line, then up to three short lines about what players notice.
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
+2.0.21
+The Zero Crisis Finale server is on 16.20 too now, not only 16.00 and 16.10.
+
 2.0.20
 Fortnite 16.00 and 16.10 are fully supported now.
 Fortnite 16.20 (CL-15987165) is in development.

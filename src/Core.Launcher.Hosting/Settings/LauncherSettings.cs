@@ -275,7 +275,7 @@ public sealed class ServerSettings
     public bool HostBattleRoyaleIsland { get; set; }
 
     /// <summary>
-    /// On 16.00 and 16.10, one more Battle Royale server, started on the Zero Crisis Finale's own map, that hosts only that mission
+    /// On every 16.x, one more Battle Royale server, started on the Zero Crisis Finale's own map, that hosts only that mission
     /// (<see cref="Builds.KnownBuilds.ZeroCrisisFinale"/>). On by default since v2.0.17, and turned on once for settings saved
     /// before that (<see cref="SettingsStore.CurrentVersion"/> 6): without it players go straight to the lobby.
     /// </summary>
