@@ -52,7 +52,7 @@ server | nobots | 14.40 | server has no bots
 server | nobots | 9.40 | why are there no ai on my server
 server | lootmissing/loot | 14.40 | no loot anywhere
 server | lootmissing/loot | 14.40 | all chests are empty and there is no floor loot
-server | versions/newbuilds | 14.40 | is 16.00 ready
+server | versions/newbuilds | 14.40 | is 16.20 ready
 server | versions | 14.40 | can i host 16.00
 server | versions/newbuilds | 14.40 | which version is in development
 server | versions | 14.40 | which versions can i host

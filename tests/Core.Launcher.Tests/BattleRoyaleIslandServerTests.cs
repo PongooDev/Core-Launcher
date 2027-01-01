@@ -34,12 +34,12 @@ public sealed class BattleRoyaleIslandServerTests
     [Fact]
     public void ThirteenAndLaterHaveTheIsland()
     {
-        foreach (var changelist in new[] { KnownBuilds.Fortnite1300, KnownBuilds.Fortnite1340, KnownBuilds.Fortnite1400, KnownBuilds.Fortnite1460, KnownBuilds.Fortnite1500, KnownBuilds.Fortnite1530, KnownBuilds.Fortnite1550, KnownBuilds.Fortnite1600, KnownBuilds.Fortnite1610 })
+        foreach (var changelist in new[] { KnownBuilds.Fortnite1300, KnownBuilds.Fortnite1340, KnownBuilds.Fortnite1400, KnownBuilds.Fortnite1460, KnownBuilds.Fortnite1500, KnownBuilds.Fortnite1530, KnownBuilds.Fortnite1550, KnownBuilds.Fortnite1600, KnownBuilds.Fortnite1610, KnownBuilds.Fortnite1620 })
         {
             Assert.Contains(KnownBuilds.BattleRoyaleIsland, KnownBuilds.PlaylistServersOf(changelist));
         }
 
-        foreach (var changelist in new[] { KnownBuilds.Fortnite1200, KnownBuilds.Fortnite1250, KnownBuilds.Fortnite1261, KnownBuilds.Fortnite1610 + 1 })
+        foreach (var changelist in new[] { KnownBuilds.Fortnite1200, KnownBuilds.Fortnite1250, KnownBuilds.Fortnite1261, KnownBuilds.Fortnite1620 + 1 })
         {
             Assert.DoesNotContain(KnownBuilds.BattleRoyaleIsland, KnownBuilds.PlaylistServersOf(changelist));
         }
