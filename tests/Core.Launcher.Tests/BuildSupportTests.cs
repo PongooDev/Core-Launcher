@@ -156,7 +156,7 @@ public sealed class BuildSupportTests
     [Fact]
     public void MessagesGiveTheSupportedBuildsAsRangesOfVersions()
     {
-        Assert.Equal("Fortnite 1.1 to 15.50", KnownBuilds.SupportedNames);
+        Assert.Equal("Fortnite 1.1 to 16.10", KnownBuilds.SupportedNames);
         Assert.Equal("Fortnite 16.20", KnownBuilds.InProgressNames);
         Assert.Equal("Fortnite 1.1 to 16.10, and support for Fortnite 16.20 is in progress", KnownBuilds.SupportSummary);
 
