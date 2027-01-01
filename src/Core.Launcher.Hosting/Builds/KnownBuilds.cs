@@ -434,6 +434,9 @@ public static partial class KnownBuilds
     /// <summary>Fortnite 16.00, ++Fortnite+Release-16.00 CL-15685441 on UE 4.26, Chapter 2 Season 6 (https://fortnite.fandom.com/wiki/Update_v16.00).</summary>
     public const int Fortnite1600 = 15685441;
 
+    /// <summary>Fortnite 16.10, ++Fortnite+Release-16.10 CL-15913292 on UE 4.26, Chapter 2 Season 6 (https://fortnite.fandom.com/wiki/Update_v16.10).</summary>
+    public const int Fortnite1610 = 15913292;
+
     /// <summary>
     /// What a Battle Royale server gets. Core takes the map and playlist from the build's own data (on 1.7.2 the Battle
     /// Royale zone theme's Athena_Terrain and solo playlist; the match's playlist comes with its assignment) and
@@ -639,6 +642,7 @@ public static partial class KnownBuilds
         new(Fortnite1530, "15.30", "Fortnite 15.30 (CL-15341163)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1550, "15.50", "Fortnite 15.50 (CL-15526472)", BuildSupport.Full, [], BattleRoyale: true, Creative: true),
         new(Fortnite1600, "16.00", "Fortnite 16.00 (CL-15685441)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
+        new(Fortnite1610, "16.10", "Fortnite 16.10 (CL-15913292)", BuildSupport.InProgress, [], BattleRoyale: true, Creative: true),
     ];
 
     private static KnownBuild? Find(int changelist) => Array.Find(Builds, build => build.Changelist == changelist);
@@ -736,7 +740,7 @@ public static partial class KnownBuilds
     public static readonly PlaylistServer BattleRoyaleIsland = new("Battle Royale island", "Playlist_PlaygroundV2", null, "-CoreCreativeBattleRoyaleIsland");
 
     /// <summary>
-    /// The Zero Crisis Finale (Playlist_Yogurt, up to 48 players, a team each), 16.00's (CL-15685441) story mission: a player's
+    /// The Zero Crisis Finale (Playlist_Yogurt, up to 48 players, a team each), the story mission of 16.00 and 16.10: a player's
     /// first launch plays it before the lobby, on a map of its own. CoreV2 makes a server started there serve only that playlist
     /// and every other server exclude it, and Core-Backend gives players the mission only while such a server runs: without
     /// one they go straight to the lobby.
@@ -746,7 +750,7 @@ public static partial class KnownBuilds
     /// <summary>
     /// The playlists this build plays on servers of their own: <see cref="TheCombine"/> from 10.40 to 14.50, <see cref="Creative"/>
     /// on 12.00 and later, <see cref="PartyRoyale"/> on 12.50 and later, <see cref="BattleRoyaleIsland"/> on 13.00 and later,
-    /// <see cref="ZeroCrisisFinale"/> on 16.00 alone. Empty for an unsupported build.
+    /// <see cref="ZeroCrisisFinale"/> on 16.00 and 16.10. Empty for an unsupported build.
     /// </summary>
     public static IReadOnlyList<PlaylistServer> PlaylistServersOf(int changelist) =>
         Find(changelist) is not { BattleRoyale: true } build ? []
@@ -754,7 +758,7 @@ public static partial class KnownBuilds
            .. build.Creative && changelist >= Fortnite1200 ? [Creative] : Array.Empty<PlaylistServer>(),
            .. changelist >= Fortnite1250 ? [PartyRoyale] : Array.Empty<PlaylistServer>(),
            .. build.Creative && changelist >= Fortnite1300 ? [BattleRoyaleIsland] : Array.Empty<PlaylistServer>(),
-           .. changelist == Fortnite1600 ? [ZeroCrisisFinale] : Array.Empty<PlaylistServer>()];
+           .. changelist is Fortnite1600 or Fortnite1610 ? [ZeroCrisisFinale] : Array.Empty<PlaylistServer>()];
 
     /// <summary>
     /// The <see cref="PlaylistServersOf"/> servers the launcher runs for <paramref name="build"/>: each one whose switch is on

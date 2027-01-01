@@ -27,6 +27,7 @@ public sealed class WardrobeTests
     [InlineData("14.60", "s14")]
     [InlineData("15.10", "s15")]
     [InlineData("16.00", "s16")]
+    [InlineData("16.10", "s16")]
     [InlineData("99.0", "plain")]
     [InlineData(null, "plain")]
     public void EveryBuildHasItsSeasonsLook(string? version, string look) => Assert.Equal(look, Wardrobe.SeasonLook(version is null ? null : Version.Parse(version)));

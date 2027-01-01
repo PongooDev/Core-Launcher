@@ -7,7 +7,7 @@ using Core.Launcher.Hosting.Settings;
 namespace Core.Launcher.Tests;
 
 /// <summary>
-/// The Zero Crisis Finale's own server: 16.00 alone plays Playlist_Yogurt, on Apollo_Terrain_Yogurt, so with its switch on the
+/// The Zero Crisis Finale's own server: 16.00 and 16.10 alone play Playlist_Yogurt, on Apollo_Terrain_Yogurt, so with its switch on the
 /// launcher runs one more Battle Royale server with -CoreMap beside the ordinary ones.
 /// </summary>
 public sealed class ZeroCrisisFinaleServerTests
@@ -28,6 +28,7 @@ public sealed class ZeroCrisisFinaleServerTests
     public void OnlySixteenHasItAndItIsOnByDefault()
     {
         Assert.Contains(KnownBuilds.ZeroCrisisFinale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1600));
+        Assert.Contains(KnownBuilds.ZeroCrisisFinale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1610));
         Assert.DoesNotContain(KnownBuilds.ZeroCrisisFinale, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1550));
         Assert.True(new ServerSettings().HostZeroCrisisFinale);
     }

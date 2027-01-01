@@ -27,7 +27,7 @@ public sealed record ServerSwitch(int Instance, ServerAssignment From, ServerAss
 /// <summary>
 /// Which build each server slot hosts (Core-Launcher #18). The selected build keeps today's servers: Servers to keep
 /// running (Save the World) and, on a build with Battle Royale, the Battle Royale servers after them, then on 10.40 and later The
-/// Combine's server, on 12.00 and later Creative's and on 12.50 and later Party Royale's and on 13.00 and later the Battle Royale island's and on 16.00 the Zero Crisis Finale's, each when it is on (<see cref="KnownBuilds.HostedPlaylistServers"/>). Every build with
+/// Combine's server, on 12.00 and later Creative's and on 12.50 and later Party Royale's and on 13.00 and later the Battle Royale island's and on 16.00 and 16.10 the Zero Crisis Finale's, each when it is on (<see cref="KnownBuilds.HostedPlaylistServers"/>). Every build with
 /// Extra servers (Settings → Builds) gets that many more after those, whichever build is selected: Battle Royale on a
 /// build that has it, otherwise Save the World. So with no extra servers anywhere nothing changes. Which server takes
 /// each entry is <see cref="ServerSwitcher.Assign"/>'s.

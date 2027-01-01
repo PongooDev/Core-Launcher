@@ -343,7 +343,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HostBattleRoyaleIsland { get; set; }
 
-    /// <summary>The selected build plays the Zero Crisis Finale before the first lobby (16.00): the page offers to host it.</summary>
+    /// <summary>The selected build plays the Zero Crisis Finale before the first lobby (16.00, 16.10): the page offers to host it.</summary>
     [ObservableProperty]
     public partial bool HasZeroCrisisFinale { get; set; }
 

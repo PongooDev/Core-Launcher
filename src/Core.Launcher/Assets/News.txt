@@ -1,6 +1,9 @@
 # What's new, shown once after an update. A version on its own line, then up to three short lines about what players notice.
 # The version must be the release's tag (without the v) or an older one. A release without anything to tell needs no lines.
 
+2.0.19
+Fortnite 16.10 (CL-15913292) is in development, next to 16.00.
+
 2.0.18
 The launcher opens faster and no longer waits for a sleeping disk.
 Hosting? The taskbar shows how many servers are ready and server downloads.

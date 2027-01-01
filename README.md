@@ -15,7 +15,7 @@ This repository does NOT include Fortnite game files. Core-Backend, a Node.js ru
 | Status | Fortnite versions |
 | --- | --- |
 | Supported ✅ | 1.1 – 15.50 |
-| In progress 🚧 | 16.00 |
+| In progress 🚧 | 16.00, 16.10 |
 
 Core moves forward one build at a time and skips builds nobody has a copy of, so the supported builds are always one range: every build from the first version to the last one listed. Fortnite 3.4, 4.3 and 12.20 are not supported: nobody has a copy of them, so the range skips them. Fortnite 15.40 is skipped too. The build Core V2 is being developed on ([Version support](https://github.com/PongooDev/CoreV2#version-support)) is added here as **in progress** once Core runs on it.
 
@@ -145,6 +145,7 @@ Core moves forward one build at a time and skips builds nobody has a copy of, so
 | 15.30 | Release-15.30 CL-15341163 (UE 4.26) | Supported ✅ |
 | 15.50 | Release-15.50 CL-15526472 (UE 4.26) | Supported ✅ |
 | 16.00 | Release-16.00 CL-15685441 (UE 4.26) | In progress 🚧 |
+| 16.10 | Release-16.10 CL-15913292 (UE 4.26) | In progress 🚧 |
 
 </details>
 
@@ -373,7 +374,7 @@ What a player rarely needs sits under **Advanced** on its tab: arguments and DLL
 | Host The Combine server too | Off | On 10.40 to 14.50 (14.60 dropped its playlist), one more Battle Royale server that starts on The Combine's own map (Athena_Crucible) and hosts only The Combine. The other servers never take its matches, so without it a Combine queue waits |
 | Host a Creative server too | On | On 12.00 and later, one more Battle Royale server that starts on Creative's own map (Creative_NoApollo_Terrain, without the Battle Royale island) and hosts only Creative. Creative parties go to it first; while it is busy or off, the Battle Royale servers take them, and there the hub loads on top of the island |
 | Host a Party Royale server too | Off | On 12.50 and later, one more Battle Royale server that starts on the Party Royale island (Apollo_Papaya) and hosts only Party Royale. The other servers never take its matches, so without it a Party Royale queue waits |
-| Host the Zero Crisis Finale too | On | On 16.00, one more Battle Royale server that starts on the Finale's own map (Apollo_Terrain_Yogurt) and hosts only that mission, which a player's first launch plays before the lobby. Start the game once this server is ready: without it, players go straight to the lobby. Needs a Core-Backend from 31 December 2026 or later |
+| Host the Zero Crisis Finale too | On | On 16.00 and 16.10, one more Battle Royale server that starts on the Finale's own map (Apollo_Terrain_Yogurt) and hosts only that mission, which a player's first launch plays before the lobby. Start the game once this server is ready: without it, players go straight to the lobby. Needs a Core-Backend from 31 December 2026 or later |
 | Host the Battle Royale island too | Off | On 13.00 and later, one more Battle Royale server (`-CoreCreativeBattleRoyaleIsland`) that hosts only Creative, with the whole Battle Royale map as the island, one player's at a time. Players have that island only while **Unreleased Creative Islands** is on in the admin panel (Settings → Gameplay, STW & Cosmetics); turning this on from **Servers** offers to turn that on too. With the Creative server on too, a party goes to the server of the island its leader used last, and waits while that one is in a match; with one of the two on, it takes every Creative party. Needs a Core-Backend and Core DLLs from 31 December 2026 or later: before, a party could land on either |
 | Switch idle servers to the builds players are on | Off | A server empty for 30 s restarts on the build of players who find no free server (one of your builds; needs a Core-Backend with `/core/api/demand`) |
 | Ready timeout | `180` s | `0` waits forever. At `180`, a server that still moves gets up to 10 minutes; any other value is kept exactly |
