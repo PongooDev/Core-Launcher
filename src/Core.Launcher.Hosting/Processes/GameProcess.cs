@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -20,6 +21,15 @@ public sealed class GameProcess : IDisposable
 {
     private static readonly nint LoadLibraryW = NativeLibrary.GetExport(NativeLibrary.Load("kernel32.dll"), "LoadLibraryW");
 
+    /// <summary>
+    /// The OpenSSL 1.0.2 in the older builds crashes the first time it hashes on a CPU with SHA extensions (4.4.2 and 3.5.1:
+    /// exe+0x14FA3, movaps in sha1_block_data_order_shaext). The value clears that CPU bit alone. OpenSSL reads it from the
+    /// CRT's copy of the environment, made before a DLL of Core's runs, so the process has to be created with it. Builds
+    /// whose OpenSSL doesn't read it (12.x) ignore it. Core sets the same for servers (CoreV2's Server/Boot.cpp).
+    /// </summary>
+    internal const string OpenSslVariable = "OPENSSL_ia32cap";
+    internal const string OpenSslWithoutShaExtensions = ":~0x20000000";
+
     private readonly SafeProcessHandle _process;
     private readonly RegisteredWaitHandle _exitWait;
     private readonly ProcessExitWaitHandle _exitHandle;
@@ -41,6 +51,18 @@ public sealed class GameProcess : IDisposable
 
     public Task<uint> Exited => _exited.Task;
 
+    /// <summary>The launcher's environment as CreateProcessW takes it, with <see cref="OpenSslVariable"/> unless the user set it.</summary>
+    internal static string EnvironmentBlock(IDictionary environment)
+    {
+        var variables = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [OpenSslVariable] = OpenSslWithoutShaExtensions };
+        foreach (DictionaryEntry variable in environment)
+        {
+            variables[(string)variable.Key] = (string?)variable.Value ?? "";
+        }
+
+        return string.Concat(variables.Select(variable => $"{variable.Key}={variable.Value}\0")) + '\0';
+    }
+
     public static unsafe GameProcess Start(GameLaunch launch, JobObject job)
     {
         var commandLine = CommandLine.Quote(launch.Executable) + (launch.Arguments.Length > 0 ? " " + launch.Arguments : "");
@@ -55,9 +77,10 @@ public sealed class GameProcess : IDisposable
         var buffer = (commandLine + '\0').ToCharArray();
         Kernel32.PROCESS_INFORMATION information;
         fixed (char* line = buffer)
+        fixed (char* environment = EnvironmentBlock(Environment.GetEnvironmentVariables()))
         {
-            var flags = Kernel32.CREATE_SUSPENDED | (launch.FullSpeedInBackground ? Kernel32.ABOVE_NORMAL_PRIORITY_CLASS : 0);
-            if (!Kernel32.CreateProcess(launch.Executable, line, 0, 0, false, flags, 0,
+            var flags = Kernel32.CREATE_SUSPENDED | Kernel32.CREATE_UNICODE_ENVIRONMENT | (launch.FullSpeedInBackground ? Kernel32.ABOVE_NORMAL_PRIORITY_CLASS : 0);
+            if (!Kernel32.CreateProcess(launch.Executable, line, 0, 0, false, flags, (nint)environment,
                     Path.GetDirectoryName(launch.Executable)!, startup, out information))
             {
                 var error = Marshal.GetLastPInvokeError();

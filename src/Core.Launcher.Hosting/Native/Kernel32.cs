@@ -6,6 +6,7 @@ namespace Core.Launcher.Hosting.Native;
 internal static partial class Kernel32
 {
     public const uint CREATE_SUSPENDED = 0x00000004;
+    public const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
     public const uint ABOVE_NORMAL_PRIORITY_CLASS = 0x00008000;
     public const uint STARTF_USESHOWWINDOW = 0x00000001;
     public const ushort SW_SHOWMINNOACTIVE = 7;

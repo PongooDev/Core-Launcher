@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Runtime.InteropServices;
 using Core.Launcher.Hosting.Dlls;
 using Core.Launcher.Hosting.Native;
@@ -206,6 +207,35 @@ public sealed class GameProcessTests
 
         job.Dispose();
         await process.Exited.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task AGameStartsWithoutOpenSslsShaExtensions()
+    {
+        // Core-Launcher #39: 4.4.2 crashed at exe+0x14FA3 four seconds in.
+        var file = Path.GetTempFileName();
+        try
+        {
+            using var job = new JobObject();
+            using var process = GameProcess.Start(new GameLaunch(Cmd, $"/c set > \"{file}\"", [], StartMinimized: true), job);
+            Assert.Equal(0u, await process.Exited.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+
+            var variables = await File.ReadAllLinesAsync(file, TestContext.Current.CancellationToken);
+            var expected = Environment.GetEnvironmentVariable(GameProcess.OpenSslVariable) ?? GameProcess.OpenSslWithoutShaExtensions;
+            Assert.Contains($"{GameProcess.OpenSslVariable}={expected}", variables);
+            Assert.Contains(variables, line => line.StartsWith("SystemRoot=", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void TheEnvironmentBlockKeepsAValueTheUserSet()
+    {
+        Assert.Equal("A=1\0OPENSSL_ia32cap=:~0x20000000\0Path=x\0\0", GameProcess.EnvironmentBlock(new Hashtable { ["Path"] = "x", ["A"] = "1" }));
+        Assert.Equal("openssl_IA32cap=~0x1\0\0".ToUpperInvariant(), GameProcess.EnvironmentBlock(new Hashtable { ["openssl_IA32cap"] = "~0x1" }).ToUpperInvariant());
     }
 
     [Fact]
