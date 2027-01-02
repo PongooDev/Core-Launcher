@@ -205,7 +205,7 @@ public sealed class CoreyHelpTests
     [InlineData("exit code 3 on my sever", "end of its log")]
     [InlineData("what does 0xC0000374 mean", "Others I'd have to guess")]
     [InlineData("the log says Finder: AFortQuickBars not found", "Mostly harmless")]
-    [InlineData("can i play 16.30", "in development")]
+    [InlineData("can i play 16.40", "in development")]
     public async Task KnowsWhatServersSay(string question, string part)
     {
         var answer = await Corey(new State { Hosting = true }).AskAsync(question, CancellationToken.None);

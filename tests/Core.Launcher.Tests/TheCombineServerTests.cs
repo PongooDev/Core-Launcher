@@ -75,7 +75,7 @@ public sealed class TheCombineServerTests
         Assert.DoesNotContain(KnownBuilds.TheCombine, KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1600));
         Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1031));
         // An unsupported build past 10.40 isn't offered it.
-        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1630 + 1));
+        Assert.Empty(KnownBuilds.PlaylistServersOf(KnownBuilds.Fortnite1640 + 1));
         Assert.False(new ServerSettings().HostTheCombine);
     }
 
