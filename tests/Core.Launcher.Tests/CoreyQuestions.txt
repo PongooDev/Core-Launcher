@@ -56,8 +56,8 @@ textchat | 8.51 | how do i msg my friend in game
 versions | 14.60 | is 15.20 supported yet
 versions/newbuilds | 14.60 | does 15.21 work
 versions/newbuilds | 14.60 | when is 15.21 done
-newbuilds | 15.20 | when s16 coming
-newbuilds | 14.60 | will u ever do chapter 2 season 6
+newbuilds | 15.20 | when s17 coming
+newbuilds | 14.60 | will u ever do chapter 2 season 7
 newbuilds/todayfortnite | 14.60 | can core run 19.10
 versions | 14.60 | does core support 1.7.2
 versions | 14.60 | wich versons r playable

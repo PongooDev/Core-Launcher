@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using System.Text.RegularExpressions;
+using Core.Launcher.Hosting.Builds;
 
 namespace Core.Launcher;
 
@@ -186,10 +187,29 @@ public sealed partial class HelpMatcher
     /// <summary>Whether no word in it says what it is about: "does 14.60 work?".</summary>
     public bool IsBare(string question) => !Swap([.. Split(question).Select(Spell)], first => _swap.GetValueOrDefault(first) ?? []).Any(word => !_skip.Contains(word) && !word.All(char.IsDigit) && !IsBuild(word));
 
-    /// <summary>The builds a question names, as typed: "12.41", "v7.4". 7.4 is 7.40; Season 1 had a real 1.7.2.</summary>
+    /// <summary>The builds a question names, as Core counts them: "12.41", "v7.4" (7.40), "4.5".</summary>
     public static IReadOnlyList<Version> Builds(string question) =>
-        [.. Build().Matches(question).Select(match => Version.Parse(match.Groups[1].Value)).Where(build => build.Major is >= 1 and <= 40)
-            .Select(build => build is { Major: >= 2, Minor: > 0 and < 10, Build: < 0 } && !question.Contains($"{build.Major}.0", StringComparison.Ordinal) ? new Version(build.Major, build.Minor * 10) : build).Distinct()];
+        [.. Build().Matches(question).Select(match => AsCounted(match.Groups[1].Value)).Where(build => build.Major is >= 1 and <= 40).Distinct()];
+
+    public static string WithoutBuilds(string question) => Build().Replace(question, " ");
+
+    /// <summary>From Season 5 on the second number has two digits, so 7.4 is 7.40 and 7.01 is not. Before it 4.5 is 4.5, and who types 4.50 means that one.</summary>
+    private static Version AsCounted(string typed)
+    {
+        var parts = typed.Split('.');
+        var (major, minor) = (int.Parse(parts[0]), int.Parse(parts[1]));
+        if (major >= 5 && parts[1].Length == 1)
+        {
+            minor *= 10;
+        }
+        else if (parts[1].Length == 2 && parts[1][1] == '0' && (major is >= 2 and < 5 || major == 1 && minor > 11))
+        {
+            minor /= 10;
+        }
+
+        // 4.5.0 is 4.5, but there is a 4.4.0.
+        return parts.Length > 2 && new Version(major, minor, int.Parse(parts[2])) is var exact && (exact.Build > 0 || KnownBuilds.SupportOf(exact) != BuildSupport.Unsupported) ? exact : new Version(major, minor);
+    }
 
     private static bool IsBuild(string word) => Build().IsMatch(word);
 

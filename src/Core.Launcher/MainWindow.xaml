@@ -32,6 +32,8 @@
                     <StackPanel DockPanel.Dock="Top" Margin="10,0">
                         <RadioButton Style="{StaticResource NavItem}" Tag="Home" Content="Home" GroupName="Menu"
                                      IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Home}" />
+                        <RadioButton x:Name="CoreyItem" Style="{StaticResource NavItem}" Tag="Corey" Content="Ask Corey" GroupName="Menu" local:Spot.Tour="corey"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Corey}" />
                         <RadioButton Style="{StaticResource NavItem}" Tag="Servers" Content="Servers" GroupName="Menu" local:Spot.Tour="servers"
                                      IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers}" />
                         <RadioButton Style="{StaticResource NavItem}" Tag="Islands" Content="Islands" GroupName="Menu"
@@ -40,8 +42,6 @@
                                      IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Profile}" />
                         <RadioButton Style="{StaticResource NavItem}" Tag="Logs" Content="Logs" GroupName="Menu"
                                      IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Logs}" />
-                        <RadioButton x:Name="CoreyItem" Style="{StaticResource NavItem}" Tag="Corey" Content="Ask Corey" GroupName="Menu" local:Spot.Tour="corey"
-                                     IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Corey}" />
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Bottom" Margin="10,0,10,12">
@@ -55,8 +55,7 @@
                         </Button>
                         <Button Style="{StaticResource NavLink}" Tag="Admin" Content="Admin panel" Command="{Binding OpenAdminPanelCommand}" local:Spot.Tour="admin"
                                 IsEnabled="{Binding CanOpenAdminPanel}" ToolTip="{Binding AdminPanelHint}" ToolTipService.ShowOnDisabled="True" />
-                        <Button Style="{StaticResource NavLink}" Tag="Discord" Content="Discord" Command="{Binding OpenLinkCommand}"
-                                CommandParameter="{x:Static local:MainViewModel.DiscordUrl}" ToolTip="Join the Core Discord" />
+                        <Button Style="{StaticResource NavLink}" Tag="Discord" Content="Discord" Click="OnDiscord" ToolTip="Join the Core Discord" />
                         <Button Style="{StaticResource NavAction}" Tag="Bug" Content="Report a bug" Command="{Binding ReportBugCommand}" ToolTip="Tell us what is broken, or your idea" />
                         <RadioButton Style="{StaticResource NavItem}" Tag="Settings" Content="Settings" GroupName="Menu"
                                      IsChecked="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Settings}" />
@@ -78,7 +77,7 @@
 
                 <!-- Collapsed until a binding knows better: a LazyPage is made as soon as it is measured. -->
                 <Grid x:Name="Pages" Grid.Column="1" Margin="28,10,28,22">
-                    <local:HomePage local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Home}" />
+                    <local:HomePage x:Name="Home" local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Home}" />
                     <local:LazyPage Page="{x:Type local:ServersPage}" local:Appear.From="0,8" Visibility="{Binding CurrentPage, Converter={StaticResource Page}, ConverterParameter=Servers, FallbackValue=Collapsed}" />
                     <local:LazyPage Page="{x:Type local:IslandsPage}" local:Appear.From="0,8" DataContext="{Binding Islands}"
                                        Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Page}, ConverterParameter=Islands, FallbackValue=Collapsed}" />

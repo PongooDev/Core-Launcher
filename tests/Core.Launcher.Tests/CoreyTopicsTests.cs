@@ -32,7 +32,7 @@ public sealed class CoreyTopicsTests
         installcore: how do i install the launcher | how to instal core
         smartscreen: windows protected your pc | smart screen wont let me | unkown publisher
         missingbuilds: why no 12.20 | where is 4.3 | is 3.4 supported
-        newbuilds: when is the next season coming | when chapter 2 season 6 | is chapter 3 coming | when does season 16 come out
+        newbuilds: when is the next season coming | when chapter 2 season 7 | is chapter 3 coming | when does season 17 come out
         todayfortnite: does it work with current fortnite | can i play chapter 5
         twobuilds: can i run two seasons at the same time | 2 seasons at once
         closelauncher: can i close the launcher while playing | do i have to keep the launcher open | can i minimize the launcher

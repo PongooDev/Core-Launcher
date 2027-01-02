@@ -13,7 +13,7 @@ public sealed class CoreyBenchTests
 {
     private enum Outcome { Right, AskedBack, AskedOther, Discord, Wrong }
 
-    private static readonly string[] Groups = ["howto", "indepth", "followup", "chat", "order", "offtopic", "server"];
+    private static readonly string[] Groups = ["howto", "indepth", "followup", "chat", "order", "offtopic", "server", "everyday"];
 
     /// <summary>These really are about people.</summary>
     private static readonly string[] People = ["discord", "whomade", "reportbug", "idea"];
@@ -30,6 +30,8 @@ public sealed class CoreyBenchTests
         var bench = await MeasureAsync("CoreyBench.txt", report, misses: true);
         var servers = await MeasureAsync("CoreyServers.txt", report, misses: true, at => at % 3 != 2);
         var held = await MeasureAsync("CoreyServers.txt", report, misses: false, at => at % 3 == 2);
+        var everyday = await MeasureAsync("CoreyEveryday.txt", report, misses: true, at => at % 3 != 2);
+        var everydayHeld = await MeasureAsync("CoreyEveryday.txt", report, misses: false, at => at % 3 == 2);
         // Looked at once before a round of answers and once after it, not in between.
         if (Environment.GetEnvironmentVariable("CORE_COREY_HELD") is { Length: > 0 })
         {
@@ -41,8 +43,8 @@ public sealed class CoreyBenchTests
             await File.WriteAllLinesAsync(file, report, TestContext.Current.CancellationToken);
         }
 
-        // 95.4 and 1.0, 93.0 and 1.8, 78.6 and 14.3 (28 questions) on 2026-12-31, less a small margin.
-        Assert.True(bench.Right >= 92 && bench.Wrong <= 3 && servers.Right >= 90 && servers.Wrong <= 4 && held.Right >= 74 && held.Wrong <= 18, string.Join('\n', report));
+        // 95.4 and 1.0, 93.0 and 1.8, 78.6 and 14.3 (28 questions) on 2026-12-31, less a small margin; the everyday ones 98.8 and 0, 95.1 and 2.4 on 2027-01-02.
+        Assert.True(bench.Right >= 92 && bench.Wrong <= 3 && servers.Right >= 90 && servers.Wrong <= 4 && held.Right >= 74 && held.Wrong <= 18 && everyday.Right >= 95 && everyday.Wrong <= 3 && everydayHeld.Right >= 90 && everydayHeld.Wrong <= 5, string.Join('\n', report));
     }
 
     private static async Task<(double Right, double Wrong)> MeasureAsync(string file, List<string> report, bool misses, Func<int, bool>? which = null)

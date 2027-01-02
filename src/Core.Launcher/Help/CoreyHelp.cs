@@ -115,6 +115,7 @@ public sealed partial class CoreyHelp : IHelp
             return played;
         }
 
+        question = Comma().Replace(question, "$1.$2");
         // Every word of a question of his own is a sure hit, also when it is made of small words.
         if (_data.Answers.FirstOrDefault(entry => string.Equals(entry.Ask, question.Trim(), StringComparison.OrdinalIgnoreCase)) is { } picked)
         {
@@ -237,22 +238,6 @@ public sealed partial class CoreyHelp : IHelp
     private IReadOnlyList<(string Id, double Score)> Hits(string question) => _matcher.Value.Whole(question) is { } whole ? [(whole, 1)]
         // Small talk is only what is said as such: "where did it go" is no goodbye.
         : [.. _matcher.Value.Find(question).Where(hit => hit.Score > 0.9 || question.Count(letter => letter == ' ') < 3 || _entries.GetValueOrDefault(hit.Id) is not { Chat: true })];
-
-    /// <summary>
-    /// A build in the question counts for this answer in place of the picked one. "And on 15.20?" is the last topic again;
-    /// with nothing but a build it is about whether that one works.
-    /// </summary>
-    private async Task<HelpAnswer?> AboutABuildAsync(string question, CancellationToken cancel)
-    {
-        var builds = HelpMatcher.Builds(question);
-        _asked = builds.Count == 1 ? builds[0] : null;
-        if (builds.Count == 0 || !_matcher.Value.IsBare(question))
-        {
-            return null;
-        }
-
-        return await AnswerAsync(builds.Count == 1 ? (FollowUp().IsMatch(question) || OnBuild().IsMatch(question)) && _topic is { } topic ? topic.Id : "versions" : "samebuild", question, cancel);
-    }
 
     /// <summary>"How do I add bots and how do I make them harder": each on its own, when both are sure.</summary>
     private async Task<HelpAnswer?> SeveralAsync(string question, CancellationToken cancel)
@@ -413,20 +398,6 @@ public sealed partial class CoreyHelp : IHelp
 
         return new HelpAnswer(Fill(text), [.. changes, .. Buttons(when?.Do ?? entry.Do, question)], Check: !entry.Chat && entry.Id != "tour");
     }
-
-    /// <summary>Whether the build in the question works, instead of the whole list.</summary>
-    private HelpAnswer Supported(Version build, HelpEntry entry, string question)
-    {
-        var name = Name(build);
-        return KnownBuilds.SupportOf(build) switch
-        {
-            BuildSupport.Full => new HelpAnswer($"Yes, {name} is supported.", Buttons(["ask:build", "ask:getbuild"], question), Check: true),
-            BuildSupport.InProgress => new HelpAnswer($"{name} is in development right now. You can try it, but parts of it won't work yet.", Buttons(["ask:build", "ask:newbuilds"], question), Check: true),
-            _ => new HelpAnswer(Fill($"No, not {name}. {(build > KnownBuilds.Newest ? "That one is newer than what we're at. " : "")}What works: {{support}}."), Buttons(entry.Do, question), Check: true),
-        };
-    }
-
-    private static string Name(Version build) => build.Build > 0 ? build.ToString() : build is { Major: 1 } ? $"1.{build.Minor}" : $"{build.Major}.{build.Minor:00}";
 
     /// <summary>The build this answer is about.</summary>
     private Version? Build => _asked ?? _state.BuildVersion;

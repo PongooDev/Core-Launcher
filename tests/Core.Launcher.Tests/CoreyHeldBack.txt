@@ -141,7 +141,7 @@ chat | best | 14.40 | whats ur favorite season
 chat | fact | 14.40 | tell me a fortnite fact
 chat | seasons/season1 | 14.40 | when did battle royale start
 chat | ch1end/season10 | 14.40 | how did chapter 1 end
-chat | newbuilds | 14.40 | when is chapter 2 season 6 coming
+chat | newbuilds | 14.40 | when is chapter 2 season 7 coming
 chat | mac | 14.40 | can i play it on xbox
 chat | mac | 14.40 | is there a mobile version
 chat | maxplayers | 14.40 | how many players fit in a match

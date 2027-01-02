@@ -322,6 +322,23 @@ public sealed class CoreyHelpTests
         }
     }
 
+    /// <summary>A version as players type it means the build Core calls that: 4.5 is no 4.50, and 4.05 is none at all.</summary>
+    [Theory]
+    [InlineData("4.5", "Yes, 4.5 is supported.")]
+    [InlineData("4.05", "There's no 4.05, so I take it you mean 4.5.")]
+    [InlineData("4.4", "4.4.0, 4.4.1 and 4.4.2")]
+    [InlineData("1.7", "Yes, 1.7.2")]
+    [InlineData("7.4", "Yes, 7.40")]
+    [InlineData("6.01", "Yes, 6.01")]
+    [InlineData("4.3", "4.2 and 4.4.0")]
+    [InlineData("season 4 work?", "4.0 to 4.5")]
+    [InlineData("12", "12.00 to 12.61")]
+    [InlineData("which season is 9.10", "9.10 is Chapter 1 Season 9.")]
+    [InlineData("CL-4159770", "CL-4159770 is 4.5")]
+    [InlineData("1111111", "I don't know CL-1111111")]
+    public async Task KnowsEveryVersionAsItIsTyped(string question, string part) =>
+        Assert.Contains(part, (await Corey(new State()).AskAsync(question, CancellationToken.None)).Text, StringComparison.Ordinal);
+
     internal sealed class State : ILauncherState
     {
         public string PlayerName { get; init; } = "Player";

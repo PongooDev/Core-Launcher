@@ -115,6 +115,7 @@ public partial class MainWindow : Window
         var his = Parts.Look.Current.Corey;
         (CoreyItem.Tag, CoreyItem.Content) = his ? ("Corey", "Ask Corey") : ("Ask", "Help");
         AskCorey.Heading.Text = his ? "Ask Corey" : "Help";
+        Home.Ask.NameIt(his);
     }
 
     /// <summary>A maximized window with its own title bar reaches over the screen's edges by the resize frame, so the content moves in.</summary>
@@ -130,6 +131,23 @@ public partial class MainWindow : Window
     {
         base.OnPreviewKeyDown(e);
         e.Handled |= Cover.Keeps(e.Key);
+    }
+
+    private bool _offeredCorey;
+
+    /// <summary>Most questions asked in the Discord have an answer here. Said once a start, and only while his answers can be seen.</summary>
+    private void OnDiscord(object sender, RoutedEventArgs e)
+    {
+        var offer = !_offeredCorey && _model.CurrentPage != LauncherPage.Corey;
+        _offeredCorey = true;
+        if (offer && MessageDialog.Ask(this, "Got a question?", $"{(Parts.Look.Current.Corey ? "Corey" : "The launcher's own help")} can answer most things right here, without waiting: builds, bots, friends, servers, errors.",
+            Parts.Look.Current.Corey ? "Ask Corey" : "Ask here", "Open the Discord", Parts.Look.Current.Corey ? "Corey" : "Ask"))
+        {
+            Parts.Help.Open();
+            return;
+        }
+
+        _model.OpenLinkCommand.Execute(MainViewModel.DiscordUrl);
     }
 
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

@@ -1,0 +1,127 @@
+# What people ask in the Discord: versions, which season had what, and the game itself. Every third line is held back: only its totals are looked at.
+# group | answer | build picked | question
+everyday | versions | 14.60 | 4.5
+everyday | versions | 14.60 | does 4.5 work
+everyday | versions | 14.60 | is 4.4 supported
+everyday | versions | 14.60 | season 4 work?
+everyday | versions | 14.60 | can i play season 8 on this
+everyday | versions | 14.60 | does chapter 2 season 6 work
+everyday | versions | 14.60 | 16
+everyday | versions | 14.60 | does 3.5 work
+everyday | versions | 14.60 | newest version
+everyday | versions | 14.60 | whats the latest season you support
+everyday | versions | 14.60 | oldest version
+everyday | versions | 14.60 | is 15.4 supported
+everyday | versions | 14.60 | does 4.5 and 9.1 work
+everyday | versions | 14.60 | can i play 2.50
+everyday | versions | 14.60 | is 17.10 out yet
+everyday | samecl | 14.60 | 4159770
+everyday | samecl | 14.60 | is CL-15913292 ok
+everyday | samecl | 14.60 | cl 9380822
+everyday | season4/seasons | 14.60 | what season is 4.5
+everyday | season9/seasons | 14.60 | which season is 9.10
+everyday | season12/seasons | 14.60 | 12.41 is what season
+everyday | season7/seasons | 14.60 | when did 7.40 come out
+everyday | getbuild | 14.60 | where can i get 4.5
+everyday | getbuild | 14.60 | download 12.41
+everyday | getbuild | 14.60 | link for 8.51 pls
+everyday | build | 14.60 | how do i add 10.40
+everyday | season16 | 14.60 | whats in season 16
+everyday | season16 | 14.60 | primal season
+everyday | season16 | 14.60 | what is c2s6 about
+everyday | had.planes/season7 | 14.60 | which season had planes
+everyday | had.planes/season7 | 14.60 | what version do i need for the planes
+everyday | had.planes/season7 | 14.60 | i want to fly the x4 stormwing
+everyday | had.cars/season13 | 14.60 | which version has cars
+everyday | had.cars/season13 | 14.60 | when did they add driving
+everyday | had.cars/season13 | 14.60 | what build can i drive a car in
+everyday | had.mech/season10 | 14.60 | what season was the mech
+everyday | had.mech/season10 | 14.60 | which version has the brute robot
+everyday | had.choppa/season12 | 14.60 | what version has the helicopter
+everyday | had.choppa/season12 | 14.60 | when was the choppa added
+everyday | had.carts/season4/season5/season6 | 14.60 | which season had shopping carts
+everyday | had.carts/season4/season5/season6 | 14.60 | what version has golf carts
+everyday | had.carts/season4/season5/season6 | 14.60 | version with the quadcrasher
+everyday | had.baller/season8 | 14.60 | which version has ballers
+everyday | had.baller/season8 | 14.60 | what season had the hamster ball
+everyday | had.boats/season11 | 14.60 | which season added boats
+everyday | had.boats/season11 | 14.60 | when did swimming come
+everyday | had.boats/season11 | 14.60 | what version has fishing
+everyday | had.driftboard/season7 | 14.60 | what version has the hoverboard
+everyday | had.driftboard/season7 | 14.60 | which season had driftboards
+everyday | had.jetpack/season4 | 14.60 | which season had jetpacks
+everyday | had.jetpack/season4 | 14.60 | what version has the jetpack
+everyday | had.reboot/season8 | 14.60 | when did reboot vans get added
+everyday | had.reboot/season8 | 14.60 | first version with the reboot van
+everyday | had.grappler/season5 | 14.60 | which version has the grappler
+everyday | had.grappler/season5 | 14.60 | what season had rift to go
+everyday | had.bows/season16 | 14.60 | which season has bows
+everyday | had.bows/season16 | 14.60 | what version has crafting
+everyday | had.bows/season16 | 14.60 | where can i tame animals
+everyday | had.npcs/season15 | 14.60 | which season has npcs you can talk to
+everyday | had.npcs/season15 | 14.60 | when were gold bars added
+everyday | had.mythics/season12 | 14.60 | which season had mythic weapons and bosses
+everyday | had.mythics/season12 | 14.60 | what version has henchmen and vaults
+everyday | had.sharks/season13 | 14.60 | what season was the flooded map
+everyday | had.sharks/season13 | 14.60 | which version has sharks you can ride
+everyday | had.powers/season14 | 14.60 | which season had superhero powers
+everyday | had.powers/season14 | 14.60 | what version has the iron man gauntlets
+everyday | had.lightsaber/season11 | 14.60 | which version has lightsabers
+everyday | had.lightsaber/season11 | 14.60 | when were lightsabers in the game
+everyday | had.tilted/season8/season9 | 14.60 | which seasons have tilted towers
+everyday | had.tilted/season8/season9 | 14.60 | what version can i land at tilted
+everyday | had.tilted/season8/season9 | 14.60 | when did tilted get destroyed
+everyday | had.infinity/ltm | 14.60 | which version has the thanos gauntlet
+everyday | had.infinity/ltm | 14.60 | what season was the endgame mode
+everyday | had.creative/season7/creative | 14.60 | which version added creative
+everyday | had.creative/season7/creative | 14.60 | first season with creative
+everyday | had.ping/season8 | 14.60 | what season did pinging start
+everyday | heals | 14.60 | how much does a mini shield give
+everyday | heals | 14.60 | how much health does a medkit heal
+everyday | heals | 14.60 | what does a chug jug do
+everyday | heals | 14.60 | how much shield from a big pot
+everyday | rarity | 14.60 | what order are the rarities
+everyday | rarity | 14.60 | is purple better than blue
+everyday | rarity | 14.60 | what does a gold gun mean
+everyday | stormdamage | 14.60 | how much damage does the storm do
+everyday | stormdamage | 14.60 | does the storm hurt more later
+everyday | squads/ltm | 14.60 | how do i play duos
+everyday | squads/ltm | 14.60 | how do i change from solo to squads
+everyday | squads/ltm | 14.60 | where do i pick the mode
+everyday | changeskin/skins | 14.60 | how do i put on another skin
+everyday | changeskin/skins | 14.60 | where do i change my outfit
+everyday | changeskin/skins | 14.60 | how do i equip a pickaxe
+everyday | changeskin/skins | 14.60 | where is the locker
+everyday | mac | 14.60 | can i play this on my phone
+everyday | mac | 14.60 | does it work on ps4
+everyday | mac | 14.60 | is there an android version
+everyday | mac | 14.60 | can i get it on xbox
+everyday | epicaccount/epic/skins | 14.60 | do i need an epic account
+everyday | epicaccount/epic/skins | 14.60 | do i log in with my epic account
+everyday | epicaccount/epic/skins | 14.60 | will my real skins be here
+everyday | removebuild | 14.60 | how do i remove a build
+everyday | removebuild | 14.60 | delete a version from the launcher
+everyday | controls | 14.60 | what are the building controls
+everyday | controls | 14.60 | how do i change my keybinds
+everyday | controls | 14.60 | where do i set my sensitivity
+everyday | fullscreen | 14.60 | how do i make the game fullscreen
+everyday | fullscreen | 14.60 | game is in a tiny window
+everyday | fullscreen | 14.60 | how do i change the resolution
+everyday | leavematch | 14.60 | how do i leave a match
+everyday | leavematch | 14.60 | how do i get back to the lobby
+everyday | closegame/trouble | 14.60 | how do i close the game
+everyday | closegame/trouble | 14.60 | game wont close
+everyday | nosound | 14.60 | i have no sound in the game
+everyday | nosound | 14.60 | game audio is gone
+everyday | fps/slow | 14.60 | how do i see my fps
+everyday | fps/slow | 14.60 | can i get more than 60 fps
+everyday | howtowin | 14.60 | how do i win
+everyday | howtowin | 14.60 | any tips to get better
+everyday | howtowin | 14.60 | how do i get good at fortnite
+everyday | howtowin | 14.60 | where should i land
+everyday | wrong | 14.60 | thats wrong
+everyday | wrong | 14.60 | no you are wrong
+everyday | bruh | 14.60 | bruh
+everyday | bruh | 14.60 | bro what
+everyday | best | 14.60 | whats your favourite season
+everyday | best | 14.60 | best version

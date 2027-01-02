@@ -40,6 +40,9 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ReportFailure() => Report(Failure, _failureAbout, crash: _failureLogs);
 
+    [RelayCommand]
+    private void AskAboutFailure() => Parts?.Help.Open("Is something broken?");
+
     /// <summary>
     /// Packs the newest logs, cleaned (<see cref="LogRedactor"/>), into a zip in Downloads and shows it in Explorer.
     /// Nothing is uploaded: the player drags the file to wherever they were asked for it.

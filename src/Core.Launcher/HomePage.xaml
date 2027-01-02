@@ -100,11 +100,12 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <StackPanel Orientation="Horizontal" Margin="12,3,0,0" Visibility="{Binding HasFailure, Converter={StaticResource Visible}}">
+                    <WrapPanel Margin="12,3,0,0" Visibility="{Binding HasFailure, Converter={StaticResource Visible}}">
                         <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Send logs" Command="{Binding SendFailureLogsCommand}"
                                 Visibility="{Binding HasFailureLogs, Converter={StaticResource Visible}}" ToolTip="Packs this crash's logs into a zip for a report" />
                         <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Report this" Command="{Binding ReportFailureCommand}" ToolTip="Tell us, with your logs" />
-                    </StackPanel>
+                        <Button Style="{StaticResource GhostButton}" Foreground="{DynamicResource LinkBrush}" Content="Ask Corey" Command="{Binding AskAboutFailureCommand}" ToolTip="He looks at what went wrong and says what helps" />
+                    </WrapPanel>
                     <Button Content="{Binding StatusActionText}" Command="{Binding RunStatusActionCommand}" HorizontalAlignment="Left" Margin="20,10,0,0"
                             Visibility="{Binding CanPlayAnyway, Converter={StaticResource Visible}}" />
                     <ProgressBar IsIndeterminate="{Binding Busy}" Margin="0,12,0,0" Visibility="{Binding Busy, Converter={StaticResource Visible}}" />
@@ -158,7 +159,10 @@
         </Border>
 
         <!-- Left, from the top: who you are and what you played last. -->
-        <local:JumpBackIn x:Name="Hello" DataContext="{Binding Parts.Hello}" VerticalAlignment="Top" Margin="0,0,268,0" />
+        <StackPanel x:Name="Top" VerticalAlignment="Top" Margin="0,0,268,0">
+            <local:JumpBackIn x:Name="Hello" DataContext="{Binding Parts.Hello}" />
+            <local:AskBox x:Name="Ask" HorizontalAlignment="Left" Width="564" Margin="0,16,0,0" local:Spot.Whole="True" />
+        </StackPanel>
 
         <!-- Left, on the picture itself: what you play. -->
         <StackPanel x:Name="Playing" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="0,0,268,14">

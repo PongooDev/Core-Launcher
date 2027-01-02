@@ -1,0 +1,23 @@
+<UserControl x:Class="Core.Launcher.AskBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Core.Launcher">
+    <Border Style="{StaticResource Panel}" Padding="14,10,14,12">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,8">
+                <local:PixelIcon x:Name="Face" Kind="Corey" Margin="0,0,9,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="Heading" Text="Stuck? Ask Corey" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="He answers right away" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="10,1,0,0" />
+            </DockPanel>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Ask" MinWidth="72" Margin="8,0,0,0" Click="OnAsk" />
+                <Grid>
+                    <TextBox x:Name="Question" FontSize="14" MaxLength="300" KeyDown="OnKey" TextChanged="OnTyped" AutomationProperties.Name="Your question" />
+                    <TextBlock x:Name="Hint" Text="Does 4.5 work? How do I play with friends?" Style="{StaticResource Subtle}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0,8,0" IsHitTestVisible="False" />
+                </Grid>
+            </DockPanel>
+            <!-- One row, and only whole buttons of it: the second one is under the edge. -->
+            <WrapPanel x:Name="Picks" Height="40" Margin="0,10,0,-2" ClipToBounds="True" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -691,6 +691,16 @@ public static partial class KnownBuilds
         .Where(build => Version.Parse(build.Version) is var known && known.Major == version.Major && known.Minor == version.Minor && (version.Build < 0 || known.Build == version.Build))
         .Select(build => build.Support).DefaultIfEmpty(BuildSupport.Unsupported).MaxBy(support => support == BuildSupport.Full ? 2 : support == BuildSupport.InProgress ? 1 : 0);
 
+    /// <summary>What the builds players call <paramref name="version"/> are named here: "4.5", and for 4.4 its "4.4.0", "4.4.1" and "4.4.2".</summary>
+    public static IReadOnlyList<string> VersionsOf(Version version)
+    {
+        var known = Builds.Select(build => build.Version).Distinct().Where(name => Version.Parse(name) is var build && build.Major == version.Major && build.Minor == version.Minor && (version.Build < 0 || build.Build == version.Build)).ToList();
+        return known.Find(name => Version.Parse(name) == version) is { } exact ? [exact] : known;
+    }
+
+    /// <summary>Every build Core knows, in Core's order.</summary>
+    public static IEnumerable<(string Version, BuildSupport Support)> All => Builds.Select(build => (build.Version, build.Support));
+
     /// <summary>The newest build Core knows.</summary>
     public static Version Newest => Builds.Select(build => Version.Parse(build.Version)).Max()!;
 
